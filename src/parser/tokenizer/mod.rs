@@ -263,9 +263,11 @@ impl<'token> Tokenizer<'token> {
                     Pipe::ExpectDirectiveClose,
                 ]),
                 State::ExprParsedVarOrKeyword => self.pipeline(vec![
+                    Pipe::ExpectOperatorStart,
                     Pipe::ExpectSlash,
                     Pipe::ExpectPropAccessor,
                     Pipe::ExpectBracketOpen,
+                    Pipe::ExpectForItemParenthesisClose,
                     Pipe::ExpectParenthesisClose,
                     Pipe::ExpectAttrSeparator,
                     Pipe::ExpectBlockClose,
@@ -408,6 +410,7 @@ impl<'token> Tokenizer<'token> {
 
         // todo WARNING: ignoring all whitespace here may cause problems down the line?
         if !self.char.is_ascii_whitespace() {
+            dbg!(&self.tokens);
             dbg!(&self.state_history);
             panic!(
                 r#"Pipeline finished unhandled. Unexpected token "{}" at line: {}, column: {}. State: "{}"."#,
@@ -948,7 +951,9 @@ Current State: "{}", Line: {}, Column: {}, Char: "{}""#,
 
         if is_valid_var_start(char) {
             self.reset_buffer();
-            if self.state() == &State::ExpectForItemVarParenthesisOpenOrVarStart {
+            if self.state() == &State::ExpectForItemVarStart {
+                self.pop_state_type(State::ExpectForItemVarStart);
+            } else if self.state() == &State::ExpectForItemVarParenthesisOpenOrVarStart {
                 self.pop_state_type(State::ExpectForItemVarParenthesisOpenOrVarStart);
             }
             self.push_state(State::ParsingForItemVar, Some(char));
@@ -979,7 +984,7 @@ Current State: "{}", Line: {}, Column: {}, Char: "{}""#,
         if char == ')' {
             self.reset_buffer();
             self.push_token(TokenType::ForDirectiveParenthesesClose);
-            crate::dd!(&self.state_history);
+            self.pop_state_type(State::ExpectForItemVarParenthesisClose);
             self.push_state(State::ParsingForInKeyword, None);
             return PipelineResult::Handled;
         }
@@ -1022,7 +1027,7 @@ Current State: "{}", Line: {}, Column: {}, Char: "{}""#,
             self.reset_buffer();
             self.push_token(TokenType::ForDirectiveIndexComma);
             self.pop_state_type(State::ExpectForItemIndexComma);
-            self.push_state(State::ForIterExprStart, None);
+            self.push_state(State::ExpectForItemVarStart, None);
             return PipelineResult::Handled;
         }
 
@@ -1409,20 +1414,19 @@ Current State: "{}", Line: {}, Column: {}, Char: "{}""#,
         if Operator::is_operator_char(char) {
             self.reset_buffer();
             self.buf.push(char);
+            if self.state() == &State::ExprParsedNumber {
+                self.pop_state_type(State::ExprParsedNumber);
+            } else if self.state() == &State::ExprParsedVarOrKeyword {
+                self.pop_state_type(State::ExprParsedVarOrKeyword);
+            }
 
             return match Operator::get_match(&self.buf) {
                 OperatorMatchResult::Matched(op) => {
-                    if self.state() == &State::ExprParsedNumber {
-                        self.pop_state_type(State::ExprParsedNumber);
-                    }
                     self.push_token(TokenType::ExprToken(ExprToken::Operator(op)));
                     self.push_state(State::ExprParsedOperator, None);
                     PipelineResult::Handled
                 }
                 OperatorMatchResult::Matches(_) => {
-                    if self.state() == &State::ExprParsedNumber {
-                        self.pop_state_type(State::ExprParsedNumber);
-                    }
                     self.push_state(State::ExprParsingOperator, None);
                     PipelineResult::Handled
                 }
