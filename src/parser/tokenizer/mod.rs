@@ -474,11 +474,6 @@ Current State: "{}", Line: {}, Column: {}, Char: "{}""#,
         self.reset_buffer();
     }
 
-    fn push_token_pop_state(&mut self, r#type: TokenType) {
-        self.push_token(r#type);
-        self.pop_state();
-    }
-
     fn reset_buffer(&mut self) {
         self.buf.clear();
         self.buf_start.replace(self.cursor);
@@ -611,6 +606,9 @@ Current State: "{}", Line: {}, Column: {}, Char: "{}""#,
             return PipelineResult::Handled;
         }
 
+        self.pop_state_type(State::ParsingIdentifier);
+        self.push_state(State::ResolvingIdentifier, None);
+
         PipelineResult::Continue
     }
 
@@ -619,19 +617,17 @@ Current State: "{}", Line: {}, Column: {}, Char: "{}""#,
 
         if matches!(char, '[' | '@' | '{') {
             self.push_token(TokenType::BlockIdentifier(self.buf.clone()));
-            self.pop_state_type(State::ParsingIdentifier);
-            if self.state() == &State::ParsingIdentifier {
-                self.pop_state_type(State::ParsingIdentifier);
-            }
+            self.pop_state_type(State::ResolvingIdentifier);
             self.push_state(State::ParsedBlockIdentifier, None);
-        }
-
-        if char == ':' {
+        } else if char == ':' {
             if self.tokens.is_empty() {
                 return PipelineResult::ErrUnexpected;
             }
-            self.push_token_pop_state(TokenType::AttrIdentifier(self.buf.clone()));
+            self.push_token(TokenType::AttrIdentifier(self.buf.clone()));
+            self.pop_state_type(State::ResolvingIdentifier);
             self.push_state(State::ParsedAttrIdentifier, None);
+        } else if !char.is_ascii_whitespace() {
+            return PipelineResult::ErrUnexpected;
         }
 
         PipelineResult::Continue
@@ -672,7 +668,8 @@ Current State: "{}", Line: {}, Column: {}, Char: "{}""#,
 
         if char == '\n' {
             self.buf.push(char);
-            self.push_token_pop_state(TokenType::LineComment(self.buf.clone()));
+            self.push_token(TokenType::LineComment(self.buf.clone()));
+            self.pop_state_type(State::ParsingLineComment);
         } else {
             self.buf.push(char);
         }
