@@ -1179,6 +1179,7 @@ Current State: "{}", Line: {}, Column: {}, Char: "{}""#,
             match self.state() {
                 State::ExprParsedString => self.pop_state_type(State::ExprParsedString),
                 State::ExprParsedNumber => self.pop_state_type(State::ExprParsedNumber),
+                State::ExprParsedVarOrKeyword => self.pop_state_type(State::ExprParsedVarOrKeyword),
                 _ => {}
             }
 
