@@ -5,9 +5,9 @@ mod parser;
 use crate::generator::Generator;
 use crate::parser::tokenizer::Tokenizer;
 use crate::parser::tree_builder::TreeBuilder;
+use serde_json::Value;
 use std::fs::read_to_string;
 use std::path::PathBuf;
-use serde_json::Value;
 
 fn main() {
     let mut tokenizer = Tokenizer::new();

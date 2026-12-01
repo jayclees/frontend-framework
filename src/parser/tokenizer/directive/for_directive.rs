@@ -1,4 +1,4 @@
-use crate::parser::tokenizer::directive::{Directive, DirectiveValueType};
+use crate::parser::tokenizer::directive::Directive;
 use crate::parser::tokenizer::token::ExprToken;
 use crate::parser::tree_builder::postfix_processor::{PostfixProcessor, ValueType};
 use serde_json::{Value, json};
@@ -56,10 +56,6 @@ impl<'token> ForDirective<'token> {
 }
 
 impl<'token> Directive<'token> for ForDirective<'token> {
-    fn value_type(&self) -> DirectiveValueType {
-        DirectiveValueType::ForStatement
-    }
-
     fn add_expr_token(&mut self, token: &'token ExprToken) {
         match self.state {
             ForDirectiveReceiving::IndexVar => {

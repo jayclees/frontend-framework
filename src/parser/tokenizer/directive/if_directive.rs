@@ -1,4 +1,4 @@
-use crate::parser::tokenizer::directive::{Directive, DirectiveValueType, add_expr_token};
+use crate::parser::tokenizer::directive::{Directive, add_expr_token};
 use crate::parser::tokenizer::token::ExprToken;
 use crate::parser::tree_builder::postfix_processor::{PostfixProcessor, ValueType};
 use crate::parser::tree_builder::value_as_bool;
@@ -30,17 +30,13 @@ impl<'token> IfDirective<'token> {
 }
 
 impl<'token> Directive<'token> for IfDirective<'token> {
-    fn value_type(&self) -> DirectiveValueType {
-        DirectiveValueType::Expression
-    }
-
     fn add_expr_token(&mut self, token: &'token ExprToken) {
         add_expr_token(&mut self.postfix_processor, token)
     }
 }
 
 impl<'token> PartialEq for IfDirective<'token> {
-    fn eq(&self, other: &Self) -> bool {
+    fn eq(&self, _other: &Self) -> bool {
         todo!()
     }
 }

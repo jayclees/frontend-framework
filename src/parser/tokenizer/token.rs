@@ -108,16 +108,6 @@ impl TokenType {
     pub fn len(&self) -> usize {
         self.symbol().len()
     }
-
-    pub fn is_keyword(str: &str) -> KeywordResult {
-        match str {
-            "true" => KeywordResult::Expr(ExprToken::True),
-            "false" => KeywordResult::Expr(ExprToken::False),
-            "null" => KeywordResult::Expr(ExprToken::Null),
-            "in" => KeywordResult::Expr(ExprToken::Null),
-            _ => KeywordResult::None,
-        }
-    }
 }
 
 impl Display for TokenType {
@@ -192,20 +182,6 @@ impl ExprToken {
             ExprToken::Null => "null",
         }
     }
-
-    fn len(&self) -> usize {
-        self.symbol().len()
-    }
-
-    pub(crate) fn trim_quotes(&mut self) {
-        match self {
-            ExprToken::String(str) => {
-                str.remove(0);
-                str.pop();
-            }
-            _ => panic!("Should only call on string")
-        }
-    }
 }
 
 impl Display for ExprToken {
@@ -277,7 +253,7 @@ impl Operator {
         match buf {
             "+" => OperatorMatchResult::Matched(Operator::Plus),
             "-" => OperatorMatchResult::Matched(Operator::Minus),
-            "*" => OperatorMatchResult::Matches(vec![Operator::Multiply, Operator::Power]),
+            "*" => OperatorMatchResult::MultipleMatches,
             "**" => OperatorMatchResult::Matched(Operator::Power),
             "/" => OperatorMatchResult::Matched(Operator::Divide),
             "(" => OperatorMatchResult::Matched(Operator::ParenthesesOpen),
@@ -391,12 +367,6 @@ impl Display for Operator {
 
 pub(super) enum OperatorMatchResult {
     Matched(Operator),
-    Matches(Vec<Operator>),
-    None,
-}
-
-pub(super) enum KeywordResult {
-    Regular(TokenType),
-    Expr(ExprToken),
+    MultipleMatches,
     None,
 }

@@ -422,7 +422,7 @@ impl<'token> Tokenizer<'token> {
         }
     }
 
-    fn dump_tokens(&self) {
+    fn _dump_tokens(&self) {
         let mut output = String::new();
         for token in &self.tokens {
             output.push_str(token.r#type().symbol())
@@ -434,10 +434,6 @@ impl<'token> Tokenizer<'token> {
         self.state_history
             .last()
             .expect("State history should not be empty.")
-    }
-
-    fn prev_state(&self) -> Option<&State> {
-        self.state_history.get(self.state_history.len() - 2)
     }
 
     fn push_state(&mut self, state: State, starting_char: Option<char>) {
@@ -525,19 +521,7 @@ Current State: "{}", Line: {}, Column: {}, Char: "{}""#,
         panic!("Unexpected end of file.");
     }
 
-    fn panic_if(&self, condition: bool, msg: String) {
-        if condition {
-            panic!(
-                r#"{}. At line: {}, column: {}. State: "{}""#,
-                msg,
-                self.line,
-                self.column,
-                self.state()
-            );
-        }
-    }
-
-    fn match_with_source(&self) {
+    fn _match_with_source(&self) {
         let source = read_to_string("test-stubs/welcome.app").unwrap();
         let mut source = RefCell::new(source.chars());
         let mut highlighted = String::new();
@@ -805,7 +789,6 @@ Current State: "{}", Line: {}, Column: {}, Char: "{}""#,
             self.push_token(TokenType::DirectiveColon);
             match self.active_directive.as_ref().unwrap().value_type() {
                 DirectiveValueType::Expression => self.push_state(State::DirectiveExprStart, None),
-                DirectiveValueType::Custom => self.push_state(State::ParsingDirectiveValue, None),
                 DirectiveValueType::None => self.push_state(State::ExpectDirectiveClose, None),
                 DirectiveValueType::String => self.push_state(State::ExprExpectStringStart, None),
                 DirectiveValueType::ForStatement => {
@@ -828,7 +811,6 @@ Current State: "{}", Line: {}, Column: {}, Char: "{}""#,
                 self.push_state(State::ExprExpectStringStart, None);
                 PipelineResult::Continue
             }
-            DirectiveValueType::Custom => unimplemented!(),
             DirectiveValueType::None => PipelineResult::Continue,
             DirectiveValueType::ForStatement => todo!(),
         }
@@ -884,7 +866,7 @@ Current State: "{}", Line: {}, Column: {}, Char: "{}""#,
                         );
                     }
                 },
-                DirectiveValueType::Custom | DirectiveValueType::None => {
+                DirectiveValueType::None => {
                     self.reset_buffer();
                     self.push_token(TokenType::DirectiveClose);
                 }
@@ -1426,7 +1408,7 @@ Current State: "{}", Line: {}, Column: {}, Char: "{}""#,
                     self.push_state(State::ExprParsedOperator, None);
                     PipelineResult::Handled
                 }
-                OperatorMatchResult::Matches(_) => {
+                OperatorMatchResult::MultipleMatches => {
                     self.push_state(State::ExprParsingOperator, None);
                     PipelineResult::Handled
                 }
@@ -1456,7 +1438,7 @@ Current State: "{}", Line: {}, Column: {}, Char: "{}""#,
                     self.pop_state_type(State::ExprParsingOperator);
                     PipelineResult::Handled
                 }
-                OperatorMatchResult::Matches(_) => PipelineResult::Handled,
+                OperatorMatchResult::MultipleMatches => PipelineResult::Handled,
                 OperatorMatchResult::None => PipelineResult::Err(format!(
                     r#""{}" does not match any operators or is not implemented"#,
                     self.buf
@@ -1507,7 +1489,7 @@ Current State: "{}", Line: {}, Column: {}, Char: "{}""#,
     }
 
     fn expect_slash(&mut self) -> PipelineResult {
-        let char = self.char;
+        let _char = self.char;
 
         PipelineResult::Continue
     }
@@ -1526,7 +1508,7 @@ Current State: "{}", Line: {}, Column: {}, Char: "{}""#,
     }
 
     fn expect_bracket_open(&mut self) -> PipelineResult {
-        let char = self.char;
+        let _char = self.char;
 
         PipelineResult::Continue
     }
@@ -1572,9 +1554,6 @@ Current State: "{}", Line: {}, Column: {}, Char: "{}""#,
 
     fn resolve_slash(&mut self) -> PipelineResult {
         todo!();
-        let char = self.char;
-
-        PipelineResult::Continue
     }
 
     fn expect_fractional_number_start(&mut self) -> PipelineResult {

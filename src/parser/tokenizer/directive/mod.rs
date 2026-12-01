@@ -25,7 +25,7 @@ pub(crate) enum DirectiveEnum<'token> {
     For(ForDirective<'token>),
     Extends(ExtendsDirective<'token>),
     DummyMarker(DummyMarkerDirective),
-    DummyString(DummyStringDirective<'token>),
+    DummyString(DummyStringDirective),
 }
 
 impl<'token> DirectiveEnum<'token> {
@@ -56,22 +56,13 @@ impl<'token> DirectiveEnum<'token> {
 }
 
 pub trait Directive<'token>: Debug {
-    fn value_type(&self) -> DirectiveValueType;
     fn add_expr_token(&mut self, token: &'token ExprToken);
-}
-
-pub(crate) enum DirectiveParseResult {
-    Handled,
-    Err(String),
-    Done,
-    Void,
 }
 
 pub(crate) enum DirectiveValueType {
     Expression,
     String,
     ForStatement,
-    Custom,
     None,
 }
 

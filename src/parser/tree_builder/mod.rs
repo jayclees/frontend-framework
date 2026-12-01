@@ -94,9 +94,7 @@ impl<'token> TreeBuilder<'token> {
                     self.active_directive = Some(DirectiveEnum::from(id));
                 }
                 TokenType::DirectiveColon => {}
-                TokenType::DirectiveValue(str) => {
-                    // active_directive = Some(directive);
-                }
+                TokenType::DirectiveValue(_) => {}
 
                 // For directive...
                 TokenType::ForDirectiveParenthesesOpen => {
@@ -125,9 +123,9 @@ impl<'token> TreeBuilder<'token> {
                 // Event listeners...
                 TokenType::EventListenerOpen => {}
                 TokenType::EventListenerClose => {}
-                TokenType::EventListenerIdentifier(id) => {}
+                TokenType::EventListenerIdentifier(_) => {}
                 TokenType::EventListenerColon => {}
-                TokenType::EventListenerHandler(str) => {}
+                TokenType::EventListenerHandler(_) => {}
             }
         }
 

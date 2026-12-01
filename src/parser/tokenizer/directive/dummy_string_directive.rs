@@ -1,24 +1,18 @@
-use crate::parser::tokenizer::directive::{Directive, DirectiveValueType};
+use crate::parser::tokenizer::directive::Directive;
 use crate::parser::tokenizer::token::ExprToken;
 
 /// This is for testing
 #[derive(Debug)]
-pub struct DummyStringDirective<'token> {
-    layout: Option<&'token String>,
-}
+pub struct DummyStringDirective {}
 
-impl<'token> DummyStringDirective<'token> {
+impl DummyStringDirective {
     pub fn new() -> Self {
-        Self { layout: None }
+        Self {}
     }
 }
 
-impl<'token> Directive<'token> for DummyStringDirective<'token> {
-    fn value_type(&self) -> DirectiveValueType {
-        DirectiveValueType::None
-    }
-
-    fn add_expr_token(&mut self, token: &'token ExprToken) {
+impl<'token> Directive<'token> for DummyStringDirective {
+    fn add_expr_token(&mut self, _token: &'token ExprToken) {
         todo!()
     }
 }

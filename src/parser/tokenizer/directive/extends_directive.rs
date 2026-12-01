@@ -1,4 +1,4 @@
-use crate::parser::tokenizer::directive::{Directive, DirectiveValueType, set_string};
+use crate::parser::tokenizer::directive::{Directive, set_string};
 use crate::parser::tokenizer::token::ExprToken;
 
 #[derive(Debug)]
@@ -13,10 +13,6 @@ impl<'token> ExtendsDirective<'token> {
 }
 
 impl<'token> Directive<'token> for ExtendsDirective<'token> {
-    fn value_type(&self) -> DirectiveValueType {
-        DirectiveValueType::String
-    }
-
     fn add_expr_token(&mut self, token: &'token ExprToken) {
         set_string(&mut self.layout, token)
     }

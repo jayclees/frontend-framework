@@ -10,7 +10,6 @@ pub struct PostfixProcessor<'token> {
     infix: Vec<&'token ExprToken>,
     postfix: Vec<Part<'token>>,
     op_stack: Vec<&'token ExprToken>,
-    part_builders: Vec<Part<'token>>,
     converted: bool,
 }
 
@@ -20,7 +19,6 @@ impl<'token> PostfixProcessor<'token> {
             infix: vec![],
             postfix: vec![],
             op_stack: vec![],
-            part_builders: vec![],
             converted: false,
         }
     }
@@ -36,7 +34,7 @@ impl<'token> PostfixProcessor<'token> {
             return self;
         }
 
-        for (i, token) in self.infix.iter().enumerate() {
+        for token in &self.infix {
             match token {
                 // If the token is an operand, append it to the end of the output list.
                 ExprToken::Number(_) | ExprToken::String(_) => {
@@ -52,7 +50,7 @@ impl<'token> PostfixProcessor<'token> {
                 }
                 ExprToken::PropAccessorDot => {
                     let last = self.postfix.last_mut();
-                    if let Some(Part::VarOperand(var)) = last {
+                    if let Some(Part::VarOperand(_)) = last {
                         last.unwrap().append_var_part(token);
                     } else {
                         dbg!(&self.postfix);
@@ -214,7 +212,6 @@ impl<'token> PostfixProcessor<'token> {
                             }
                         }
                     );
-
                 }
                 operand => {
                     dbg!(&operand);
@@ -322,7 +319,7 @@ fn add(left: Value, right: Value) -> Value {
             left.as_number().unwrap().as_i128().unwrap()
                 + right.as_number().unwrap().as_i128().unwrap(),
         )
-        .unwrap(),
+            .unwrap(),
     )
 }
 
@@ -341,7 +338,7 @@ fn subtract(left: Value, right: Value) -> Value {
             left.as_number().unwrap().as_i128().unwrap()
                 - right.as_number().unwrap().as_i128().unwrap(),
         )
-        .unwrap(),
+            .unwrap(),
     )
 }
 
@@ -360,7 +357,7 @@ fn multiply(left: Value, right: Value) -> Value {
             left.as_number().unwrap().as_i128().unwrap()
                 * right.as_number().unwrap().as_i128().unwrap(),
         )
-        .unwrap(),
+            .unwrap(),
     )
 }
 
@@ -379,7 +376,7 @@ fn divide(left: Value, right: Value) -> Value {
             left.as_number().unwrap().as_i128().unwrap()
                 / right.as_number().unwrap().as_i128().unwrap(),
         )
-        .unwrap(),
+            .unwrap(),
     )
 }
 
@@ -418,7 +415,7 @@ fn modulus(left: Value, right: Value) -> Value {
             left.as_number().unwrap().as_i128().unwrap()
                 % right.as_number().unwrap().as_i128().unwrap(),
         )
-        .unwrap(),
+            .unwrap(),
     )
 }
 

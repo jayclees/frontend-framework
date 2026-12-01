@@ -13,19 +13,6 @@ pub struct Block<'token> {
 }
 
 impl<'token> Block<'token> {
-    pub fn new(tag: String) -> Self {
-        Block {
-            tag,
-            attributes: Default::default(),
-            children: vec![],
-            directives: vec![],
-        }
-    }
-
-    pub fn directives(&self) -> &Vec<DirectiveEnum<'token>> {
-        &self.directives
-    }
-
     pub fn evaluate_is_true(&mut self, state: &Value) -> bool {
         for directive in &mut self.directives {
             if let DirectiveEnum::If(directive) = directive {
@@ -36,9 +23,9 @@ impl<'token> Block<'token> {
         true
     }
 
-    pub fn for_directive<'state>(&mut self) -> Option<DirectiveEnum<'token>> {
+    pub fn for_directive(&mut self) -> Option<DirectiveEnum<'token>> {
         for (i, directive) in &mut self.directives.iter().enumerate() {
-            if let DirectiveEnum::For(for_directive) = directive {
+            if let DirectiveEnum::For(_) = directive {
                 return Some(self.directives.remove(i));
             }
         }
@@ -132,7 +119,7 @@ impl<'token> Block<'token> {
                             handle,
                             html_escape::encode_double_quoted_attribute(&string)
                         )
-                        .as_ref(),
+                            .as_ref(),
                     );
                 }
             }
@@ -155,13 +142,6 @@ impl<'token> Block<'token> {
             html.push_str(format!("</{}>", self.tag).as_str());
         }
     }
-}
-
-#[derive(Debug)]
-pub enum BlockContent<'token> {
-    Html(String),
-    Text(String),
-    Block(Block<'token>),
 }
 
 #[derive(Debug)]
