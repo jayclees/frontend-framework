@@ -145,7 +145,13 @@ impl<'token> PostfixProcessor<'token> {
             .is_empty();
         if no_operations && let Some(Part::VarOperand(query)) = self.postfix.first() {
             return ValueType::Reference(
-                resolve_var_value(query, states).expect("todo handle not found"),
+                match resolve_var_value(query, &states) {
+                    Some(val) => val,
+                    None => {
+                        dbg!(&query, states);
+                        panic!("Handle not found.")
+                    }
+                }
             );
         }
 
@@ -200,10 +206,15 @@ impl<'token> PostfixProcessor<'token> {
                 }
                 Part::VarOperand(query) => {
                     buffer.push(
-                        resolve_var_value(query, states.to_owned())
-                            .expect("todo handle not found")
-                            .to_owned(),
+                        match resolve_var_value(query, &states) {
+                            Some(val) => val.to_owned(),
+                            None => {
+                                dbg!(&query, states);
+                                panic!("Handle not found.")
+                            }
+                        }
                     );
+
                 }
                 operand => {
                     dbg!(&operand);
@@ -311,7 +322,7 @@ fn add(left: Value, right: Value) -> Value {
             left.as_number().unwrap().as_i128().unwrap()
                 + right.as_number().unwrap().as_i128().unwrap(),
         )
-            .unwrap(),
+        .unwrap(),
     )
 }
 
@@ -330,7 +341,7 @@ fn subtract(left: Value, right: Value) -> Value {
             left.as_number().unwrap().as_i128().unwrap()
                 - right.as_number().unwrap().as_i128().unwrap(),
         )
-            .unwrap(),
+        .unwrap(),
     )
 }
 
@@ -349,7 +360,7 @@ fn multiply(left: Value, right: Value) -> Value {
             left.as_number().unwrap().as_i128().unwrap()
                 * right.as_number().unwrap().as_i128().unwrap(),
         )
-            .unwrap(),
+        .unwrap(),
     )
 }
 
@@ -368,7 +379,7 @@ fn divide(left: Value, right: Value) -> Value {
             left.as_number().unwrap().as_i128().unwrap()
                 / right.as_number().unwrap().as_i128().unwrap(),
         )
-            .unwrap(),
+        .unwrap(),
     )
 }
 
@@ -407,7 +418,7 @@ fn modulus(left: Value, right: Value) -> Value {
             left.as_number().unwrap().as_i128().unwrap()
                 % right.as_number().unwrap().as_i128().unwrap(),
         )
-            .unwrap(),
+        .unwrap(),
     )
 }
 
@@ -417,7 +428,7 @@ fn should_concat(left: &Value, right: &Value) -> bool {
 
 fn resolve_var_value<'state>(
     query: &Vec<&ExprToken>,
-    states: Vec<&'state Value>,
+    states: &Vec<&'state Value>,
 ) -> Option<&'state Value> {
     assert!(!query.is_empty(), "Var accessor query is empty.");
 

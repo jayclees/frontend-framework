@@ -1,7 +1,7 @@
 use crate::parser::tokenizer::directive::{Directive, DirectiveValueType};
 use crate::parser::tokenizer::token::ExprToken;
 use crate::parser::tree_builder::postfix_processor::{PostfixProcessor, ValueType};
-use serde_json::Value;
+use serde_json::{Value, json};
 use std::assert_matches;
 
 #[derive(Debug)]
@@ -33,7 +33,7 @@ impl<'token> ForDirective<'token> {
     pub fn item_var(&self) -> &'token String {
         match self.item_var {
             Some(ExprToken::Var(str)) => str,
-            _ => panic!("Should not be reached.")
+            _ => panic!("Should not be reached."),
         }
     }
 
@@ -41,10 +41,16 @@ impl<'token> ForDirective<'token> {
         match self.index_var {
             Some(ExprToken::Var(str)) => Some(str),
             None => None,
-            token => {
-                dbg!(token);
-                panic!("Should not be reached.")
-            }
+            _ => unimplemented!("Should be unreachable."),
+        }
+    }
+
+    pub fn to_item<'state>(&self, item: &'state Value, index: usize) -> ForItem<'token, 'state> {
+        ForItem {
+            item_handle: self.item_var(),
+            item,
+            index_handle: self.index_var(),
+            index,
         }
     }
 }
@@ -74,4 +80,27 @@ pub enum ForDirectiveReceiving {
     IndexVar,
     ItemVar,
     IterExpr,
+}
+
+#[derive(Debug)]
+pub struct ForItem<'token, 'state> {
+    item_handle: &'token String,
+    item: &'state Value,
+    index_handle: Option<&'token String>,
+    index: usize,
+}
+
+impl<'token, 'state> ForItem<'token, 'state> {
+    pub fn to_value(&self) -> Value {
+        if let Some(index_handle) = self.index_handle {
+            json!({
+                self.item_handle: self.item,
+                index_handle: self.index
+            })
+        } else {
+            json!({
+                self.item_handle: self.item,
+            })
+        }
+    }
 }

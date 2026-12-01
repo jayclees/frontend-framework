@@ -1,7 +1,8 @@
 use crate::parser::tokenizer::directive::DirectiveEnum;
+use crate::parser::tokenizer::directive::for_directive::ForItem;
 use crate::parser::tree_builder::postfix_processor::{PostfixProcessor, ValueType};
 use crate::parser::tree_builder::value_as_string;
-use serde_json::{Value, json};
+use serde_json::Value;
 
 #[derive(Debug)]
 pub struct Block<'token> {
@@ -70,25 +71,16 @@ impl<'token> Block<'token> {
 
         let mut for_directive = self.for_directive();
         if let Some(DirectiveEnum::For(for_directive)) = for_directive.as_mut() {
-            match for_directive.evaluate(state) {
+            let value_type = for_directive.evaluate(state);
+            match value_type {
                 ValueType::Reference(Value::Array(arr)) => {
                     for (index, item) in arr.iter().enumerate() {
-                        let item_handle = for_directive.item_var();
-                        if let Some(index_handle) = for_directive.index_var() {
-                            self.render_inner(
-                                &mut html,
-                                state,
-                                is_self_closing,
-                                Some((item_handle, item, Some((index_handle, index)))),
-                            );
-                        } else {
-                            self.render_inner(
-                                &mut html,
-                                state,
-                                is_self_closing,
-                                Some((item_handle, item, None)),
-                            );
-                        }
+                        self.render_inner(
+                            &mut html,
+                            state,
+                            is_self_closing,
+                            Some(for_directive.to_item(item, index)),
+                        );
                     }
                 }
                 ValueType::New(Value::Array(arr)) => {
@@ -109,40 +101,13 @@ impl<'token> Block<'token> {
         html: &mut String,
         state: &Value,
         is_self_closing: bool,
-        for_item: Option<(&String, &Value, Option<(&String, usize)>)>,
+        for_item: Option<ForItem>,
     ) {
         // todo handle custom components
         html.push_str(format!("<{}", self.tag).as_str());
 
         let mut content: Vec<String> = vec![];
-        let state2 = match for_item {
-            Some(for_item) => {
-                Some(match for_item.2 {
-                    Some(index) => {
-                        json!({
-                            for_item.0: for_item.1,
-                            index.0: index.1,
-                        })
-                    }
-                    None => json!({for_item.0: for_item.1})
-                })
-            }
-            None => None
-        };
-
-        // let state2 = for_item.map(|for_item| {
-        //     match for_item.2 {
-        //         Some(index) => {
-        //             json!({
-        //                 for_item.0: for_item.1,
-        //                 index.0: index.1,
-        //             })
-        //         }
-        //         None => {
-        //             json!({for_item.0: for_item.1})
-        //         }
-        //     };
-        // });
+        let state2 = for_item.map(|for_item| for_item.to_value());
 
         // Append attributes to string
         for attr in &mut self.attributes {
@@ -167,7 +132,7 @@ impl<'token> Block<'token> {
                             handle,
                             html_escape::encode_double_quoted_attribute(&string)
                         )
-                            .as_ref(),
+                        .as_ref(),
                     );
                 }
             }
@@ -180,7 +145,7 @@ impl<'token> Block<'token> {
         }
 
         for child in &mut self.children {
-            html.push_str(child.render_html(&state).as_str());
+            html.push_str(child.render_html(state).as_str());
         }
 
         // todo:
@@ -265,26 +230,10 @@ impl<'token> AttrBuilder<'token> {
         }
     }
 
-    pub fn build(&mut self, state: &Value) -> Attr<'token> {
+    pub fn build(&mut self) -> Attr<'token> {
         Attr {
             handle: std::mem::take(&mut self.handle),
-            // expr_processor: PostfixProcessor::new(),
             expr_processor: self.expr_processor.take().unwrap(),
-            // value: self.expr_parser.build_tree().resolve(),
-            // value: match self.expr_processor.convert().evaluate(state) {
-            //     Value::Null => "null".to_owned(),
-            //     Value::Bool(bool) => {
-            //         if bool {
-            //             "true".to_owned()
-            //         } else {
-            //             "false".to_owned()
-            //         }
-            //     }
-            //     Value::Number(n) => n.to_string(),
-            //     Value::String(s) => s,
-            //     Value::Array(a) => unimplemented!(),
-            //     Value::Object(o) => unimplemented!(),
-            // },
         }
     }
 }

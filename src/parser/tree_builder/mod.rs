@@ -25,7 +25,7 @@ impl<'token> TreeBuilder<'token> {
         }
     }
 
-    pub fn build(&mut self, tokens: &'token Vec<Token>, state: &Value) -> Vec<Block<'token>> {
+    pub fn build(&mut self, tokens: &'token Vec<Token>) -> Vec<Block<'token>> {
         for token in tokens {
             match token.r#type() {
                 TokenType::BlockIdentifier(id) => {
@@ -39,7 +39,7 @@ impl<'token> TreeBuilder<'token> {
 
                     if self.attr_builder.is_some() {
                         let mut builder = self.attr_builder.take().expect("Should be set.");
-                        block_builder.add_attr(builder.build(state));
+                        block_builder.add_attr(builder.build());
                     }
 
                     match self.block_builders.last_mut() {
@@ -58,7 +58,7 @@ impl<'token> TreeBuilder<'token> {
                 TokenType::AttrSeparator => {
                     let mut block_builder = self.block_builders.pop().expect("Should be set.");
                     let mut builder = self.attr_builder.take().expect("Should be set.");
-                    block_builder.add_attr(builder.build(state));
+                    block_builder.add_attr(builder.build());
                     self.block_builders.push(block_builder);
                 }
                 TokenType::ExprToken(expr_tok) => {
