@@ -1,4 +1,6 @@
 {
+  "my_var": true,
+  "my_other_var": false,
   "my_obj": {
     "prop": false
   },

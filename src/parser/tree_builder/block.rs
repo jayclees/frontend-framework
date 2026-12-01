@@ -13,14 +13,45 @@ pub struct Block<'token> {
 }
 
 impl<'token> Block<'token> {
-    pub fn evaluate_is_true(&mut self, state: &Value) -> bool {
-        for directive in &mut self.directives {
-            if let DirectiveEnum::If(directive) = directive {
-                return directive.evaluate_is_true(state);
+    pub fn tag(&self) -> &String {
+        &self.tag
+    }
+
+    pub fn attributes(&mut self) -> &mut Vec<Attr<'token>> {
+        &mut self.attributes
+    }
+
+    pub fn children(&mut self) -> &mut Vec<Block<'token>> {
+        &mut self.children
+    }
+
+    pub fn has_control_flow(&self) -> bool {
+        for directive in &self.directives {
+            match directive {
+                DirectiveEnum::If(_) |
+                DirectiveEnum::ElseIf(_) |
+                DirectiveEnum::Else(_) => return true,
+                _ => {}
             }
         }
 
-        true
+        false
+    }
+
+    pub fn evaluate_if_directive(&mut self, state: &Value) -> ControlFlowResult {
+        for directive in &mut self.directives {
+            if let DirectiveEnum::If(directive) = directive{
+                return ControlFlowResult::If(directive.evaluate_is_true(state))
+            }
+            if let DirectiveEnum::ElseIf(directive) = directive {
+                return ControlFlowResult::Elseif(directive.evaluate_is_true(state))
+            }
+            if let DirectiveEnum::Else(_) = directive {
+                return ControlFlowResult::Else
+            }
+        }
+
+        ControlFlowResult::NoControl
     }
 
     pub fn for_directive(&mut self) -> Option<DirectiveEnum<'token>> {
@@ -33,9 +64,9 @@ impl<'token> Block<'token> {
     }
 
     pub fn render_html(&mut self, state: &Value) -> String {
-        if !self.evaluate_is_true(state) {
-            return "".to_owned();
-        }
+        // if !self.evaluate_if_directive(state) {
+        //     return "".to_owned();
+        // }
 
         let mut html = String::new();
         let is_self_closing = matches!(
@@ -131,9 +162,12 @@ impl<'token> Block<'token> {
             html.push_str(item.as_ref());
         }
 
-        for child in &mut self.children {
-            html.push_str(child.render_html(state).as_str());
-        }
+        // for child in &mut self.children {
+        //     if child.evaluate_if_directive(state) {
+        //         html.push_str(child.render_html(state, prev).as_str());
+        //     }
+        //     prev = Some(child);
+        // }
 
         // todo:
         // Create a list or enum of html tags that are self closing, check
@@ -196,6 +230,16 @@ pub struct Attr<'token> {
     expr_processor: PostfixProcessor<'token>,
 }
 
+impl<'token> Attr<'token> {
+    pub fn handle(&self) -> &String {
+        &self.handle
+    }
+
+    pub fn evaluate<'state>(&mut self, state: &'state Value) -> ValueType<'state> {
+        self.expr_processor.convert().evaluate(vec![state])
+    }
+}
+
 #[derive(Debug)]
 pub struct AttrBuilder<'token> {
     handle: String,
@@ -216,4 +260,12 @@ impl<'token> AttrBuilder<'token> {
             expr_processor: self.expr_processor.take().unwrap(),
         }
     }
+}
+
+#[derive(Debug)]
+pub enum ControlFlowResult {
+    NoControl,
+    If(bool),
+    Elseif(bool),
+    Else,
 }

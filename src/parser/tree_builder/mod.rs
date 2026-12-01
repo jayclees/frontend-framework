@@ -85,11 +85,14 @@ impl<'token> TreeBuilder<'token> {
 
                 // Directives...
                 TokenType::DirectiveOpen => {}
-                TokenType::DirectiveClose => self
-                    .block_builders
-                    .last_mut()
-                    .unwrap()
-                    .add_directive(self.active_directive.take().unwrap()),
+                TokenType::DirectiveClose => {
+                    // todo validate directives. some might be able to have duplicates, others not.
+                    self
+                        .block_builders
+                        .last_mut()
+                        .unwrap()
+                        .add_directive(self.active_directive.take().unwrap())
+                },
                 TokenType::DirectiveIdentifier(id) => {
                     self.active_directive = Some(DirectiveEnum::from(id));
                 }
@@ -133,7 +136,7 @@ impl<'token> TreeBuilder<'token> {
     }
 }
 
-pub(super) fn value_as_string(value: Value) -> String {
+pub fn value_as_string(value: Value) -> String {
     match value {
         Value::String(s) => s.to_owned(),
         Value::Number(n) => n.to_string(),

@@ -7,7 +7,7 @@ pub mod for_directive;
 pub mod if_directive;
 
 use crate::parser::tokenizer::token::ExprToken;
-use crate::parser::tree_builder::postfix_processor::PostfixProcessor;
+use crate::parser::tree_builder::postfix_processor::{PostfixProcessor, ValueType};
 use dummy_marker_directive::DummyMarkerDirective;
 use dummy_string_directive::DummyStringDirective;
 use else_directive::ElseDirective;
@@ -16,6 +16,8 @@ use extends_directive::ExtendsDirective;
 use for_directive::ForDirective;
 use if_directive::IfDirective;
 use std::fmt::Debug;
+use serde_json::Value;
+use crate::parser::tree_builder::value_as_bool;
 
 #[derive(Debug)]
 pub(crate) enum DirectiveEnum<'token> {
@@ -82,5 +84,12 @@ fn set_string<'token>(string: &mut Option<&'token String>, token: &'token ExprTo
             string.replace(str);
         }
         _ => panic!(),
+    }
+}
+
+fn evaluate_is_true(postfix_processor: &mut PostfixProcessor, state: &Value) -> bool {
+    match postfix_processor.convert().evaluate(vec![state]) {
+        ValueType::Reference(val) => value_as_bool(val),
+        ValueType::New(val) => value_as_bool(&val),
     }
 }
