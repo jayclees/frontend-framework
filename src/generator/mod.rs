@@ -65,7 +65,7 @@ fn render_blocks(html: &mut String, blocks: &mut Vec<Block>, states: Vec<&Value>
                             &mut control_result_group,
                             html,
                             block,
-                            states
+                            states,
                         );
                     }
                 }
@@ -159,7 +159,7 @@ fn render_block_inner(
                         handle,
                         html_escape::encode_double_quoted_attribute(&string)
                     )
-                    .as_ref(),
+                        .as_ref(),
                 );
             }
         }

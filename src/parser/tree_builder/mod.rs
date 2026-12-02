@@ -92,7 +92,7 @@ impl<'token> TreeBuilder<'token> {
                         .last_mut()
                         .unwrap()
                         .add_directive(self.active_directive.take().unwrap())
-                },
+                }
                 TokenType::DirectiveIdentifier(id) => {
                     self.active_directive = Some(DirectiveEnum::from(id));
                 }

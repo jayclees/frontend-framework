@@ -39,13 +39,13 @@ impl<'token> Block<'token> {
     pub fn evaluate_if_directive(&mut self, states: &Vec<&Value>) -> ControlFlowResult {
         for directive in &mut self.directives {
             if let DirectiveEnum::If(directive) = directive {
-                return ControlFlowResult::If(directive.evaluate_is_true(states))
+                return ControlFlowResult::If(directive.evaluate_is_true(states));
             }
             if let DirectiveEnum::ElseIf(directive) = directive {
-                return ControlFlowResult::Elseif(directive.evaluate_is_true(states))
+                return ControlFlowResult::Elseif(directive.evaluate_is_true(states));
             }
             if let DirectiveEnum::Else(_) = directive {
-                return ControlFlowResult::Else
+                return ControlFlowResult::Else;
             }
         }
 

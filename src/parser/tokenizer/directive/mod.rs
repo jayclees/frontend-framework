@@ -8,6 +8,7 @@ pub mod if_directive;
 
 use crate::parser::tokenizer::token::ExprToken;
 use crate::parser::tree_builder::postfix_processor::{PostfixProcessor, ValueType};
+use crate::parser::tree_builder::value_as_bool;
 use dummy_marker_directive::DummyMarkerDirective;
 use dummy_string_directive::DummyStringDirective;
 use else_directive::ElseDirective;
@@ -15,9 +16,8 @@ use else_if_directive::ElseIfDirective;
 use extends_directive::ExtendsDirective;
 use for_directive::ForDirective;
 use if_directive::IfDirective;
-use std::fmt::Debug;
 use serde_json::Value;
-use crate::parser::tree_builder::value_as_bool;
+use std::fmt::Debug;
 
 #[derive(Debug)]
 pub(crate) enum DirectiveEnum<'token> {
