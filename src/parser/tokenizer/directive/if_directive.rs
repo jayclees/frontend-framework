@@ -1,7 +1,7 @@
 use crate::parser::tokenizer::directive::{Directive, add_expr_token, evaluate_is_true};
 use crate::parser::tokenizer::token::ExprToken;
-use serde_json::Value;
 use crate::parser::tree_builder::infix::Infix;
+use serde_json::Value;
 
 #[derive(Debug)]
 pub struct IfDirective<'token> {

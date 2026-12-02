@@ -1,9 +1,9 @@
 use crate::parser::tokenizer::directive::Directive;
 use crate::parser::tokenizer::token::ExprToken;
-use crate::parser::tree_builder::postfix_processor::{PostfixProcessor, ValueType};
+use crate::parser::tree_builder::infix::Infix;
+use crate::parser::tree_builder::postfix_processor::ValueType;
 use serde_json::{Value, json};
 use std::assert_matches;
-use crate::parser::tree_builder::infix::Infix;
 
 #[derive(Debug)]
 pub struct ForDirective<'token> {

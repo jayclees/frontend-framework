@@ -1,7 +1,7 @@
 use crate::parser::tokenizer::directive::DirectiveEnum;
-use crate::parser::tree_builder::postfix_processor::{PostfixProcessor, ValueType};
-use serde_json::Value;
 use crate::parser::tree_builder::infix::Infix;
+use crate::parser::tree_builder::postfix_processor::ValueType;
+use serde_json::Value;
 
 #[derive(Debug)]
 pub struct Block<'token> {
