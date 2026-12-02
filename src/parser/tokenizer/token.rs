@@ -4,24 +4,24 @@ use std::fmt::{Display, Formatter};
 pub struct Token {
     start: usize,
     end: usize,
-    r#type: TokenType,
+    kind: Kind,
 }
 
 impl Token {
-    pub fn new(start: usize, r#type: TokenType) -> Token {
+    pub fn new(start: usize, kind: Kind) -> Token {
         // match and validate start/end with token len
 
-        if r#type.len() == 0 {
+        if kind.len() == 0 {
             panic!(
-                "Token should not be 0 length. TokenType: {}, cursor: {}",
-                r#type, start
+                "Token should not be 0 length. Kind: {}, cursor: {}",
+                kind, start
             )
         }
 
         Token {
             start,
-            end: start + r#type.len(),
-            r#type,
+            end: start + kind.len(),
+            kind,
         }
     }
 
@@ -33,19 +33,19 @@ impl Token {
         self.end
     }
 
-    pub fn r#type(&self) -> &TokenType {
-        &self.r#type
+    pub fn kind(&self) -> &Kind {
+        &self.kind
     }
 
     #[cfg(test)]
     pub fn test(&self, source: &str) -> bool {
         let source_str = &source[self.start..self.end];
-        source_str == self.r#type.symbol()
+        source_str == self.kind.symbol()
     }
 }
 
 #[derive(Debug)]
-pub enum TokenType {
+pub enum Kind {
     // Keyword(KeywordEnum),
     BlockIdentifier(String),
     LineComment(String),
@@ -79,39 +79,39 @@ pub enum TokenType {
     ForDirectiveIndexComma,
 }
 
-impl TokenType {
+impl Kind {
     pub fn symbol(&self) -> &str {
         match self {
-            TokenType::BlockIdentifier(str)
-            | TokenType::LineComment(str)
-            | TokenType::BlockComment(str)
-            | TokenType::AttrIdentifier(str)
-            | TokenType::DirectiveIdentifier(str)
-            | TokenType::DirectiveValue(str)
-            | TokenType::EventListenerHandler(str)
-            | TokenType::EventListenerIdentifier(str)
-            | TokenType::FunctionIdentifier(str) => str,
+            Kind::BlockIdentifier(str)
+            | Kind::LineComment(str)
+            | Kind::BlockComment(str)
+            | Kind::AttrIdentifier(str)
+            | Kind::DirectiveIdentifier(str)
+            | Kind::DirectiveValue(str)
+            | Kind::EventListenerHandler(str)
+            | Kind::EventListenerIdentifier(str)
+            | Kind::FunctionIdentifier(str) => str,
 
-            TokenType::BlockOpen => "{",
-            TokenType::BlockClose => "}",
-            TokenType::FunctionIdentifierSymbol => "@",
-            TokenType::FunctionParenthesisOpen => "(",
-            TokenType::FunctionParenthesisClose => ")",
-            TokenType::FunctionArgComma => ",",
-            TokenType::AttrColon => ":",
-            TokenType::AttrSeparator => ",",
-            TokenType::DirectiveOpen => "[",
-            TokenType::DirectiveClose => "]",
-            TokenType::EventListenerOpen => "@[",
-            TokenType::EventListenerClose => "]",
-            TokenType::EventListenerColon => ":",
-            TokenType::DirectiveColon => ":",
-            TokenType::ForDirectiveParenthesisOpen => "(",
-            TokenType::ForDirectiveParenthesisClose => ")",
-            TokenType::ForDirectiveInKeyword => "in",
-            TokenType::ForDirectiveIndexComma => ",",
+            Kind::BlockOpen => "{",
+            Kind::BlockClose => "}",
+            Kind::FunctionIdentifierSymbol => "@",
+            Kind::FunctionParenthesisOpen => "(",
+            Kind::FunctionParenthesisClose => ")",
+            Kind::FunctionArgComma => ",",
+            Kind::AttrColon => ":",
+            Kind::AttrSeparator => ",",
+            Kind::DirectiveOpen => "[",
+            Kind::DirectiveClose => "]",
+            Kind::EventListenerOpen => "@[",
+            Kind::EventListenerClose => "]",
+            Kind::EventListenerColon => ":",
+            Kind::DirectiveColon => ":",
+            Kind::ForDirectiveParenthesisOpen => "(",
+            Kind::ForDirectiveParenthesisClose => ")",
+            Kind::ForDirectiveInKeyword => "in",
+            Kind::ForDirectiveIndexComma => ",",
 
-            TokenType::ExprToken(expr) => expr.symbol(),
+            Kind::ExprToken(expr) => expr.symbol(),
         }
     }
 
@@ -120,37 +120,37 @@ impl TokenType {
     }
 }
 
-impl Display for TokenType {
+impl Display for Kind {
     fn fmt(&self, f: &mut Formatter<'_>) -> std::fmt::Result {
         match &self {
-            TokenType::BlockIdentifier(str) => write!(f, "BlockIdentifier({str})"),
-            TokenType::LineComment(str) => write!(f, "LineComment({str})"),
-            TokenType::BlockComment(str) => write!(f, "BlockComment({str})"),
-            TokenType::BlockOpen => write!(f, "BlockOpen"),
-            TokenType::BlockClose => write!(f, "BlockClose"),
-            TokenType::AttrIdentifier(str) => write!(f, "AttrIdentifier({str})"),
-            TokenType::AttrColon => write!(f, "AttrColon"),
-            TokenType::AttrSeparator => write!(f, "AttrSeparator"),
-            TokenType::ExprToken(expr) => write!(f, "ExpressionToken({expr})"),
-            TokenType::DirectiveOpen => write!(f, "DirectiveOpen"),
-            TokenType::DirectiveClose => write!(f, "DirectiveClose"),
-            TokenType::DirectiveIdentifier(str) => write!(f, "DirectiveIdentifier({str})"),
-            TokenType::DirectiveColon => write!(f, "DirectiveColon"),
-            TokenType::DirectiveValue(str) => write!(f, "DirectiveValue({}, {})", "directive", str),
-            TokenType::EventListenerOpen => write!(f, "EventListenerOpen"),
-            TokenType::EventListenerClose => write!(f, "EventListenerClose"),
-            TokenType::EventListenerIdentifier(str) => write!(f, "EventListenerIdentifier({str})"),
-            TokenType::EventListenerColon => write!(f, "EventListenerColon"),
-            TokenType::EventListenerHandler(str) => write!(f, "EventListenerHandler({str})"),
-            TokenType::FunctionIdentifierSymbol => write!(f, "FunctionIdentifierSymbol"),
-            TokenType::FunctionIdentifier(str) => write!(f, "FunctionIdentifier({str})"),
-            TokenType::FunctionParenthesisOpen => write!(f, "ForDirectiveParenthesisOpen"),
-            TokenType::FunctionParenthesisClose => write!(f, "ForDirectiveParenthesisClose"),
-            TokenType::FunctionArgComma => write!(f, "FunctionArgComma"),
-            TokenType::ForDirectiveParenthesisOpen => write!(f, "ForDirectiveParenthesisOpen"),
-            TokenType::ForDirectiveParenthesisClose => write!(f, "ForDirectiveParenthesisClose"),
-            TokenType::ForDirectiveInKeyword => write!(f, "ForDirectiveInKeyword"),
-            TokenType::ForDirectiveIndexComma => write!(f, "ForDirectiveIndexComma"),
+            Kind::BlockIdentifier(str) => write!(f, "BlockIdentifier({str})"),
+            Kind::LineComment(str) => write!(f, "LineComment({str})"),
+            Kind::BlockComment(str) => write!(f, "BlockComment({str})"),
+            Kind::BlockOpen => write!(f, "BlockOpen"),
+            Kind::BlockClose => write!(f, "BlockClose"),
+            Kind::AttrIdentifier(str) => write!(f, "AttrIdentifier({str})"),
+            Kind::AttrColon => write!(f, "AttrColon"),
+            Kind::AttrSeparator => write!(f, "AttrSeparator"),
+            Kind::ExprToken(expr) => write!(f, "ExpressionToken({expr})"),
+            Kind::DirectiveOpen => write!(f, "DirectiveOpen"),
+            Kind::DirectiveClose => write!(f, "DirectiveClose"),
+            Kind::DirectiveIdentifier(str) => write!(f, "DirectiveIdentifier({str})"),
+            Kind::DirectiveColon => write!(f, "DirectiveColon"),
+            Kind::DirectiveValue(str) => write!(f, "DirectiveValue({}, {})", "directive", str),
+            Kind::EventListenerOpen => write!(f, "EventListenerOpen"),
+            Kind::EventListenerClose => write!(f, "EventListenerClose"),
+            Kind::EventListenerIdentifier(str) => write!(f, "EventListenerIdentifier({str})"),
+            Kind::EventListenerColon => write!(f, "EventListenerColon"),
+            Kind::EventListenerHandler(str) => write!(f, "EventListenerHandler({str})"),
+            Kind::FunctionIdentifierSymbol => write!(f, "FunctionIdentifierSymbol"),
+            Kind::FunctionIdentifier(str) => write!(f, "FunctionIdentifier({str})"),
+            Kind::FunctionParenthesisOpen => write!(f, "ForDirectiveParenthesisOpen"),
+            Kind::FunctionParenthesisClose => write!(f, "ForDirectiveParenthesisClose"),
+            Kind::FunctionArgComma => write!(f, "FunctionArgComma"),
+            Kind::ForDirectiveParenthesisOpen => write!(f, "ForDirectiveParenthesisOpen"),
+            Kind::ForDirectiveParenthesisClose => write!(f, "ForDirectiveParenthesisClose"),
+            Kind::ForDirectiveInKeyword => write!(f, "ForDirectiveInKeyword"),
+            Kind::ForDirectiveIndexComma => write!(f, "ForDirectiveIndexComma"),
         }
     }
 }

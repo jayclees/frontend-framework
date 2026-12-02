@@ -18,7 +18,7 @@ use std::cell::RefCell;
 use std::fs::{OpenOptions, read_to_string};
 use std::io::Write;
 use std::path::PathBuf;
-use token::{Token, TokenType};
+use token::{Kind, Token};
 
 pub struct Tokenizer<'token> {
     source: Option<PathBuf>,
@@ -51,7 +51,7 @@ impl<'token> Tokenizer<'token> {
         }
     }
 
-    pub fn from_string(str: String) -> Tokenizer<'token>{
+    pub fn from_string(str: String) -> Tokenizer<'token> {
         Tokenizer {
             source: None,
             source_str: Some(str),
@@ -364,7 +364,7 @@ impl<'token> Tokenizer<'token> {
         }
 
         if self.state_history.len() == 2 && self.state() == &State::ParsingLineComment {
-            self.push_token(TokenType::LineComment(self.buf.clone()));
+            self.push_token(Kind::LineComment(self.buf.clone()));
             self.pop_state_type(State::ParsingLineComment);
         }
 
@@ -486,7 +486,7 @@ impl<'token> Tokenizer<'token> {
     fn _dump_tokens(&self) {
         let mut output = String::new();
         for token in &self.tokens {
-            output.push_str(token.r#type().symbol())
+            output.push_str(token.kind().symbol())
         }
         dbg!(output);
     }
@@ -544,9 +544,9 @@ Current State: "{}", Line: {}, Column: {}, Char: "{}""#,
         panic!("Failed to pop any of {}.", display.join(", "))
     }
 
-    fn push_token(&mut self, r#type: TokenType) {
+    fn push_token(&mut self, kind: Kind) {
         self.tokens
-            .push(Token::new(self.buf_start.expect("Should be set."), r#type));
+            .push(Token::new(self.buf_start.expect("Should be set."), kind));
 
         self.reset_buffer();
     }
@@ -608,7 +608,7 @@ Current State: "{}", Line: {}, Column: {}, Char: "{}""#,
             let whitespace = string.take(ws_stop - ws_start).collect::<String>();
             let token_string = string.take(token.end() - token.start()).collect::<String>();
 
-            let token_type = token.r#type().to_string();
+            let token_type = token.kind().to_string();
             let display = if let Some(i) = token_type.find("(") {
                 token_type[..i].to_owned()
             } else {
@@ -621,7 +621,7 @@ Current State: "{}", Line: {}, Column: {}, Char: "{}""#,
                     display,
                     html_escape::encode_text(&token_string).as_ref()
                 )
-                .as_str(),
+                    .as_str(),
             );
             prev = Some(token);
         }
@@ -632,7 +632,7 @@ Current State: "{}", Line: {}, Column: {}, Char: "{}""#,
                 r#"<span class="Untokenized">{}</span>"#,
                 html_escape::encode_text(source.get_mut().as_str())
             )
-            .as_str(),
+                .as_str(),
         );
 
         let layout = read_to_string("generated/layout.html")
@@ -693,14 +693,14 @@ Current State: "{}", Line: {}, Column: {}, Char: "{}""#,
         let char = self.char;
 
         if matches!(char, '[' | '@' | '{') {
-            self.push_token(TokenType::BlockIdentifier(self.buf.clone()));
+            self.push_token(Kind::BlockIdentifier(self.buf.clone()));
             self.pop_state_type(State::ResolvingIdentifier);
             self.push_state(State::ParsedBlockIdentifier, None);
         } else if char == ':' {
             if self.tokens.is_empty() {
                 return PipelineResult::ErrUnexpected;
             }
-            self.push_token(TokenType::AttrIdentifier(self.buf.clone()));
+            self.push_token(Kind::AttrIdentifier(self.buf.clone()));
             self.pop_state_type(State::ResolvingIdentifier);
             self.push_state(State::ParsedAttrIdentifier, None);
         } else if !char.is_ascii_whitespace() {
@@ -745,7 +745,7 @@ Current State: "{}", Line: {}, Column: {}, Char: "{}""#,
 
         if char == '\n' {
             self.buf.push(char);
-            self.push_token(TokenType::LineComment(self.buf.clone()));
+            self.push_token(Kind::LineComment(self.buf.clone()));
             self.pop_state_type(State::ParsingLineComment);
         } else {
             self.buf.push(char);
@@ -762,7 +762,7 @@ Current State: "{}", Line: {}, Column: {}, Char: "{}""#,
             && char == '/'
         {
             self.buf.push(char);
-            self.push_token(TokenType::BlockComment(self.buf.clone()));
+            self.push_token(Kind::BlockComment(self.buf.clone()));
             self.pop_state_type(State::ParsingBlockComment);
         } else {
             self.buf.push(char);
@@ -779,7 +779,7 @@ Current State: "{}", Line: {}, Column: {}, Char: "{}""#,
             if self.state() == &State::ParsedBlockIdentifier {
                 self.pop_state_type(State::ParsedBlockIdentifier);
             }
-            self.push_token(TokenType::BlockOpen);
+            self.push_token(Kind::BlockOpen);
             self.push_state(State::ParsingBlock, None);
             return PipelineResult::Handled;
         }
@@ -792,7 +792,7 @@ Current State: "{}", Line: {}, Column: {}, Char: "{}""#,
 
         if char == '}' {
             self.reset_buffer();
-            self.push_token(TokenType::BlockClose);
+            self.push_token(Kind::BlockClose);
 
             if self.state() == &State::ExprParsedNumber {
                 self.pop_state_type(State::ExprParsedNumber);
@@ -819,7 +819,7 @@ Current State: "{}", Line: {}, Column: {}, Char: "{}""#,
 
         if char == '@' {
             self.reset_buffer();
-            self.push_token(TokenType::FunctionIdentifierSymbol);
+            self.push_token(Kind::FunctionIdentifierSymbol);
             self.push_state(State::ParsingFunctionIdentifier, None);
             return PipelineResult::Handled;
         }
@@ -841,7 +841,7 @@ Current State: "{}", Line: {}, Column: {}, Char: "{}""#,
             self.buf.push(char);
             return PipelineResult::Handled;
         } else {
-            self.push_token(TokenType::FunctionIdentifier(self.buf.clone()));
+            self.push_token(Kind::FunctionIdentifier(self.buf.clone()));
             self.pop_state_type(State::ParsingFunctionIdentifier);
             self.push_state(State::ExpectFunctionParenthesisOpen, None);
         }
@@ -854,7 +854,7 @@ Current State: "{}", Line: {}, Column: {}, Char: "{}""#,
 
         if char == '(' {
             self.reset_buffer();
-            self.push_token(TokenType::FunctionParenthesisOpen);
+            self.push_token(Kind::FunctionParenthesisOpen);
             if self.state() == &State::ExpectFunctionParenthesisOpen {
                 self.pop_state_type(State::ExpectFunctionParenthesisOpen);
             }
@@ -870,7 +870,7 @@ Current State: "{}", Line: {}, Column: {}, Char: "{}""#,
 
         if char == ',' {
             self.reset_buffer();
-            self.push_token(TokenType::FunctionArgComma);
+            self.push_token(Kind::FunctionArgComma);
             self.pop_state_type(State::ExpectFunctionArgCommaOrClose);
             return PipelineResult::Handled;
         }
@@ -885,7 +885,7 @@ Current State: "{}", Line: {}, Column: {}, Char: "{}""#,
 
         if char == '[' {
             self.reset_buffer();
-            self.push_token(TokenType::DirectiveOpen);
+            self.push_token(Kind::DirectiveOpen);
             self.push_state(State::ParsingDirective, None);
             return PipelineResult::Handled;
         }
@@ -914,7 +914,7 @@ Current State: "{}", Line: {}, Column: {}, Char: "{}""#,
         }
 
         self.active_directive = Some(DirectiveEnum::from(self.buf.as_ref()));
-        self.push_token(TokenType::DirectiveIdentifier(self.buf.clone()));
+        self.push_token(Kind::DirectiveIdentifier(self.buf.clone()));
         self.pop_state_type(State::ParsingDirectiveIdentifier);
         self.push_state(State::ParsedDirectiveIdentifier, None);
 
@@ -926,7 +926,7 @@ Current State: "{}", Line: {}, Column: {}, Char: "{}""#,
 
         if char == ':' {
             self.reset_buffer();
-            self.push_token(TokenType::DirectiveColon);
+            self.push_token(Kind::DirectiveColon);
             match self.active_directive.as_ref().unwrap().value_type() {
                 DirectiveValueType::Expression => self.push_state(State::DirectiveExprStart, None),
                 DirectiveValueType::None => self.push_state(State::ExpectDirectiveClose, None),
@@ -967,10 +967,10 @@ Current State: "{}", Line: {}, Column: {}, Char: "{}""#,
                 .as_ref()
                 .expect("No active directive found.");
             match active_directive.value_type() {
-                DirectiveValueType::Expression => match self.tokens.last().unwrap().r#type() {
-                    TokenType::ExprToken(_) => {
+                DirectiveValueType::Expression => match self.tokens.last().unwrap().kind() {
+                    Kind::ExprToken(_) => {
                         self.reset_buffer();
-                        self.push_token(TokenType::DirectiveClose);
+                        self.push_token(Kind::DirectiveClose);
                         if matches!(
                             self.state(),
                             State::ExprParsedNumber
@@ -982,15 +982,15 @@ Current State: "{}", Line: {}, Column: {}, Char: "{}""#,
                         }
                         self.pop_state_type(State::DirectiveExprStart);
                     }
-                    TokenType::DirectiveColon => {
+                    Kind::DirectiveColon => {
                         return PipelineResult::Err(
                             "Expected directive expression before close.".to_lowercase(),
                         );
                     }
-                    TokenType::DirectiveIdentifier(_) => {
+                    Kind::DirectiveIdentifier(_) => {
                         if let DirectiveValueType::None = active_directive.value_type() {
                             self.reset_buffer();
-                            self.push_token(TokenType::DirectiveClose);
+                            self.push_token(Kind::DirectiveClose);
                             // todo instead of dropping active_directive and recreating it later
                             // todo during token building, attach it to DirectiveIdentifier enum?
                             self.active_directive = None;
@@ -1008,16 +1008,16 @@ Current State: "{}", Line: {}, Column: {}, Char: "{}""#,
                 },
                 DirectiveValueType::None => {
                     self.reset_buffer();
-                    self.push_token(TokenType::DirectiveClose);
+                    self.push_token(Kind::DirectiveClose);
                 }
                 DirectiveValueType::String => {
                     self.reset_buffer();
-                    self.push_token(TokenType::DirectiveClose);
+                    self.push_token(Kind::DirectiveClose);
                     self.pop_state_type(State::ExprParsedString);
                 }
                 DirectiveValueType::ForStatement => {
                     self.reset_buffer();
-                    self.push_token(TokenType::DirectiveClose);
+                    self.push_token(Kind::DirectiveClose);
                     if self.state() == &State::ExprParsedOperator {
                         self.pop_state_type(State::ExprParsedOperator)
                     } else if self.state() == &State::ExprParsedVarOrKeyword {
@@ -1090,7 +1090,7 @@ Current State: "{}", Line: {}, Column: {}, Char: "{}""#,
 
         if char == '(' {
             self.reset_buffer();
-            self.push_token(TokenType::ForDirectiveParenthesisOpen);
+            self.push_token(Kind::ForDirectiveParenthesisOpen);
             self.pop_state_type(State::ExpectForItemVarParenthesisOpenOrVarStart);
             self.push_state(State::ParsedForParenthesisOpen, None);
             self.push_state(State::ExpectForItemIndexVarStart, None);
@@ -1105,7 +1105,7 @@ Current State: "{}", Line: {}, Column: {}, Char: "{}""#,
     //
     //     if char == ')' {
     //         self.reset_buffer();
-    //         self.push_token(TokenType::ForDirectiveParenthesisClose);
+    //         self.push_token(Kind::ForDirectiveParenthesisClose);
     //         self.pop_state_type(State::ExpectForItemVarParenthesisClose);
     //         self.push_state(State::ParsingForInKeyword, None);
     //         return PipelineResult::Handled;
@@ -1135,7 +1135,7 @@ Current State: "{}", Line: {}, Column: {}, Char: "{}""#,
             return PipelineResult::Handled;
         }
 
-        self.push_token(TokenType::ExprToken(ExprToken::Var(self.buf.clone())));
+        self.push_token(Kind::ExprToken(ExprToken::Var(self.buf.clone())));
         self.pop_state_type(State::ParsingForItemIndexVar);
         self.push_state(State::ExpectForItemIndexComma, None);
 
@@ -1147,7 +1147,7 @@ Current State: "{}", Line: {}, Column: {}, Char: "{}""#,
 
         if char == ',' {
             self.reset_buffer();
-            self.push_token(TokenType::ForDirectiveIndexComma);
+            self.push_token(Kind::ForDirectiveIndexComma);
             self.pop_state_type(State::ExpectForItemIndexComma);
             self.push_state(State::ExpectForItemVarStart, None);
             return PipelineResult::Handled;
@@ -1164,7 +1164,7 @@ Current State: "{}", Line: {}, Column: {}, Char: "{}""#,
             return PipelineResult::Handled;
         }
 
-        self.push_token(TokenType::ExprToken(ExprToken::Var(self.buf.clone())));
+        self.push_token(Kind::ExprToken(ExprToken::Var(self.buf.clone())));
         self.pop_state_type(State::ParsingForItemVar);
 
         if self.state() == &State::ParsedForParenthesisOpen {
@@ -1189,7 +1189,7 @@ Current State: "{}", Line: {}, Column: {}, Char: "{}""#,
                 PipelineResult::Continue
             }
         } else if self.buf.as_str() == "i" && (char == 'n' || char == 'N') {
-            self.push_token(TokenType::ForDirectiveInKeyword);
+            self.push_token(Kind::ForDirectiveInKeyword);
             self.pop_state_type(State::ParsingForInKeyword);
             self.push_state(State::ForIterExprStart, None);
             PipelineResult::Handled
@@ -1204,7 +1204,7 @@ Current State: "{}", Line: {}, Column: {}, Char: "{}""#,
         let char = self.char;
 
         if char == '[' {
-            self.push_token(TokenType::EventListenerOpen);
+            self.push_token(Kind::EventListenerOpen);
             self.pop_state_type(State::ParsingEventListenerOpen);
             self.push_state(State::ParsedEventListenerOpen, None);
             return PipelineResult::Handled;
@@ -1233,7 +1233,7 @@ Current State: "{}", Line: {}, Column: {}, Char: "{}""#,
             return PipelineResult::Handled;
         }
 
-        self.push_token(TokenType::EventListenerIdentifier(self.buf.clone()));
+        self.push_token(Kind::EventListenerIdentifier(self.buf.clone()));
         self.pop_state_type(State::ParsingEventListenerIdentifier);
         self.push_state(State::ParsedEventListenerIdentifier, None);
 
@@ -1245,7 +1245,7 @@ Current State: "{}", Line: {}, Column: {}, Char: "{}""#,
 
         if char == ':' {
             self.reset_buffer();
-            self.push_token(TokenType::EventListenerColon);
+            self.push_token(Kind::EventListenerColon);
             self.push_state(State::ParsedEventListenerColon, None);
             return PipelineResult::Handled;
         }
@@ -1270,7 +1270,7 @@ Current State: "{}", Line: {}, Column: {}, Char: "{}""#,
         let char = self.char;
 
         if char == ']' {
-            self.push_token(TokenType::EventListenerHandler(self.buf.clone()));
+            self.push_token(Kind::EventListenerHandler(self.buf.clone()));
             self.pop_state_type(State::ParsingEventListenerHandler);
             return PipelineResult::Continue;
         }
@@ -1285,7 +1285,7 @@ Current State: "{}", Line: {}, Column: {}, Char: "{}""#,
 
         if char == ']' {
             self.reset_buffer();
-            self.push_token(TokenType::EventListenerClose);
+            self.push_token(Kind::EventListenerClose);
             self.pop_state_type(State::ParsedEventListenerIdentifier);
             self.pop_state_type(State::ParsedEventListenerOpen);
             return PipelineResult::Handled;
@@ -1299,7 +1299,7 @@ Current State: "{}", Line: {}, Column: {}, Char: "{}""#,
 
         if char == ':' {
             self.reset_buffer();
-            self.push_token(TokenType::AttrColon);
+            self.push_token(Kind::AttrColon);
             self.pop_state_type(State::ParsedAttrIdentifier);
             self.push_state(State::ParsedAttrColon, None);
             return PipelineResult::Handled;
@@ -1313,7 +1313,7 @@ Current State: "{}", Line: {}, Column: {}, Char: "{}""#,
 
         if char == ',' {
             self.reset_buffer();
-            self.push_token(TokenType::AttrSeparator);
+            self.push_token(Kind::AttrSeparator);
 
             if self.state() == &State::ExprParsedString {
                 self.pop_state_type(State::ExprParsedString);
@@ -1405,7 +1405,7 @@ Current State: "{}", Line: {}, Column: {}, Char: "{}""#,
 
         if char == '(' {
             self.reset_buffer();
-            self.push_token(TokenType::ExprToken(ExprToken::Operator(
+            self.push_token(Kind::ExprToken(ExprToken::Operator(
                 Operator::ParenthesisOpen,
             )));
             return PipelineResult::Handled;
@@ -1434,7 +1434,7 @@ Current State: "{}", Line: {}, Column: {}, Char: "{}""#,
             }
 
             if trailing_backslash_count.is_multiple_of(2) {
-                self.push_token(TokenType::ExprToken(ExprToken::String(self.buf.clone())));
+                self.push_token(Kind::ExprToken(ExprToken::String(self.buf.clone())));
                 self.pop_state_type(State::ExprParsingString);
                 self.push_state(State::ExprParsedString, None);
             }
@@ -1451,7 +1451,7 @@ Current State: "{}", Line: {}, Column: {}, Char: "{}""#,
             return PipelineResult::Handled;
         }
 
-        self.push_token(TokenType::ExprToken(ExprToken::Number(self.buf.clone())));
+        self.push_token(Kind::ExprToken(ExprToken::Number(self.buf.clone())));
         self.pop_state_type(State::ExprParsingNumber);
         self.push_state(State::ExprParsedNumber, None);
 
@@ -1467,14 +1467,14 @@ Current State: "{}", Line: {}, Column: {}, Char: "{}""#,
         }
 
         match self.buf.to_lowercase().as_str() {
-            "true" => self.push_token(TokenType::ExprToken(ExprToken::True)),
-            "false" => self.push_token(TokenType::ExprToken(ExprToken::False)),
-            "null" => self.push_token(TokenType::ExprToken(ExprToken::Null)),
+            "true" => self.push_token(Kind::ExprToken(ExprToken::True)),
+            "false" => self.push_token(Kind::ExprToken(ExprToken::False)),
+            "null" => self.push_token(Kind::ExprToken(ExprToken::Null)),
             "nan" => unimplemented!(),
             _ => {
-                self.push_token(TokenType::ExprToken(
-                    match self.tokens.last().unwrap().r#type() {
-                        TokenType::ExprToken(ExprToken::PropAccessorDot) => {
+                self.push_token(Kind::ExprToken(
+                    match self.tokens.last().unwrap().kind() {
+                        Kind::ExprToken(ExprToken::PropAccessorDot) => {
                             ExprToken::PropAccessorVar(self.buf.clone())
                         }
                         _ => ExprToken::Var(self.buf.clone()),
@@ -1496,7 +1496,7 @@ Current State: "{}", Line: {}, Column: {}, Char: "{}""#,
             // todo check previous token to see what type of bracket this is.
             // todo array declaration? array access?
             self.reset_buffer();
-            self.push_token(TokenType::ExprToken(ExprToken::BracketAccessorOpen));
+            self.push_token(Kind::ExprToken(ExprToken::BracketAccessorOpen));
             self.push_state(State::ExprParsedBracketOpen, None);
             return PipelineResult::Handled;
         }
@@ -1510,7 +1510,7 @@ Current State: "{}", Line: {}, Column: {}, Char: "{}""#,
         if char == ']' {
             // todo check most recent bracket type to see what type of bracket this is.
             self.reset_buffer();
-            self.push_token(TokenType::ExprToken(ExprToken::BracketAccessorClose));
+            self.push_token(Kind::ExprToken(ExprToken::BracketAccessorClose));
             self.pop_state_type(State::ExprParsedBracketOpen);
             return PipelineResult::Handled;
         }
@@ -1523,7 +1523,7 @@ Current State: "{}", Line: {}, Column: {}, Char: "{}""#,
 
         if char == '-' {
             self.reset_buffer();
-            self.push_token(TokenType::ExprToken(ExprToken::Operator(Operator::Minus)));
+            self.push_token(Kind::ExprToken(ExprToken::Operator(Operator::Minus)));
             self.push_state(State::ExprParsedNegativeOperator, None);
             return PipelineResult::Handled;
         }
@@ -1545,7 +1545,7 @@ Current State: "{}", Line: {}, Column: {}, Char: "{}""#,
 
             return match Operator::get_match(&self.buf) {
                 OperatorMatchResult::Matched(op) => {
-                    self.push_token(TokenType::ExprToken(ExprToken::Operator(op)));
+                    self.push_token(Kind::ExprToken(ExprToken::Operator(op)));
                     self.push_state(State::ExprParsedOperator, None);
                     PipelineResult::Handled
                 }
@@ -1574,7 +1574,7 @@ Current State: "{}", Line: {}, Column: {}, Char: "{}""#,
                     if self.state() == &State::ExprParsedNumber {
                         self.pop_state_type(State::ExprParsedNumber);
                     }
-                    self.push_token(TokenType::ExprToken(ExprToken::Operator(op)));
+                    self.push_token(Kind::ExprToken(ExprToken::Operator(op)));
                     self.push_state(State::ExprParsedOperator, None);
                     self.pop_state_type(State::ExprParsingOperator);
                     PipelineResult::Handled
@@ -1588,7 +1588,7 @@ Current State: "{}", Line: {}, Column: {}, Char: "{}""#,
         } else {
             match Operator::get_exact(&self.buf) {
                 Some(op) => {
-                    self.push_token(TokenType::ExprToken(ExprToken::Operator(op)));
+                    self.push_token(Kind::ExprToken(ExprToken::Operator(op)));
                     self.pop_state_type(State::ExprParsingOperator);
                     self.push_state(State::ExprParsedOperator, None);
                     PipelineResult::Continue
@@ -1606,7 +1606,7 @@ Current State: "{}", Line: {}, Column: {}, Char: "{}""#,
 
         if char == '.' {
             self.reset_buffer();
-            self.push_token(TokenType::ExprToken(ExprToken::PropAccessorDot));
+            self.push_token(Kind::ExprToken(ExprToken::PropAccessorDot));
             self.pop_state_type(State::ExprParsedVarOrKeyword);
             self.push_state(State::ExprParsingVarOrKeyword, None);
             return PipelineResult::Handled;
@@ -1622,13 +1622,13 @@ Current State: "{}", Line: {}, Column: {}, Char: "{}""#,
             self.reset_buffer();
 
             match most_recent_parenthesis_open(&self.tokens) {
-                Some(TokenType::ExprToken(ExprToken::Operator(Operator::ParenthesisOpen))) => {
-                    self.push_token(TokenType::ExprToken(ExprToken::Operator(
+                Some(Kind::ExprToken(ExprToken::Operator(Operator::ParenthesisOpen))) => {
+                    self.push_token(Kind::ExprToken(ExprToken::Operator(
                         Operator::ParenthesisClose,
                     )));
                 }
-                Some(TokenType::FunctionParenthesisOpen) => {
-                    self.push_token(TokenType::FunctionParenthesisClose);
+                Some(Kind::FunctionParenthesisOpen) => {
+                    self.push_token(Kind::FunctionParenthesisClose);
                     self.pop_state_any(vec![
                         State::ExprParsedString,
                         State::ExprParsedNumber,
@@ -1636,8 +1636,8 @@ Current State: "{}", Line: {}, Column: {}, Char: "{}""#,
                     ]);
                     self.pop_state_type(State::ParsingFunctionArgs);
                 }
-                Some(TokenType::ForDirectiveParenthesisOpen) => {
-                    self.push_token(TokenType::ForDirectiveParenthesisClose);
+                Some(Kind::ForDirectiveParenthesisOpen) => {
+                    self.push_token(Kind::ForDirectiveParenthesisClose);
                 }
                 None => panic!("Hanging parenthesis close."),
                 _ => unreachable!(),
@@ -1660,7 +1660,7 @@ Current State: "{}", Line: {}, Column: {}, Char: "{}""#,
 
         if char == '.' {
             self.reset_buffer();
-            self.push_token(TokenType::ExprToken(ExprToken::UnresolvedDot));
+            self.push_token(Kind::ExprToken(ExprToken::UnresolvedDot));
             self.push_state(State::ExprResolvingDot, None);
             return PipelineResult::Handled;
         }
@@ -1677,19 +1677,19 @@ Current State: "{}", Line: {}, Column: {}, Char: "{}""#,
     fn resolve_dot(&mut self) -> PipelineResult {
         let char = self.char;
         assert_matches!(
-            self.tokens.last().unwrap().r#type(),
-            TokenType::ExprToken(ExprToken::UnresolvedDot)
+            self.tokens.last().unwrap().kind(),
+            Kind::ExprToken(ExprToken::UnresolvedDot)
         );
 
         if char.is_ascii_digit() || matches!(char, ',' | '}' | ')') {
             self.tokens.pop(); // Pop the unresolved dot
             let prev = self.tokens.pop().unwrap();
-            if let TokenType::ExprToken(ExprToken::Number(num)) = prev.r#type() {
+            if let Kind::ExprToken(ExprToken::Number(num)) = prev.kind() {
                 let mut num = num.clone();
                 num.push('.');
                 self.tokens.push(Token::new(
                     prev.start(),
-                    TokenType::ExprToken(ExprToken::Number(num)),
+                    Kind::ExprToken(ExprToken::Number(num)),
                 ));
                 self.pop_state_type(State::ExprResolvingDot);
                 return if char.is_ascii_digit() {
@@ -1705,7 +1705,7 @@ Current State: "{}", Line: {}, Column: {}, Char: "{}""#,
             // Is a prop accessor dot
             self.tokens.pop(); // Pop the unresolved dot
             self.reset_buffer();
-            self.push_token(TokenType::ExprToken(ExprToken::PropAccessorDot));
+            self.push_token(Kind::ExprToken(ExprToken::PropAccessorDot));
             self.pop_state_type(State::ExprResolvingDot);
             self.push_state(State::ExprParsingVarOrKeyword, Some(char))
         }
@@ -1738,10 +1738,10 @@ Current State: "{}", Line: {}, Column: {}, Char: "{}""#,
         }
 
         let num_tok = self.tokens.pop().unwrap();
-        if let TokenType::ExprToken(ExprToken::Number(num)) = num_tok.r#type() {
+        if let Kind::ExprToken(ExprToken::Number(num)) = num_tok.kind() {
             self.tokens.push(Token::new(
                 num_tok.start(),
-                TokenType::ExprToken(ExprToken::Number(format!("{}{}", num, self.buf))),
+                Kind::ExprToken(ExprToken::Number(format!("{}{}", num, self.buf))),
             ));
             self.pop_state_type(State::ExprParsingFractionalNumber);
         }
@@ -1754,7 +1754,7 @@ Current State: "{}", Line: {}, Column: {}, Char: "{}""#,
 
         if char == '+' {
             self.reset_buffer();
-            self.push_token(TokenType::ExprToken(ExprToken::Operator(Operator::Plus)));
+            self.push_token(Kind::ExprToken(ExprToken::Operator(Operator::Plus)));
             self.pop_state_type(State::ExprParsedString);
             self.push_state(State::ExprParsedOperator, None);
             return PipelineResult::Handled;

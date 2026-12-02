@@ -6,7 +6,7 @@ mod expression;
 mod token;
 
 use super::Tokenizer;
-use crate::parser::tokenizer::token::{Token, TokenType};
+use crate::parser::tokenizer::token::{Kind, Token};
 use std::fs::read_to_string;
 use std::io;
 use std::panic::UnwindSafe;
@@ -48,7 +48,7 @@ fn match_tokens_to_source(source: String, tokens: &Vec<Token>) {
             );
         }
 
-        // dbg!(token.r#type(), token.start(), token.end());
+        // dbg!(token.kind(), token.start(), token.end());
         // dbg!(&source[token.start()..token.end()]);
         assert!(token.test(source.as_ref()));
 
@@ -71,60 +71,60 @@ fn match_tokens_to_source(source: String, tokens: &Vec<Token>) {
 #[test]
 fn token_test_method() {
     let string = "Page {}";
-    assert!(Token::new(0, TokenType::BlockIdentifier("Page".to_owned())).test(string));
-    assert!(Token::new(5, TokenType::BlockOpen).test(string));
-    assert!(Token::new(6, TokenType::BlockClose).test(string));
+    assert!(Token::new(0, Kind::BlockIdentifier("Page".to_owned())).test(string));
+    assert!(Token::new(5, Kind::BlockOpen).test(string));
+    assert!(Token::new(6, Kind::BlockClose).test(string));
 }
 
 #[test]
 fn token_test_method_wrong_token_type_1() {
     let string = "Page {}";
-    assert!(!Token::new(5, TokenType::DirectiveOpen).test(string));
-    assert!(!Token::new(6, TokenType::DirectiveClose).test(string));
+    assert!(!Token::new(5, Kind::DirectiveOpen).test(string));
+    assert!(!Token::new(6, Kind::DirectiveClose).test(string));
 }
 
 #[test]
 fn token_test_method_wrong_token_type_2() {
     let string = "Page {}";
     // Attempt to match BlockOpen with a } and vice versa
-    assert!(!Token::new(5, TokenType::BlockClose).test(string));
-    assert!(!Token::new(6, TokenType::BlockOpen).test(string));
+    assert!(!Token::new(5, Kind::BlockClose).test(string));
+    assert!(!Token::new(6, Kind::BlockOpen).test(string));
 }
 
 #[test]
 fn token_test_method_wrong_string_match() {
     let string = "Page {}";
-    assert!(!Token::new(0, TokenType::BlockIdentifier("asdf".to_owned())).test(string));
+    assert!(!Token::new(0, Kind::BlockIdentifier("asdf".to_owned())).test(string));
 }
 
 #[test]
 fn token_test_method_fails_on_shifted_string_match() {
     let string = "Page { body {} }";
     // Test match is good
-    assert!(Token::new(7, TokenType::BlockIdentifier("body".to_owned())).test(string));
+    assert!(Token::new(7, Kind::BlockIdentifier("body".to_owned())).test(string));
 
     // Test shifted matches
-    assert!(!Token::new(6, TokenType::BlockIdentifier("body".to_owned())).test(string));
-    assert!(!Token::new(8, TokenType::BlockIdentifier("body".to_owned())).test(string));
+    assert!(!Token::new(6, Kind::BlockIdentifier("body".to_owned())).test(string));
+    assert!(!Token::new(8, Kind::BlockIdentifier("body".to_owned())).test(string));
 }
 
 #[test]
 fn test_match_tokens_to_source() {
     let source = r#"Page [hello: "world"] @[click: do_thing()] {}"#.to_owned();
     let tokens = vec![
-        Token::new(0, TokenType::BlockIdentifier("Page".to_owned())),
-        Token::new(5, TokenType::DirectiveOpen),
-        Token::new(6, TokenType::DirectiveIdentifier("hello".to_owned())),
-        Token::new(11, TokenType::DirectiveColon),
-        Token::new(12, TokenType::DirectiveValue(r#" "world""#.to_owned())),
-        Token::new(20, TokenType::DirectiveClose),
-        Token::new(22, TokenType::EventListenerOpen),
-        Token::new(24, TokenType::EventListenerIdentifier("click".to_owned())),
-        Token::new(29, TokenType::EventListenerColon),
-        Token::new(30, TokenType::EventListenerHandler(" do_thing()".to_owned())),
-        Token::new(41, TokenType::EventListenerClose),
-        Token::new(43, TokenType::BlockOpen),
-        Token::new(44, TokenType::BlockClose),
+        Token::new(0, Kind::BlockIdentifier("Page".to_owned())),
+        Token::new(5, Kind::DirectiveOpen),
+        Token::new(6, Kind::DirectiveIdentifier("hello".to_owned())),
+        Token::new(11, Kind::DirectiveColon),
+        Token::new(12, Kind::DirectiveValue(r#" "world""#.to_owned())),
+        Token::new(20, Kind::DirectiveClose),
+        Token::new(22, Kind::EventListenerOpen),
+        Token::new(24, Kind::EventListenerIdentifier("click".to_owned())),
+        Token::new(29, Kind::EventListenerColon),
+        Token::new(30, Kind::EventListenerHandler(" do_thing()".to_owned())),
+        Token::new(41, Kind::EventListenerClose),
+        Token::new(43, Kind::BlockOpen),
+        Token::new(44, Kind::BlockClose),
     ];
     match_tokens_to_source(source, &tokens);
 }
@@ -133,19 +133,19 @@ fn test_match_tokens_to_source() {
 fn test_untokenized_non_whitespace_chars_are_caught_1() {
     let source = r#"Page [hello: "world"] @[click: do_thing()] {}"#.to_owned();
     let tokens = vec![
-        Token::new(1, TokenType::BlockIdentifier("age".to_owned())),
-        Token::new(5, TokenType::DirectiveOpen),
-        Token::new(6, TokenType::DirectiveIdentifier("hello".to_owned())),
-        Token::new(11, TokenType::DirectiveColon),
-        Token::new(12, TokenType::DirectiveValue(r#" "world""#.to_owned())),
-        Token::new(20, TokenType::DirectiveClose),
-        Token::new(22, TokenType::EventListenerOpen),
-        Token::new(24, TokenType::EventListenerIdentifier("click".to_owned())),
-        Token::new(29, TokenType::EventListenerColon),
-        Token::new(30, TokenType::EventListenerHandler(" do_thing()".to_owned())),
-        Token::new(41, TokenType::EventListenerClose),
-        Token::new(43, TokenType::BlockOpen),
-        Token::new(44, TokenType::BlockClose),
+        Token::new(1, Kind::BlockIdentifier("age".to_owned())),
+        Token::new(5, Kind::DirectiveOpen),
+        Token::new(6, Kind::DirectiveIdentifier("hello".to_owned())),
+        Token::new(11, Kind::DirectiveColon),
+        Token::new(12, Kind::DirectiveValue(r#" "world""#.to_owned())),
+        Token::new(20, Kind::DirectiveClose),
+        Token::new(22, Kind::EventListenerOpen),
+        Token::new(24, Kind::EventListenerIdentifier("click".to_owned())),
+        Token::new(29, Kind::EventListenerColon),
+        Token::new(30, Kind::EventListenerHandler(" do_thing()".to_owned())),
+        Token::new(41, Kind::EventListenerClose),
+        Token::new(43, Kind::BlockOpen),
+        Token::new(44, Kind::BlockClose),
     ];
     assert_fails(
         || match_tokens_to_source(source, &tokens),
@@ -158,19 +158,19 @@ fn test_untokenized_non_whitespace_chars_are_caught_2() {
     let source = r#"Page [hello: "world"] @[click: do_thing()] {}"#.to_owned();
     let tokens = vec![
         // Comment out this next line to leave it untokenized
-        // Token::new(0, TokenType::BlockIdentifier("Page".to_owned())),
-        Token::new(5, TokenType::DirectiveOpen),
-        Token::new(6, TokenType::DirectiveIdentifier("hello".to_owned())),
-        Token::new(11, TokenType::DirectiveColon),
-        Token::new(12, TokenType::DirectiveValue(r#" "world""#.to_owned())),
-        Token::new(20, TokenType::DirectiveClose),
-        Token::new(22, TokenType::EventListenerOpen),
-        Token::new(24, TokenType::EventListenerIdentifier("click".to_owned())),
-        Token::new(29, TokenType::EventListenerColon),
-        Token::new(30, TokenType::EventListenerHandler(" do_thing()".to_owned())),
-        Token::new(41, TokenType::EventListenerClose),
-        Token::new(43, TokenType::BlockOpen),
-        Token::new(44, TokenType::BlockClose),
+        // Token::new(0, Kind::BlockIdentifier("Page".to_owned())),
+        Token::new(5, Kind::DirectiveOpen),
+        Token::new(6, Kind::DirectiveIdentifier("hello".to_owned())),
+        Token::new(11, Kind::DirectiveColon),
+        Token::new(12, Kind::DirectiveValue(r#" "world""#.to_owned())),
+        Token::new(20, Kind::DirectiveClose),
+        Token::new(22, Kind::EventListenerOpen),
+        Token::new(24, Kind::EventListenerIdentifier("click".to_owned())),
+        Token::new(29, Kind::EventListenerColon),
+        Token::new(30, Kind::EventListenerHandler(" do_thing()".to_owned())),
+        Token::new(41, Kind::EventListenerClose),
+        Token::new(43, Kind::BlockOpen),
+        Token::new(44, Kind::BlockClose),
     ];
     assert_fails(
         || match_tokens_to_source(source, &tokens),
@@ -182,18 +182,18 @@ fn test_untokenized_non_whitespace_chars_are_caught_2() {
 fn test_untokenized_non_whitespace_chars_are_caught_3() {
     let source = r#"Page [hello: "world"] @[click: do_thing()] {}"#.to_owned();
     let tokens = vec![
-        Token::new(0, TokenType::BlockIdentifier("Page".to_owned())),
-        Token::new(5, TokenType::DirectiveOpen),
-        Token::new(6, TokenType::DirectiveIdentifier("hello".to_owned())),
-        Token::new(11, TokenType::DirectiveColon),
-        Token::new(12, TokenType::DirectiveValue(r#" "world""#.to_owned())),
-        Token::new(20, TokenType::DirectiveClose),
-        Token::new(22, TokenType::EventListenerOpen),
-        Token::new(24, TokenType::EventListenerIdentifier("click".to_owned())),
-        Token::new(29, TokenType::EventListenerColon),
-        Token::new(30, TokenType::EventListenerHandler(" do_thing()".to_owned())),
-        Token::new(41, TokenType::EventListenerClose),
-        Token::new(43, TokenType::BlockOpen),
+        Token::new(0, Kind::BlockIdentifier("Page".to_owned())),
+        Token::new(5, Kind::DirectiveOpen),
+        Token::new(6, Kind::DirectiveIdentifier("hello".to_owned())),
+        Token::new(11, Kind::DirectiveColon),
+        Token::new(12, Kind::DirectiveValue(r#" "world""#.to_owned())),
+        Token::new(20, Kind::DirectiveClose),
+        Token::new(22, Kind::EventListenerOpen),
+        Token::new(24, Kind::EventListenerIdentifier("click".to_owned())),
+        Token::new(29, Kind::EventListenerColon),
+        Token::new(30, Kind::EventListenerHandler(" do_thing()".to_owned())),
+        Token::new(41, Kind::EventListenerClose),
+        Token::new(43, Kind::BlockOpen),
         // Token::new(44, BlockClose),
     ];
     assert_fails(
@@ -206,19 +206,19 @@ fn test_untokenized_non_whitespace_chars_are_caught_3() {
 fn test_untokenized_non_whitespace_chars_are_caught_4() {
     let source = r#"Page [hello: "world"] @[click: do_thing()] {}"#.to_owned();
     let tokens = vec![
-        Token::new(0, TokenType::BlockIdentifier("Page".to_owned())),
-        Token::new(5, TokenType::DirectiveOpen),
-        Token::new(6, TokenType::DirectiveIdentifier("hello".to_owned())),
-        // Token::new(11, TokenType::DirectiveColon),
-        Token::new(12, TokenType::DirectiveValue(r#" "world""#.to_owned())),
-        Token::new(20, TokenType::DirectiveClose),
-        Token::new(22, TokenType::EventListenerOpen),
-        Token::new(24, TokenType::EventListenerIdentifier("click".to_owned())),
-        Token::new(29, TokenType::EventListenerColon),
-        Token::new(30, TokenType::EventListenerHandler(" do_thing()".to_owned())),
-        Token::new(41, TokenType::EventListenerClose),
-        Token::new(43, TokenType::BlockOpen),
-        Token::new(44, TokenType::BlockClose),
+        Token::new(0, Kind::BlockIdentifier("Page".to_owned())),
+        Token::new(5, Kind::DirectiveOpen),
+        Token::new(6, Kind::DirectiveIdentifier("hello".to_owned())),
+        // Token::new(11, Kind::DirectiveColon),
+        Token::new(12, Kind::DirectiveValue(r#" "world""#.to_owned())),
+        Token::new(20, Kind::DirectiveClose),
+        Token::new(22, Kind::EventListenerOpen),
+        Token::new(24, Kind::EventListenerIdentifier("click".to_owned())),
+        Token::new(29, Kind::EventListenerColon),
+        Token::new(30, Kind::EventListenerHandler(" do_thing()".to_owned())),
+        Token::new(41, Kind::EventListenerClose),
+        Token::new(43, Kind::BlockOpen),
+        Token::new(44, Kind::BlockClose),
     ];
     assert_fails(
         || match_tokens_to_source(source, &tokens),
@@ -230,19 +230,19 @@ fn test_untokenized_non_whitespace_chars_are_caught_4() {
 fn test_untokenized_non_whitespace_chars_are_caught_5() {
     let source = r#"Page [hello: "world"] @[click: do_thing()] {}"#.to_owned();
     let tokens = vec![
-        Token::new(0, TokenType::BlockIdentifier("Page".to_owned())),
-        Token::new(5, TokenType::DirectiveOpen),
-        Token::new(6, TokenType::DirectiveIdentifier("hello".to_owned())),
-        Token::new(11, TokenType::DirectiveColon),
-        // Token::new(12, TokenType::DirectiveValue(r#" "world""#.to_owned())),
-        Token::new(20, TokenType::DirectiveClose),
-        Token::new(22, TokenType::EventListenerOpen),
-        Token::new(24, TokenType::EventListenerIdentifier("click".to_owned())),
-        Token::new(29, TokenType::EventListenerColon),
-        Token::new(30, TokenType::EventListenerHandler(" do_thing()".to_owned())),
-        Token::new(41, TokenType::EventListenerClose),
-        Token::new(43, TokenType::BlockOpen),
-        Token::new(44, TokenType::BlockClose),
+        Token::new(0, Kind::BlockIdentifier("Page".to_owned())),
+        Token::new(5, Kind::DirectiveOpen),
+        Token::new(6, Kind::DirectiveIdentifier("hello".to_owned())),
+        Token::new(11, Kind::DirectiveColon),
+        // Token::new(12, Kind::DirectiveValue(r#" "world""#.to_owned())),
+        Token::new(20, Kind::DirectiveClose),
+        Token::new(22, Kind::EventListenerOpen),
+        Token::new(24, Kind::EventListenerIdentifier("click".to_owned())),
+        Token::new(29, Kind::EventListenerColon),
+        Token::new(30, Kind::EventListenerHandler(" do_thing()".to_owned())),
+        Token::new(41, Kind::EventListenerClose),
+        Token::new(43, Kind::BlockOpen),
+        Token::new(44, Kind::BlockClose),
     ];
     assert_fails(
         || match_tokens_to_source(source, &tokens),

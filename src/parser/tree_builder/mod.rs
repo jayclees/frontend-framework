@@ -2,7 +2,7 @@ pub mod block;
 pub(crate) mod infix;
 pub(crate) mod postfix;
 
-use super::tokenizer::token::{ExprToken, Token, TokenType};
+use super::tokenizer::token::{ExprToken, Kind, Token};
 use super::tree_builder::block::AttrBuilder;
 use crate::parser::tokenizer::directive::for_directive::Receiving;
 use crate::parser::tokenizer::directive::{Directive, DirectiveEnum};
@@ -31,14 +31,14 @@ impl<'token> TreeBuilder<'token> {
 
     pub fn build(&mut self, tokens: &'token Vec<Token>) -> Vec<Block<'token>> {
         for token in tokens {
-            match token.r#type() {
-                TokenType::BlockIdentifier(id) => {
+            match token.kind() {
+                Kind::BlockIdentifier(id) => {
                     self.block_builders.push(BlockBuilder::new(id.to_owned()))
                 }
-                TokenType::LineComment(_) => {}
-                TokenType::BlockComment(_) => {}
-                TokenType::BlockOpen => {}
-                TokenType::BlockClose => {
+                Kind::LineComment(_) => {}
+                Kind::BlockComment(_) => {}
+                Kind::BlockOpen => {}
+                Kind::BlockClose => {
                     let mut block_builder = self.block_builders.pop().expect("Should be set.");
 
                     if self.attr_builder.is_some() {
@@ -51,21 +51,21 @@ impl<'token> TreeBuilder<'token> {
                         Some(parent) => parent.add_child(block_builder),
                     };
                 }
-                TokenType::AttrIdentifier(id) => {
+                Kind::AttrIdentifier(id) => {
                     if self.attr_builder.is_some() {
                         panic!("Attr builder should have been built and reset at this point.")
                     }
 
                     self.attr_builder = Some(AttrBuilder::new(id.to_owned()));
                 }
-                TokenType::AttrColon => {}
-                TokenType::AttrSeparator => {
+                Kind::AttrColon => {}
+                Kind::AttrSeparator => {
                     let mut block_builder = self.block_builders.pop().expect("Should be set.");
                     let mut builder = self.attr_builder.take().expect("Should be set.");
                     block_builder.add_attr(builder.build());
                     self.block_builders.push(block_builder);
                 }
-                TokenType::ExprToken(expr_tok) => {
+                Kind::ExprToken(expr_tok) => {
                     if let Some(directive) = self.active_directive.as_mut() {
                         match directive {
                             DirectiveEnum::If(dir) => dir.add_expr_token(expr_tok),
@@ -119,51 +119,51 @@ impl<'token> TreeBuilder<'token> {
                 }
 
                 // Functions
-                TokenType::FunctionIdentifierSymbol => {}
-                TokenType::FunctionIdentifier(id) => {
+                Kind::FunctionIdentifierSymbol => {}
+                Kind::FunctionIdentifier(id) => {
                     self.active_function = Some(Function::from(id))
                 }
-                TokenType::FunctionParenthesisOpen => {}
-                TokenType::FunctionParenthesisClose => {
+                Kind::FunctionParenthesisOpen => {}
+                Kind::FunctionParenthesisClose => {
                     self.block_builders
                         .last_mut()
                         .expect("Should be set.")
                         .add_function(self.active_function.take().expect("Should be set."));
                 }
-                TokenType::FunctionArgComma => {}
+                Kind::FunctionArgComma => {}
 
                 // Directives...
-                TokenType::DirectiveOpen => {}
-                TokenType::DirectiveClose => {
+                Kind::DirectiveOpen => {}
+                Kind::DirectiveClose => {
                     // todo validate directives. some might be able to have duplicates, others not.
                     self.block_builders
                         .last_mut()
                         .unwrap()
                         .add_directive(self.active_directive.take().unwrap())
                 }
-                TokenType::DirectiveIdentifier(id) => {
+                Kind::DirectiveIdentifier(id) => {
                     self.active_directive = Some(DirectiveEnum::from(id));
                 }
-                TokenType::DirectiveColon => {}
-                TokenType::DirectiveValue(_) => {}
+                Kind::DirectiveColon => {}
+                Kind::DirectiveValue(_) => {}
 
                 // For directive...
-                TokenType::ForDirectiveParenthesisOpen => {
+                Kind::ForDirectiveParenthesisOpen => {
                     if let Some(DirectiveEnum::For(directive)) = self.active_directive.as_mut() {
                         directive.set_state(Receiving::IndexVar);
                     } else {
                         panic!("Active directive should be set.")
                     }
                 }
-                TokenType::ForDirectiveParenthesisClose => {}
-                TokenType::ForDirectiveInKeyword => {
+                Kind::ForDirectiveParenthesisClose => {}
+                Kind::ForDirectiveInKeyword => {
                     if let Some(DirectiveEnum::For(directive)) = self.active_directive.as_mut() {
                         directive.set_state(Receiving::IterExpr);
                     } else {
                         panic!("Active directive should be set.")
                     }
                 }
-                TokenType::ForDirectiveIndexComma => {
+                Kind::ForDirectiveIndexComma => {
                     if let Some(DirectiveEnum::For(directive)) = self.active_directive.as_mut() {
                         directive.set_state(Receiving::ItemVar);
                     } else {
@@ -172,11 +172,11 @@ impl<'token> TreeBuilder<'token> {
                 }
 
                 // Event listeners...
-                TokenType::EventListenerOpen => {}
-                TokenType::EventListenerClose => {}
-                TokenType::EventListenerIdentifier(_) => {}
-                TokenType::EventListenerColon => {}
-                TokenType::EventListenerHandler(_) => {}
+                Kind::EventListenerOpen => {}
+                Kind::EventListenerClose => {}
+                Kind::EventListenerIdentifier(_) => {}
+                Kind::EventListenerColon => {}
+                Kind::EventListenerHandler(_) => {}
             }
         }
 
