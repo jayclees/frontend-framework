@@ -1,4 +1,5 @@
 use crate::parser::tokenizer::directive::DirectiveEnum;
+use crate::parser::tokenizer::function::Function;
 use crate::parser::tree_builder::infix::Infix;
 use crate::parser::tree_builder::postfix::ValueType;
 use serde_json::Value;
@@ -27,9 +28,9 @@ impl<'token> Block<'token> {
     pub fn has_control_flow(&self) -> bool {
         for directive in &self.directives {
             match directive {
-                DirectiveEnum::If(_) |
-                DirectiveEnum::ElseIf(_) |
-                DirectiveEnum::Else(_) => return true,
+                DirectiveEnum::If(_) | DirectiveEnum::ElseIf(_) | DirectiveEnum::Else(_) => {
+                    return true;
+                }
                 _ => {}
             }
         }
@@ -69,6 +70,7 @@ pub struct BlockBuilder<'token> {
     attributes: Vec<Attr<'token>>,
     children: Vec<BlockBuilder<'token>>,
     directives: Vec<DirectiveEnum<'token>>,
+    functions: Vec<Function<'token>>,
 }
 
 impl<'token> BlockBuilder<'token> {
@@ -78,6 +80,7 @@ impl<'token> BlockBuilder<'token> {
             attributes: vec![],
             children: vec![],
             directives: vec![],
+            functions: vec![],
         }
     }
 
@@ -91,6 +94,10 @@ impl<'token> BlockBuilder<'token> {
 
     pub fn add_directive(&mut self, directive: DirectiveEnum<'token>) {
         self.directives.push(directive);
+    }
+
+    pub fn add_function(&mut self, function: Function<'token>) {
+        self.functions.push(function)
     }
 
     pub fn build(&mut self) -> Block<'token> {

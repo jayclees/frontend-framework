@@ -21,7 +21,7 @@ html {
             div {
                 class: "h-100 d-flex justify-content-center align-items-center",
                 div {
-                    h1 [if: myVar] {
+                    h1 [if: my_var] {
                         text: "Hello world!",
                     }
                     p [else] {
@@ -36,7 +36,7 @@ html {
                             text: post.title,
                         }
                         p {
-                            text: "Written by " + post.author + " on " + post.date,
+                            text: "Written by " + post.author + " on " + post.published,
                         }
                         span [if: post.featured] {
                             class: "featured",

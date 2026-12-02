@@ -43,6 +43,12 @@ pub enum State {
     ParsedEventListenerColon,
     ParsingEventListenerHandler,
 
+    // Functions
+    ParsingFunctionIdentifier,
+    ExpectFunctionParenthesisOpen,
+    ParsingFunctionArgs,
+    ExpectFunctionArgCommaOrClose,
+
     // Expressions
     ExprStart,
     ExprParsingNumber,
@@ -103,6 +109,10 @@ impl Display for State {
                 ParsedEventListenerIdentifier => "ParsedEventListenerIdentifier",
                 ParsedEventListenerColon => "ParsedEventListenerColon",
                 ParsingEventListenerHandler => "ParsingEventListenerHandler",
+                ParsingFunctionIdentifier => "ParsingFunctionIdentifier",
+                ExpectFunctionParenthesisOpen => "ExpectFunctionParenthesisOpen",
+                ParsingFunctionArgs => "ParsingFunctionArgs",
+                ExpectFunctionArgCommaOrClose => "ExpectFunctionArgCommaOrClose",
                 ExprStart => "ExprStart",
                 ExprParsingNumber => "ExprParsingNumber",
                 ExprParsingFractionalNumber => "ExprParsingFractionalNumber",
@@ -142,6 +152,11 @@ pub(super) enum Pipe {
     ExpectBlockOpen,
     ExpectBlockClose,
 
+    ExpectFunctionStart,
+    ParseFunctionIdentifier,
+    ExpectFunctionParenthesisOpen,
+    ExpectFunctionArgComma,
+
     ExpectDirectiveOpen,
     ExpectDirectiveIdentifierStart,
     ParseDirectiveIdentifier,
@@ -151,7 +166,6 @@ pub(super) enum Pipe {
 
     ExpectForItemVarStart,
     ExpectForItemParenthesisOpen,
-    ExpectForItemParenthesisClose,
     ExpectForIndexItemVarStart,
     ParseForItemIndexVar,
     ExpectForItemIndexComma,

@@ -66,10 +66,15 @@ pub enum TokenType {
     EventListenerIdentifier(String),
     EventListenerColon,
     EventListenerHandler(String),
+    FunctionIdentifierSymbol,
+    FunctionIdentifier(String),
+    FunctionParenthesisOpen,
+    FunctionParenthesisClose,
+    FunctionArgComma,
 
     // For directive tokens
-    ForDirectiveParenthesesOpen,
-    ForDirectiveParenthesesClose,
+    ForDirectiveParenthesisOpen,
+    ForDirectiveParenthesisClose,
     ForDirectiveInKeyword,
     ForDirectiveIndexComma,
 }
@@ -84,10 +89,15 @@ impl TokenType {
             | TokenType::DirectiveIdentifier(str)
             | TokenType::DirectiveValue(str)
             | TokenType::EventListenerHandler(str)
-            | TokenType::EventListenerIdentifier(str) => str,
+            | TokenType::EventListenerIdentifier(str)
+            | TokenType::FunctionIdentifier(str) => str,
 
             TokenType::BlockOpen => "{",
             TokenType::BlockClose => "}",
+            TokenType::FunctionIdentifierSymbol => "@",
+            TokenType::FunctionParenthesisOpen => "(",
+            TokenType::FunctionParenthesisClose => ")",
+            TokenType::FunctionArgComma => ",",
             TokenType::AttrColon => ":",
             TokenType::AttrSeparator => ",",
             TokenType::DirectiveOpen => "[",
@@ -96,8 +106,8 @@ impl TokenType {
             TokenType::EventListenerClose => "]",
             TokenType::EventListenerColon => ":",
             TokenType::DirectiveColon => ":",
-            TokenType::ForDirectiveParenthesesOpen => "(",
-            TokenType::ForDirectiveParenthesesClose => ")",
+            TokenType::ForDirectiveParenthesisOpen => "(",
+            TokenType::ForDirectiveParenthesisClose => ")",
             TokenType::ForDirectiveInKeyword => "in",
             TokenType::ForDirectiveIndexComma => ",",
 
@@ -132,8 +142,13 @@ impl Display for TokenType {
             TokenType::EventListenerIdentifier(str) => write!(f, "EventListenerIdentifier({str})"),
             TokenType::EventListenerColon => write!(f, "EventListenerColon"),
             TokenType::EventListenerHandler(str) => write!(f, "EventListenerHandler({str})"),
-            TokenType::ForDirectiveParenthesesOpen => write!(f, "ForDirectiveParenthesesOpen"),
-            TokenType::ForDirectiveParenthesesClose => write!(f, "ForDirectiveParenthesesClose"),
+            TokenType::FunctionIdentifierSymbol => write!(f, "FunctionIdentifierSymbol"),
+            TokenType::FunctionIdentifier(str) => write!(f, "FunctionIdentifier({str})"),
+            TokenType::FunctionParenthesisOpen => write!(f, "ForDirectiveParenthesisOpen"),
+            TokenType::FunctionParenthesisClose => write!(f, "ForDirectiveParenthesisClose"),
+            TokenType::FunctionArgComma => write!(f, "FunctionArgComma"),
+            TokenType::ForDirectiveParenthesisOpen => write!(f, "ForDirectiveParenthesisOpen"),
+            TokenType::ForDirectiveParenthesisClose => write!(f, "ForDirectiveParenthesisClose"),
             TokenType::ForDirectiveInKeyword => write!(f, "ForDirectiveInKeyword"),
             TokenType::ForDirectiveIndexComma => write!(f, "ForDirectiveIndexComma"),
         }
@@ -235,8 +250,8 @@ pub enum Operator {
     LessThanOrEqualTo,
 
     // Parentheses
-    ParenthesesOpen,
-    ParenthesesClose,
+    ParenthesisOpen,
+    ParenthesisClose,
 
     // Logical
     And,
@@ -256,8 +271,8 @@ impl Operator {
             "*" => OperatorMatchResult::MultipleMatches,
             "**" => OperatorMatchResult::Matched(Operator::Power),
             "/" => OperatorMatchResult::Matched(Operator::Divide),
-            "(" => OperatorMatchResult::Matched(Operator::ParenthesesOpen),
-            ")" => OperatorMatchResult::Matched(Operator::ParenthesesClose),
+            "(" => OperatorMatchResult::Matched(Operator::ParenthesisOpen),
+            ")" => OperatorMatchResult::Matched(Operator::ParenthesisClose),
             _ => OperatorMatchResult::None,
         }
     }
@@ -269,8 +284,8 @@ impl Operator {
             "*" => Some(Operator::Multiply),
             "**" => Some(Operator::Power),
             "/" => Some(Operator::Divide),
-            "(" => Some(Operator::ParenthesesOpen),
-            ")" => Some(Operator::ParenthesesClose),
+            "(" => Some(Operator::ParenthesisOpen),
+            ")" => Some(Operator::ParenthesisClose),
             _ => None,
         }
     }
@@ -296,8 +311,8 @@ impl Operator {
             Operator::GreaterThanOrEqualTo => ">=",
             Operator::LessThan => "<",
             Operator::LessThanOrEqualTo => "<=",
-            Operator::ParenthesesOpen => "(",
-            Operator::ParenthesesClose => ")",
+            Operator::ParenthesisOpen => "(",
+            Operator::ParenthesisClose => ")",
             Operator::And => "&&",
             Operator::Or => "||",
             Operator::Not => "!",
@@ -306,14 +321,14 @@ impl Operator {
 
     pub fn precedence(&self) -> u8 {
         match self {
-            Operator::ParenthesesOpen => 1,
+            Operator::ParenthesisOpen => 1,
             Operator::Plus => 2,
             Operator::Minus => 2,
             Operator::Multiply => 3,
             Operator::Divide => 3,
             Operator::Modulus => 3,
             Operator::Power => 4,
-            Operator::ParenthesesClose => unimplemented!(),
+            Operator::ParenthesisClose => unimplemented!(),
             Operator::Assign => unimplemented!(),
             Operator::Increment => unimplemented!(),
             Operator::Decrement => unimplemented!(),
@@ -356,8 +371,8 @@ impl Display for Operator {
             Operator::GreaterThanOrEqualTo => write!(f, "GreaterThanOrEqualTo"),
             Operator::LessThan => write!(f, "LessThan"),
             Operator::LessThanOrEqualTo => write!(f, "LessThanOrEqualTo"),
-            Operator::ParenthesesOpen => write!(f, "ParenthesesOpen"),
-            Operator::ParenthesesClose => write!(f, "ParenthesesClose"),
+            Operator::ParenthesisOpen => write!(f, "ParenthesisOpen"),
+            Operator::ParenthesisClose => write!(f, "ParenthesisClose"),
             Operator::And => write!(f, "And"),
             Operator::Or => write!(f, "Or"),
             Operator::Not => write!(f, "Not"),

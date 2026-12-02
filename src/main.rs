@@ -10,8 +10,8 @@ use std::fs::read_to_string;
 use std::path::PathBuf;
 
 fn main() {
-    let mut tokenizer = Tokenizer::new();
-    let tokens = tokenizer.tokenize(read_to_string("test-stubs/root.app").unwrap());
+    let mut tokenizer = Tokenizer::new(PathBuf::from("test-stubs/root.app"));
+    let tokens = tokenizer.tokenize();
     let mut builder = TreeBuilder::new();
     // todo ensure state is an object
     let state: Value = serde_json::from_str(

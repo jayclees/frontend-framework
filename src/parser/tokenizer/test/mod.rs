@@ -255,10 +255,10 @@ fn test_assert_fn_passes_when_panic_occurs() {
     assert_fails(
         || {
             let string = "Page[{}".to_owned();
-            let mut tokenizer = Tokenizer::new();
-            tokenizer.tokenize(string);
+            let mut tokenizer = Tokenizer::from_string(string);
+            tokenizer.tokenize();
         },
-        r#"Pipeline finished unhandled. Unexpected token "{" at line: 1, column: 6. State: "ParsingDirective"."#,
+        "Pipeline finished unhandled. Unexpected token \"{\", State: \"ParsingDirective\".\n(inline string):1:6",
     );
 }
 
@@ -269,8 +269,8 @@ fn test_assert_fails_fn_fails_when_no_panic_occurs() {
         || {
             // This is properly formatted string that will throw no errors
             let string = "Page {}".to_owned();
-            let mut tokenizer = Tokenizer::new();
-            tokenizer.tokenize(string);
+            let mut tokenizer = Tokenizer::from_string(string);
+            tokenizer.tokenize();
         },
         "",
     );

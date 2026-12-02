@@ -1,11 +1,12 @@
 pub mod block;
-pub(crate) mod postfix;
 pub(crate) mod infix;
+pub(crate) mod postfix;
 
-use super::tokenizer::token::{Token, TokenType};
+use super::tokenizer::token::{ExprToken, Token, TokenType};
 use super::tree_builder::block::AttrBuilder;
 use crate::parser::tokenizer::directive::for_directive::Receiving;
 use crate::parser::tokenizer::directive::{Directive, DirectiveEnum};
+use crate::parser::tokenizer::function::Function;
 use block::{Block, BlockBuilder};
 use serde_json::{Number, Value};
 
@@ -14,6 +15,7 @@ pub struct TreeBuilder<'token> {
     block_builders: Vec<BlockBuilder<'token>>,
     attr_builder: Option<AttrBuilder<'token>>,
     active_directive: Option<DirectiveEnum<'token>>,
+    active_function: Option<Function<'token>>,
 }
 
 impl<'token> TreeBuilder<'token> {
@@ -23,6 +25,7 @@ impl<'token> TreeBuilder<'token> {
             block_builders: vec![],
             attr_builder: None,
             active_directive: None,
+            active_function: None,
         }
     }
 
@@ -67,11 +70,42 @@ impl<'token> TreeBuilder<'token> {
                         match directive {
                             DirectiveEnum::If(dir) => dir.add_expr_token(expr_tok),
                             DirectiveEnum::ElseIf(dir) => dir.add_expr_token(expr_tok),
-                            DirectiveEnum::Else(dir) => dir.add_expr_token(expr_tok),
+                            DirectiveEnum::Else(_) => panic!("Cannot add expression to else."),
                             DirectiveEnum::For(dir) => dir.add_expr_token(expr_tok),
                             DirectiveEnum::Extends(dir) => dir.add_expr_token(expr_tok),
                             DirectiveEnum::DummyMarker(dir) => dir.add_expr_token(expr_tok),
                             DirectiveEnum::DummyString(dir) => dir.add_expr_token(expr_tok),
+                        }
+                    } else if let Some(function) = self.active_function.as_mut() {
+                        match function {
+                            Function::Text(text) => {
+                                if let ExprToken::String(str) = expr_tok {
+                                    text.replace(str)
+                                } else {
+                                    panic!("Arg must be string.");
+                                };
+                            }
+                            Function::Html(html) => {
+                                if let ExprToken::String(str) = expr_tok {
+                                    html.replace(str)
+                                } else {
+                                    panic!("Arg must be string.");
+                                };
+                            }
+                            Function::Yield(func) => {
+                                if let ExprToken::String(str) = expr_tok {
+                                    func.set_name(str);
+                                } else {
+                                    panic!("Arg must be string.");
+                                };
+                            }
+                            Function::Include(func) => {
+                                if let ExprToken::String(str) = expr_tok {
+                                    func.set_source(str);
+                                } else {
+                                    panic!("Arg must be string.");
+                                };
+                            }
                         }
                     } else {
                         self.attr_builder
@@ -84,12 +118,25 @@ impl<'token> TreeBuilder<'token> {
                     }
                 }
 
+                // Functions
+                TokenType::FunctionIdentifierSymbol => {}
+                TokenType::FunctionIdentifier(id) => {
+                    self.active_function = Some(Function::from(id))
+                }
+                TokenType::FunctionParenthesisOpen => {}
+                TokenType::FunctionParenthesisClose => {
+                    self.block_builders
+                        .last_mut()
+                        .expect("Should be set.")
+                        .add_function(self.active_function.take().expect("Should be set."));
+                }
+                TokenType::FunctionArgComma => {}
+
                 // Directives...
                 TokenType::DirectiveOpen => {}
                 TokenType::DirectiveClose => {
                     // todo validate directives. some might be able to have duplicates, others not.
-                    self
-                        .block_builders
+                    self.block_builders
                         .last_mut()
                         .unwrap()
                         .add_directive(self.active_directive.take().unwrap())
@@ -101,14 +148,14 @@ impl<'token> TreeBuilder<'token> {
                 TokenType::DirectiveValue(_) => {}
 
                 // For directive...
-                TokenType::ForDirectiveParenthesesOpen => {
+                TokenType::ForDirectiveParenthesisOpen => {
                     if let Some(DirectiveEnum::For(directive)) = self.active_directive.as_mut() {
                         directive.set_state(Receiving::IndexVar);
                     } else {
                         panic!("Active directive should be set.")
                     }
                 }
-                TokenType::ForDirectiveParenthesesClose => {}
+                TokenType::ForDirectiveParenthesisClose => {}
                 TokenType::ForDirectiveInKeyword => {
                     if let Some(DirectiveEnum::For(directive)) = self.active_directive.as_mut() {
                         directive.set_state(Receiving::IterExpr);

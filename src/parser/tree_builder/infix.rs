@@ -53,13 +53,13 @@ impl<'token> Infix<'token> {
                 ExprToken::True | ExprToken::False => postfix.push(Part::Operand(token)),
                 ExprToken::Operator(op) => match op {
                     // If the token is a left parenthesis, push it on the opstack.
-                    Operator::ParenthesesOpen => op_stack.push(token),
+                    Operator::ParenthesisOpen => op_stack.push(token),
                     // If the token is a right parenthesis, pop the opstack until
                     // the corresponding left parenthesis is removed. Append
                     // each operator to the end of the output list.
-                    Operator::ParenthesesClose => {
+                    Operator::ParenthesisClose => {
                         let mut top_token = op_stack.pop().unwrap();
-                        while !matches!(top_token, ExprToken::Operator(Operator::ParenthesesOpen))
+                        while !matches!(top_token, ExprToken::Operator(Operator::ParenthesisOpen))
                             && !op_stack.is_empty()
                         {
                             postfix.push(Part::Operator(top_token));

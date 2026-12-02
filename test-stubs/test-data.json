@@ -10,14 +10,18 @@
       "title": "Title of first post!",
       "body": "This is the first post.",
       "published": "01-01-1970",
-      "public": true
+      "public": true,
+      "author": "John Doe",
+      "featured": true
     },
     {
-      "id": 1,
+      "id": 2,
       "title": "Foo bar",
       "body": "Baz.",
       "published": "01-02-1970",
-      "public": false
+      "public": false,
+      "author":  "Jane Doe",
+      "featured":  false
     }
   ]
 }
