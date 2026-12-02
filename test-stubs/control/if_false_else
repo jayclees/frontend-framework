@@ -1,0 +1,6 @@
+div [if: false] {
+    text: "should not render",
+}
+div [else] {
+    text: "hello world",
+}
