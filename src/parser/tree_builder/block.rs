@@ -1,6 +1,7 @@
 use crate::parser::tokenizer::directive::DirectiveEnum;
 use crate::parser::tree_builder::postfix_processor::{PostfixProcessor, ValueType};
 use serde_json::Value;
+use crate::parser::tree_builder::infix::Infix;
 
 #[derive(Debug)]
 pub struct Block<'token> {
@@ -111,7 +112,7 @@ impl<'token> BlockBuilder<'token> {
 #[derive(Debug)]
 pub struct Attr<'token> {
     handle: String,
-    expr_processor: PostfixProcessor<'token>,
+    infix: Infix<'token>,
 }
 
 impl<'token> Attr<'token> {
@@ -120,28 +121,28 @@ impl<'token> Attr<'token> {
     }
 
     pub fn evaluate<'state>(&mut self, states: &Vec<&'state Value>) -> ValueType<'state> {
-        self.expr_processor.convert().evaluate(states)
+        self.infix.convert().evaluate(states)
     }
 }
 
 #[derive(Debug)]
 pub struct AttrBuilder<'token> {
     handle: String,
-    pub(super) expr_processor: Option<PostfixProcessor<'token>>,
+    pub(super) infix: Option<Infix<'token>>,
 }
 
 impl<'token> AttrBuilder<'token> {
     pub fn new(handle: String) -> AttrBuilder<'token> {
         AttrBuilder {
             handle,
-            expr_processor: Some(PostfixProcessor::new()),
+            infix: Some(Infix::new()),
         }
     }
 
     pub fn build(&mut self) -> Attr<'token> {
         Attr {
             handle: std::mem::take(&mut self.handle),
-            expr_processor: self.expr_processor.take().unwrap(),
+            infix: self.infix.take().unwrap(),
         }
     }
 }

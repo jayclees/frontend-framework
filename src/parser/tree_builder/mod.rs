@@ -1,5 +1,6 @@
 pub mod block;
 pub(crate) mod postfix_processor;
+pub(crate) mod infix;
 
 use super::tokenizer::token::{Token, TokenType};
 use super::tree_builder::block::AttrBuilder;
@@ -76,7 +77,7 @@ impl<'token> TreeBuilder<'token> {
                         self.attr_builder
                             .as_mut()
                             .expect("Should be set.")
-                            .expr_processor
+                            .infix
                             .as_mut()
                             .unwrap()
                             .add(expr_tok);

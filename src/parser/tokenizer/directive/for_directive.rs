@@ -3,13 +3,14 @@ use crate::parser::tokenizer::token::ExprToken;
 use crate::parser::tree_builder::postfix_processor::{PostfixProcessor, ValueType};
 use serde_json::{Value, json};
 use std::assert_matches;
+use crate::parser::tree_builder::infix::Infix;
 
 #[derive(Debug)]
 pub struct ForDirective<'token> {
     state: Receiving,
     item_var: Option<&'token ExprToken>,
     index_var: Option<&'token ExprToken>,
-    expr_processor: PostfixProcessor<'token>,
+    infix: Infix<'token>,
 }
 
 impl<'token> ForDirective<'token> {
@@ -18,7 +19,7 @@ impl<'token> ForDirective<'token> {
             state: Receiving::ItemVar,
             item_var: None,
             index_var: None,
-            expr_processor: PostfixProcessor::new(),
+            infix: Infix::new(),
         }
     }
 
@@ -27,7 +28,7 @@ impl<'token> ForDirective<'token> {
     }
 
     pub fn evaluate<'state>(&mut self, states: &Vec<&'state Value>) -> ValueType<'state> {
-        self.expr_processor.convert().evaluate(states)
+        self.infix.convert().evaluate(states)
     }
 
     pub fn iterate<'state, F: FnMut(&Value, usize)>(
@@ -92,7 +93,7 @@ impl<'token> Directive<'token> for ForDirective<'token> {
                 assert_matches!(token, ExprToken::Var(_));
                 self.item_var = Some(token);
             }
-            Receiving::IterExpr => self.expr_processor.add(token),
+            Receiving::IterExpr => self.infix.add(token),
         }
     }
 }

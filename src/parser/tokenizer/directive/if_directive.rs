@@ -1,37 +1,27 @@
 use crate::parser::tokenizer::directive::{Directive, add_expr_token, evaluate_is_true};
 use crate::parser::tokenizer::token::ExprToken;
-use crate::parser::tree_builder::postfix_processor::PostfixProcessor;
 use serde_json::Value;
+use crate::parser::tree_builder::infix::Infix;
 
 #[derive(Debug)]
 pub struct IfDirective<'token> {
-    expr: PostfixProcessor<'token>,
+    infix: Infix<'token>,
 }
 
 impl<'token> IfDirective<'token> {
     pub fn new() -> Self {
         Self {
-            expr: PostfixProcessor::new(),
+            infix: Infix::new(),
         }
     }
 
-    fn add_expr_token(&mut self, token: &'token ExprToken) {
-        add_expr_token(&mut self.expr, token)
-    }
-
     pub fn evaluate_is_true(&mut self, state: &Vec<&Value>) -> bool {
-        evaluate_is_true(&mut self.expr, state)
+        evaluate_is_true(&mut self.infix.convert(), state)
     }
 }
 
 impl<'token> Directive<'token> for IfDirective<'token> {
     fn add_expr_token(&mut self, token: &'token ExprToken) {
-        add_expr_token(&mut self.expr, token)
-    }
-}
-
-impl<'token> PartialEq for IfDirective<'token> {
-    fn eq(&self, _other: &Self) -> bool {
-        todo!()
+        add_expr_token(&mut self.infix, token)
     }
 }

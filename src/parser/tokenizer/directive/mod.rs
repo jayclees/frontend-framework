@@ -7,6 +7,7 @@ pub mod for_directive;
 pub mod if_directive;
 
 use crate::parser::tokenizer::token::ExprToken;
+use crate::parser::tree_builder::infix::Infix;
 use crate::parser::tree_builder::postfix_processor::{PostfixProcessor, ValueType};
 use crate::parser::tree_builder::value_as_bool;
 use dummy_marker_directive::DummyMarkerDirective;
@@ -68,11 +69,8 @@ pub(crate) enum DirectiveValueType {
     None,
 }
 
-fn add_expr_token<'token>(
-    postfix_processor: &mut PostfixProcessor<'token>,
-    token: &'token ExprToken,
-) {
-    postfix_processor.add(token);
+fn add_expr_token<'token>(infix: &mut Infix<'token>, token: &'token ExprToken) {
+    infix.add(token);
 }
 
 fn set_string<'token>(string: &mut Option<&'token String>, token: &'token ExprToken) {
@@ -88,7 +86,7 @@ fn set_string<'token>(string: &mut Option<&'token String>, token: &'token ExprTo
 }
 
 fn evaluate_is_true(postfix_processor: &mut PostfixProcessor, states: &Vec<&Value>) -> bool {
-    match postfix_processor.convert().evaluate(states) {
+    match postfix_processor.evaluate(states) {
         ValueType::Reference(val) => value_as_bool(val),
         ValueType::New(val) => value_as_bool(&val),
     }

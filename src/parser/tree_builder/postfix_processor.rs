@@ -7,125 +7,15 @@ use serde_json::{Number, Value};
 /// - https://www.geeksforgeeks.org/dsa/convert-infix-expression-to-postfix-expression/
 #[derive(Debug)]
 pub struct PostfixProcessor<'token> {
-    infix: Vec<&'token ExprToken>,
     postfix: Vec<Part<'token>>,
-    op_stack: Vec<&'token ExprToken>,
-    converted: bool,
 }
 
 impl<'token> PostfixProcessor<'token> {
-    pub fn new() -> PostfixProcessor<'token> {
-        PostfixProcessor {
-            infix: vec![],
-            postfix: vec![],
-            op_stack: vec![],
-            converted: false,
-        }
-    }
-
-    pub fn add(&mut self, token: &'token ExprToken) {
-        self.infix.push(token);
-    }
-
-    pub fn convert(&mut self) -> &mut PostfixProcessor<'token> {
-        assert!(!self.infix.is_empty(), "Infix list is empty.");
-
-        if self.converted {
-            return self;
-        }
-
-        for token in &self.infix {
-            match token {
-                // If the token is an operand, append it to the end of the output list.
-                ExprToken::Number(_) | ExprToken::String(_) => {
-                    self.postfix.push(Part::Operand(token))
-                }
-                ExprToken::Var(_) | ExprToken::PropAccessorVar(_) => {
-                    let last = self.postfix.last_mut();
-                    if let Some(Part::VarOperand(_)) = last {
-                        last.unwrap().append_var_part(token);
-                    } else {
-                        self.postfix.push(Part::VarOperand(vec![token]))
-                    }
-                }
-                ExprToken::PropAccessorDot => {
-                    let last = self.postfix.last_mut();
-                    if let Some(Part::VarOperand(_)) = last {
-                        last.unwrap().append_var_part(token);
-                    } else {
-                        dbg!(&self.postfix);
-                        panic!("Prop accessor dot has no left hand var.")
-                    }
-                }
-                ExprToken::True | ExprToken::False => self.postfix.push(Part::Operand(token)),
-                ExprToken::Operator(op) => match op {
-                    // If the token is a left parenthesis, push it on the opstack.
-                    Operator::ParenthesesOpen => self.op_stack.push(token),
-                    // If the token is a right parenthesis, pop the opstack until
-                    // the corresponding left parenthesis is removed. Append
-                    // each operator to the end of the output list.
-                    Operator::ParenthesesClose => {
-                        let mut top_token = self.op_stack.pop().unwrap();
-                        while !matches!(top_token, ExprToken::Operator(Operator::ParenthesesOpen))
-                            && !self.op_stack.is_empty()
-                        {
-                            self.postfix.push(Part::Operator(top_token));
-                            top_token = self.op_stack.pop().unwrap();
-                        }
-                    }
-                    // If the token is an operator, *, /, +, or -, push it on the opstack. However,
-                    // first remove any operators already on the opstack that have higher or
-                    // equal precedence and append them to the output list.
-                    Operator::Plus
-                    | Operator::Minus
-                    | Operator::Multiply
-                    | Operator::Divide
-                    | Operator::Power => {
-                        while !self.op_stack.is_empty()
-                            && let Some(ExprToken::Operator(next)) = self.op_stack.last()
-                            && next.precedence() >= op.precedence()
-                        {
-                            let popped = self.op_stack.pop().unwrap();
-                            self.postfix.push(Part::Operator(popped));
-                        }
-                        self.op_stack.push(token);
-                    }
-                    op => unimplemented!("Operator {op} not implemented."),
-                },
-                tok => unimplemented!("Token {tok} not implemented."),
-            }
-
-            // Save for debugging
-            // if i == 10 {
-            //     println!("Current token: {token}");
-            //     for item in &self.postfix {
-            //         let symbol = match item {
-            //             Part::Operand(item) => item.symbol(),
-            //             Part::Operator(item) => item.symbol(),
-            //         };
-            //         print!("{} ", symbol);
-            //     }
-            //     println!();
-            //     for item in &self.op_stack {
-            //         print!("{} ", item.symbol());
-            //     }
-            //     std::process::exit(1);
-            // }
-        }
-
-        // Append remaining operators to postfix output
-        for operator in self.op_stack.iter().rev() {
-            self.postfix.push(Part::Operator(operator));
-        }
-
-        self.converted = true;
-
-        self
+    pub(super) fn new(postfix: Vec<Part<'token>>) -> PostfixProcessor<'token> {
+        PostfixProcessor { postfix }
     }
 
     pub fn evaluate<'state>(&self, states: &Vec<&'state Value>) -> ValueType<'state> {
-        assert!(self.converted, "Infix not converted.");
-
         // Save for debugging
         // for part in &self.postfix {
         //     match part {
@@ -225,7 +115,7 @@ impl<'token> PostfixProcessor<'token> {
 }
 
 #[derive(Debug, Clone)]
-enum Part<'token> {
+pub(super) enum Part<'token> {
     Operand(&'token ExprToken),
     VarOperand(Vec<&'token ExprToken>),
     Operator(&'token ExprToken),
