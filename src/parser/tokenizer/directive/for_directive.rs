@@ -1,7 +1,7 @@
 use crate::parser::tokenizer::directive::Directive;
 use crate::parser::tokenizer::token::ExprToken;
 use crate::parser::tree_builder::infix::Infix;
-use crate::parser::tree_builder::postfix_processor::ValueType;
+use crate::parser::tree_builder::postfix::ValueType;
 use serde_json::{Value, json};
 use std::assert_matches;
 

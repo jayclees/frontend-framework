@@ -1,5 +1,5 @@
 pub mod block;
-pub(crate) mod postfix_processor;
+pub(crate) mod postfix;
 pub(crate) mod infix;
 
 use super::tokenizer::token::{Token, TokenType};

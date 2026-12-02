@@ -3,7 +3,7 @@ mod test;
 
 use crate::parser::tokenizer::directive::DirectiveEnum;
 use crate::parser::tree_builder::block::{Block, ControlFlowResult};
-use crate::parser::tree_builder::postfix_processor::ValueType;
+use crate::parser::tree_builder::postfix::ValueType;
 use crate::parser::tree_builder::value_as_string;
 use serde_json::Value;
 use std::fs::OpenOptions;

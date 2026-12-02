@@ -6,13 +6,13 @@ use serde_json::{Number, Value};
 /// - https://runestone.academy/ns/books/published/pythonds/BasicDS/InfixPrefixandPostfixExpressions.html
 /// - https://www.geeksforgeeks.org/dsa/convert-infix-expression-to-postfix-expression/
 #[derive(Debug)]
-pub struct PostfixProcessor<'token> {
+pub struct Postfix<'token> {
     postfix: Vec<Part<'token>>,
 }
 
-impl<'token> PostfixProcessor<'token> {
-    pub(super) fn new(postfix: Vec<Part<'token>>) -> PostfixProcessor<'token> {
-        PostfixProcessor { postfix }
+impl<'token> Postfix<'token> {
+    pub(super) fn new(postfix: Vec<Part<'token>>) -> Postfix<'token> {
+        Postfix { postfix }
     }
 
     pub fn evaluate<'state>(&self, states: &Vec<&'state Value>) -> ValueType<'state> {
@@ -32,15 +32,13 @@ impl<'token> PostfixProcessor<'token> {
             .collect::<Vec<&Part>>()
             .is_empty();
         if no_operations && let Some(Part::VarOperand(query)) = self.postfix.first() {
-            return ValueType::Reference(
-                match resolve_var_value(query, states) {
-                    Some(val) => val,
-                    None => {
-                        dbg!(states, query);
-                        panic!("Var not found.")
-                    }
-                },
-            );
+            return ValueType::Reference(match resolve_var_value(query, states) {
+                Some(val) => val,
+                None => {
+                    dbg!(states, query);
+                    panic!("Var not found.")
+                }
+            });
         }
 
         let mut buffer: Vec<Value> = vec![];

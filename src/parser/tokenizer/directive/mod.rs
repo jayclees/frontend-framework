@@ -8,7 +8,7 @@ pub mod if_directive;
 
 use crate::parser::tokenizer::token::ExprToken;
 use crate::parser::tree_builder::infix::Infix;
-use crate::parser::tree_builder::postfix_processor::{PostfixProcessor, ValueType};
+use crate::parser::tree_builder::postfix::{Postfix, ValueType};
 use crate::parser::tree_builder::value_as_bool;
 use dummy_marker_directive::DummyMarkerDirective;
 use dummy_string_directive::DummyStringDirective;
@@ -85,7 +85,7 @@ fn set_string<'token>(string: &mut Option<&'token String>, token: &'token ExprTo
     }
 }
 
-fn evaluate_is_true(postfix_processor: &mut PostfixProcessor, states: &Vec<&Value>) -> bool {
+fn evaluate_is_true(postfix_processor: &mut Postfix, states: &Vec<&Value>) -> bool {
     match postfix_processor.evaluate(states) {
         ValueType::Reference(val) => value_as_bool(val),
         ValueType::New(val) => value_as_bool(&val),

@@ -1,5 +1,5 @@
 use crate::parser::tokenizer::token::{ExprToken, Operator};
-use crate::parser::tree_builder::postfix_processor::{Part, PostfixProcessor};
+use crate::parser::tree_builder::postfix::{Part, Postfix};
 
 #[derive(Debug)]
 pub(crate) struct Infix<'token> {
@@ -19,7 +19,7 @@ impl<'token> Infix<'token> {
         self.infix.push(token)
     }
 
-    pub fn convert(&mut self) -> PostfixProcessor<'token> {
+    pub fn convert(&mut self) -> Postfix<'token> {
         assert!(!self.infix.is_empty(), "Infix list is empty.");
 
         if self.converted {
@@ -111,6 +111,6 @@ impl<'token> Infix<'token> {
             postfix.push(Part::Operator(operator));
         }
 
-        PostfixProcessor::new(postfix)
+        Postfix::new(postfix)
     }
 }

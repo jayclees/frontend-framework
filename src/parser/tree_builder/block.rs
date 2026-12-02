@@ -1,6 +1,6 @@
 use crate::parser::tokenizer::directive::DirectiveEnum;
 use crate::parser::tree_builder::infix::Infix;
-use crate::parser::tree_builder::postfix_processor::ValueType;
+use crate::parser::tree_builder::postfix::ValueType;
 use serde_json::Value;
 
 #[derive(Debug)]
