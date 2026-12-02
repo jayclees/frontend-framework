@@ -124,3 +124,75 @@ impl Display for State {
         )
     }
 }
+
+pub(super) enum Pipe {
+    // Dummy pipe that will trigger "unimplemented" to mark unhandled tokenizer states
+    #[allow(clippy::upper_case_acronyms)]
+    UNIMPLEMENTED,
+
+    ExpectIdentifierStart,
+    ParseIdentifierChar,
+    ResolveIdentifierType,
+
+    ExpectCommentStart,
+    ResolveCommentType,
+    ParseLineComment,
+    ParseBlockComment,
+
+    ExpectBlockOpen,
+    ExpectBlockClose,
+
+    ExpectDirectiveOpen,
+    ExpectDirectiveIdentifierStart,
+    ParseDirectiveIdentifier,
+    ExpectDirectiveColon,
+    SetStateForDirectiveValue,
+    ExpectDirectiveClose,
+
+    ExpectForItemVarStart,
+    ExpectForItemParenthesisOpen,
+    ExpectForItemParenthesisClose,
+    ExpectForIndexItemVarStart,
+    ParseForItemIndexVar,
+    ExpectForItemIndexComma,
+    ParseForItemVar,
+    ParseForInKeyword,
+
+    ExpectEventListenerOpenStart,
+    ParseEventListenerOpen,
+    ExpectEventListenerIdentifierStart,
+    ParseEventListenerIdentifier,
+    ExpectEventListenerIdentifierColon,
+    ExpectEventListenerHandlerStart,
+    ParseEventListenerHandler,
+    ExpectEventListenerClose,
+
+    ExpectAttrColon,
+    ExpectAttrSeparator,
+
+    // Expressions
+    ExpectOperandStart,
+    ExpectNumberStart,
+    ExpectParenthesisOpen,
+    ExpectStringStart,
+    ParseString,
+    ParseNumber,
+    ParseVarOrKeyword,
+    ParseOperator,
+    ExpectPropAccessor,
+    ExpectBracketAccessorOpen,
+    ExpectBracketAccessorClose,
+    // ExpectFunctionArgsOpen,
+    // ExpectFunctionArgsClose,
+    ExpectNegativeOperator,
+    ExpectOperatorStart,
+    ExpectParenthesisClose,
+    ExpectSlash,
+    ExpectDot,
+    ExpectBracketOpen,
+    ResolveDot,
+    ResolveSlash,
+    ExpectFractionalNumberStart,
+    ParseFractionalNumber,
+    ExpectConcatenationOperator,
+}

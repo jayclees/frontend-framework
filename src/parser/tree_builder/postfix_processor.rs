@@ -93,9 +93,12 @@ impl<'token> PostfixProcessor<'token> {
                     }
                 }
                 Part::VarOperand(query) => {
-                    buffer.push(match resolve_var_value(query, &states) {
+                    buffer.push(match resolve_var_value(query, states) {
                         Some(val) => val.to_owned(),
-                        None => panic!("Var not found.")
+                        None => {
+                            dbg!(states, query);
+                            panic!("Var not found.")
+                        }
                     });
                 }
                 operand => {
