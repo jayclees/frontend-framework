@@ -142,5 +142,5 @@ fn attribute_0019_fail() {
         let string = file("attribute/attribute_0019_fail").unwrap();
         let mut tokenizer = Tokenizer::new();
         tokenizer.tokenize(string.clone());
-    }, r#"Unexpected token ":" at line: 1, column: 5. State: "ParsingIdentifier""#);
+    }, r#"Unexpected token ":" at line: 1, column: 5. State: "ResolvingIdentifier""#);
 }

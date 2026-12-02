@@ -76,6 +76,7 @@ impl<'token> Tokenizer<'token> {
                 State::ResolvingIdentifier => self.pipeline(vec![
                     Pipe::ResolveIdentifierType,
                     Pipe::ExpectBlockOpen,
+                    Pipe::ExpectAttrColon,
                     Pipe::ExpectDirectiveOpen,
                     Pipe::ExpectEventListenerOpenStart,
                     Pipe::ExpectCommentStart,
