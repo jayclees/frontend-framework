@@ -20,7 +20,7 @@ impl<'token> IfDirective<'token> {
         add_expr_token(&mut self.expr, token)
     }
 
-    pub fn evaluate_is_true(&mut self, state: &Value) -> bool {
+    pub fn evaluate_is_true(&mut self, state: &Vec<&Value>) -> bool {
         evaluate_is_true(&mut self.expr, state)
     }
 }

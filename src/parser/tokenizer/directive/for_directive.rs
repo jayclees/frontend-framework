@@ -6,7 +6,7 @@ use std::assert_matches;
 
 #[derive(Debug)]
 pub struct ForDirective<'token> {
-    state: ForDirectiveReceiving,
+    state: Receiving,
     item_var: Option<&'token ExprToken>,
     index_var: Option<&'token ExprToken>,
     expr_processor: PostfixProcessor<'token>,
@@ -15,19 +15,39 @@ pub struct ForDirective<'token> {
 impl<'token> ForDirective<'token> {
     pub fn new() -> Self {
         Self {
-            state: ForDirectiveReceiving::ItemVar,
+            state: Receiving::ItemVar,
             item_var: None,
             index_var: None,
             expr_processor: PostfixProcessor::new(),
         }
     }
 
-    pub fn set_state(&mut self, state: ForDirectiveReceiving) {
+    pub fn set_state(&mut self, state: Receiving) {
         self.state = state;
     }
 
-    pub fn evaluate<'state>(&mut self, state: &'state Value) -> ValueType<'state> {
-        self.expr_processor.convert().evaluate(vec![state])
+    pub fn evaluate<'state>(&mut self, states: &Vec<&'state Value>) -> ValueType<'state> {
+        self.expr_processor.convert().evaluate(states)
+    }
+
+    pub fn iterate<'state, F: FnMut(&Value, usize)>(
+        &mut self,
+        states: &Vec<&'state Value>,
+        cb: &mut F,
+    ) {
+        match self.evaluate(states) {
+            ValueType::Reference(Value::Array(arr)) => {
+                for (i, item) in arr.iter().enumerate() {
+                    cb(item, i)
+                }
+            }
+            ValueType::New(Value::Array(arr)) => {
+                for (i, item) in arr.iter().enumerate() {
+                    cb(&item, i)
+                }
+            }
+            _ => unreachable!(),
+        }
     }
 
     pub fn item_var(&self) -> &'token String {
@@ -45,7 +65,11 @@ impl<'token> ForDirective<'token> {
         }
     }
 
-    pub fn to_item<'state>(&self, item: &'state Value, index: usize) -> ForItem<'token, 'state> {
+    pub fn item<'state>(
+        &mut self,
+        index: usize,
+        item: &'state Value,
+    ) -> ForItem<'token, 'state> {
         ForItem {
             item_handle: self.item_var(),
             item,
@@ -58,21 +82,21 @@ impl<'token> ForDirective<'token> {
 impl<'token> Directive<'token> for ForDirective<'token> {
     fn add_expr_token(&mut self, token: &'token ExprToken) {
         match self.state {
-            ForDirectiveReceiving::IndexVar => {
+            Receiving::IndexVar => {
                 assert_matches!(token, ExprToken::Var(_));
                 self.index_var = Some(token);
             }
-            ForDirectiveReceiving::ItemVar => {
+            Receiving::ItemVar => {
                 assert_matches!(token, ExprToken::Var(_));
                 self.item_var = Some(token);
             }
-            ForDirectiveReceiving::IterExpr => self.expr_processor.add(token),
+            Receiving::IterExpr => self.expr_processor.add(token),
         }
     }
 }
 
 #[derive(Debug)]
-pub enum ForDirectiveReceiving {
+pub enum Receiving {
     IndexVar,
     ItemVar,
     IterExpr,
@@ -94,9 +118,7 @@ impl<'token, 'state> ForItem<'token, 'state> {
                 index_handle: self.index
             })
         } else {
-            json!({
-                self.item_handle: self.item,
-            })
+            json!({self.item_handle: self.item})
         }
     }
 }

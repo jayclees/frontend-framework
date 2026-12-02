@@ -1,3 +1,8 @@
+#[cfg(test)]
+mod test;
+
+use crate::parser::tokenizer::directive::DirectiveEnum;
+use crate::parser::tokenizer::directive::for_directive::ForItem;
 use crate::parser::tree_builder::block::{Block, ControlFlowResult};
 use crate::parser::tree_builder::postfix_processor::ValueType;
 use serde_json::Value;
@@ -51,7 +56,28 @@ pub fn render_blocks(html: &mut String, blocks: &mut Vec<Block>, state: &Value) 
     let mut control_result_group: Vec<ControlFlowResult> = vec![];
 
     for block in blocks.iter_mut() {
-        render_block(&mut control_result_group, html, block, state);
+        if let Some(DirectiveEnum::For(for_directive)) = &mut block.for_directive() {
+            match for_directive.evaluate(&vec![state]) {
+                ValueType::Reference(Value::Array(arr)) => {
+                    for (i, item) in arr.iter().enumerate() {
+                        let for_item = for_directive.item(i, item);
+                        render_block(
+                            &mut control_result_group,
+                            html,
+                            block,
+                            vec![state, &for_item.to_value()],
+                            Some(for_item),
+                        );
+                    }
+                }
+                ValueType::New(Value::Array(arr)) => {
+                    panic!()
+                }
+                _ => unreachable!(),
+            }
+        } else {
+            render_block(&mut control_result_group, html, block, vec![state], None);
+        }
     }
 }
 
@@ -59,27 +85,29 @@ fn render_block(
     control_result_group: &mut Vec<ControlFlowResult>,
     html: &mut String,
     block: &mut Block,
-    state: &Value,
+    states: Vec<&Value>,
+    for_item: Option<ForItem>,
 ) {
     let last = control_result_group.last();
+
     if !block.has_control_flow() {
         control_result_group.clear();
-        render_block_inner(control_result_group, html, block, state);
+        render_block_inner(html, block, states, for_item);
     } else {
-        let result = block.evaluate_if_directive(state);
+        let result = block.evaluate_if_directive(&states);
 
         ensure_else_has_predecessor(last, &result);
 
         match result {
             ControlFlowResult::NoControl => {
                 control_result_group.clear();
-                render_block_inner(control_result_group, html, block, state);
+                render_block_inner(html, block, states, for_item);
             }
             ControlFlowResult::If(bool) => {
                 control_result_group.clear();
                 control_result_group.push(result);
                 if bool {
-                    render_block_inner(control_result_group, html, block, state);
+                    render_block_inner(html, block, states, for_item);
                 }
             }
             ControlFlowResult::Elseif(bool) => {
@@ -89,7 +117,7 @@ fn render_block(
 
                 control_result_group.push(result);
                 if bool {
-                    render_block_inner(control_result_group, html, block, state);
+                    render_block_inner(html, block, states, for_item);
                 }
             }
             ControlFlowResult::Else => {
@@ -97,7 +125,7 @@ fn render_block(
                     return;
                 }
 
-                render_block_inner(control_result_group, html, block, state);
+                render_block_inner(html, block, states, for_item);
                 control_result_group.clear();
             }
         }
@@ -105,24 +133,24 @@ fn render_block(
 }
 
 fn render_block_inner(
-    control_result_group: &mut [ControlFlowResult],
     html: &mut String,
     block: &mut Block,
-    state: &Value,
+    mut states: Vec<&Value>,
+    for_item: Option<ForItem>,
 ) {
     // todo handle custom components
     html.push_str(format!("<{}", block.tag()).as_str());
 
     let mut content: Vec<String> = vec![];
-    // let state2 = for_item.map(|for_item| for_item.to_value());
+    let state2 = for_item.map(|for_item| for_item.to_value());
 
     // Append attributes to string
     for attr in block.attributes().iter_mut() {
-        // let value_type = if let Some(state2) = state2.as_ref() {
-        //     attr.expr_processor.convert().evaluate(vec![state, state2]);
-        // } else {
-        let value_type = attr.evaluate(state);
-        // };
+        let value_type = if let Some(state2) = state2.as_ref() {
+            attr.evaluate(&vec![states.first().unwrap(), state2])
+        } else {
+            attr.evaluate(&states)
+        };
         let string = match value_type {
             ValueType::Reference(val) => {
                 crate::parser::tree_builder::value_as_string(val.to_owned())
@@ -141,7 +169,7 @@ fn render_block_inner(
                         handle,
                         html_escape::encode_double_quoted_attribute(&string)
                     )
-                        .as_ref(),
+                    .as_ref(),
                 );
             }
         }
@@ -153,11 +181,7 @@ fn render_block_inner(
         html.push_str(item.as_ref());
     }
 
-
-    let mut child_control_result_group: Vec<ControlFlowResult> = vec![];
-    for child in block.children() {
-        render_block(&mut child_control_result_group, html, child, state);
-    }
+    render_blocks(html, block.children(), states.remove(0));
 
     // todo:
     // Create a list or enum of html tags that are self closing, check

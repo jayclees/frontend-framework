@@ -87,8 +87,8 @@ fn set_string<'token>(string: &mut Option<&'token String>, token: &'token ExprTo
     }
 }
 
-fn evaluate_is_true(postfix_processor: &mut PostfixProcessor, state: &Value) -> bool {
-    match postfix_processor.convert().evaluate(vec![state]) {
+fn evaluate_is_true(postfix_processor: &mut PostfixProcessor, states: &Vec<&Value>) -> bool {
+    match postfix_processor.convert().evaluate(states) {
         ValueType::Reference(val) => value_as_bool(val),
         ValueType::New(val) => value_as_bool(&val),
     }

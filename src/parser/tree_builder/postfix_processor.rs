@@ -123,7 +123,7 @@ impl<'token> PostfixProcessor<'token> {
         self
     }
 
-    pub fn evaluate<'state>(&self, states: Vec<&'state Value>) -> ValueType<'state> {
+    pub fn evaluate<'state>(&self, states: &Vec<&'state Value>) -> ValueType<'state> {
         assert!(self.converted, "Infix not converted.");
 
         // Save for debugging
@@ -143,13 +143,13 @@ impl<'token> PostfixProcessor<'token> {
             .is_empty();
         if no_operations && let Some(Part::VarOperand(query)) = self.postfix.first() {
             return ValueType::Reference(
-                match resolve_var_value(query, &states) {
+                match resolve_var_value(query, states) {
                     Some(val) => val,
                     None => {
-                        dbg!(&query, states);
-                        panic!("Handle not found.")
+                        dbg!(states, query);
+                        panic!("Var not found.")
                     }
-                }
+                },
             );
         }
 
@@ -203,15 +203,10 @@ impl<'token> PostfixProcessor<'token> {
                     }
                 }
                 Part::VarOperand(query) => {
-                    buffer.push(
-                        match resolve_var_value(query, &states) {
-                            Some(val) => val.to_owned(),
-                            None => {
-                                dbg!(&query, states);
-                                panic!("Handle not found.")
-                            }
-                        }
-                    );
+                    buffer.push(match resolve_var_value(query, &states) {
+                        Some(val) => val.to_owned(),
+                        None => panic!("Var not found.")
+                    });
                 }
                 operand => {
                     dbg!(&operand);
@@ -274,29 +269,6 @@ impl<'token> Part<'token> {
         }
     }
 }
-// enum Part<'token> {
-//     Number(&'token ExprToken),
-//     String(&'token ExprToken),
-//     Var(&'token ExprToken),
-//     FnCall(&'token ExprToken),
-//     Operator(&'token ExprToken),
-// }
-
-impl<'token> Part<'token> {
-    // fn get_operand(&self) -> &'token ExprToken {
-    //     match self {
-    //         Part::Operand(token) => token,
-    //         Part::Operator(token) => panic!(r#""{token}" is not an operand."#),
-    //     }
-    // }
-    //
-    // fn get_operator(&self) -> &'token ExprToken {
-    //     match self {
-    //         Part::Operator(token) => token,
-    //         Part::Operand(token) => panic!(r#""{token}" is not an operator."#),
-    //     }
-    // }
-}
 
 #[derive(Debug)]
 pub(crate) enum ValueType<'state> {
@@ -319,7 +291,7 @@ fn add(left: Value, right: Value) -> Value {
             left.as_number().unwrap().as_i128().unwrap()
                 + right.as_number().unwrap().as_i128().unwrap(),
         )
-            .unwrap(),
+        .unwrap(),
     )
 }
 
@@ -338,7 +310,7 @@ fn subtract(left: Value, right: Value) -> Value {
             left.as_number().unwrap().as_i128().unwrap()
                 - right.as_number().unwrap().as_i128().unwrap(),
         )
-            .unwrap(),
+        .unwrap(),
     )
 }
 
@@ -357,7 +329,7 @@ fn multiply(left: Value, right: Value) -> Value {
             left.as_number().unwrap().as_i128().unwrap()
                 * right.as_number().unwrap().as_i128().unwrap(),
         )
-            .unwrap(),
+        .unwrap(),
     )
 }
 
@@ -376,7 +348,7 @@ fn divide(left: Value, right: Value) -> Value {
             left.as_number().unwrap().as_i128().unwrap()
                 / right.as_number().unwrap().as_i128().unwrap(),
         )
-            .unwrap(),
+        .unwrap(),
     )
 }
 
@@ -415,7 +387,7 @@ fn modulus(left: Value, right: Value) -> Value {
             left.as_number().unwrap().as_i128().unwrap()
                 % right.as_number().unwrap().as_i128().unwrap(),
         )
-            .unwrap(),
+        .unwrap(),
     )
 }
 

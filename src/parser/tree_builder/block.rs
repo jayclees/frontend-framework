@@ -38,13 +38,13 @@ impl<'token> Block<'token> {
         false
     }
 
-    pub fn evaluate_if_directive(&mut self, state: &Value) -> ControlFlowResult {
+    pub fn evaluate_if_directive(&mut self, states: &Vec<&Value>) -> ControlFlowResult {
         for directive in &mut self.directives {
-            if let DirectiveEnum::If(directive) = directive{
-                return ControlFlowResult::If(directive.evaluate_is_true(state))
+            if let DirectiveEnum::If(directive) = directive {
+                return ControlFlowResult::If(directive.evaluate_is_true(states))
             }
             if let DirectiveEnum::ElseIf(directive) = directive {
-                return ControlFlowResult::Elseif(directive.evaluate_is_true(state))
+                return ControlFlowResult::Elseif(directive.evaluate_is_true(states))
             }
             if let DirectiveEnum::Else(_) = directive {
                 return ControlFlowResult::Else
@@ -63,119 +63,119 @@ impl<'token> Block<'token> {
         None
     }
 
-    pub fn render_html(&mut self, state: &Value) -> String {
-        // if !self.evaluate_if_directive(state) {
-        //     return "".to_owned();
-        // }
-
-        let mut html = String::new();
-        let is_self_closing = matches!(
-            self.tag.to_lowercase().as_ref(),
-            "area"
-                | "base"
-                | "br"
-                | "col"
-                | "embed"
-                | "hr"
-                | "img"
-                | "input"
-                | "link"
-                | "meta"
-                | "param"
-                | "source"
-                | "track"
-                | "wbr"
-        );
-
-        let mut for_directive = self.for_directive();
-        if let Some(DirectiveEnum::For(for_directive)) = for_directive.as_mut() {
-            let value_type = for_directive.evaluate(state);
-            match value_type {
-                ValueType::Reference(Value::Array(arr)) => {
-                    for (index, item) in arr.iter().enumerate() {
-                        self.render_inner(
-                            &mut html,
-                            state,
-                            is_self_closing,
-                            Some(for_directive.to_item(item, index)),
-                        );
-                    }
-                }
-                ValueType::New(Value::Array(arr)) => {
-                    dbg!(arr);
-                    unimplemented!("This shouldn't be hit?")
-                }
-                _ => unimplemented!("Also shouldn't be hit?"),
-            }
-        } else {
-            self.render_inner(&mut html, state, is_self_closing, None);
-        }
-
-        html
-    }
-
-    fn render_inner(
-        &mut self,
-        html: &mut String,
-        state: &Value,
-        is_self_closing: bool,
-        for_item: Option<ForItem>,
-    ) {
-        // todo handle custom components
-        html.push_str(format!("<{}", self.tag).as_str());
-
-        let mut content: Vec<String> = vec![];
-        let state2 = for_item.map(|for_item| for_item.to_value());
-
-        // Append attributes to string
-        for attr in &mut self.attributes {
-            let value_type = if let Some(state2) = state2.as_ref() {
-                attr.expr_processor.convert().evaluate(vec![state, state2])
-            } else {
-                attr.expr_processor.convert().evaluate(vec![state])
-            };
-            let string = match value_type {
-                ValueType::Reference(val) => value_as_string(val.to_owned()),
-                ValueType::New(val) => value_as_string(val),
-            };
-            match attr.handle.to_lowercase().as_ref() {
-                "text" => {
-                    content.push(html_escape::encode_double_quoted_attribute(&string).to_string())
-                }
-                "html" => content.push(string),
-                handle => {
-                    html.push_str(
-                        format!(
-                            r#" {}="{}""#,
-                            handle,
-                            html_escape::encode_double_quoted_attribute(&string)
-                        )
-                            .as_ref(),
-                    );
-                }
-            }
-        }
-
-        html.push('>');
-
-        for item in content {
-            html.push_str(item.as_ref());
-        }
-
-        // for child in &mut self.children {
-        //     if child.evaluate_if_directive(state) {
-        //         html.push_str(child.render_html(state, prev).as_str());
-        //     }
-        //     prev = Some(child);
-        // }
-
-        // todo:
-        // Create a list or enum of html tags that are self closing, check
-        // against it, and close it only if the tag requires it.
-        if !is_self_closing {
-            html.push_str(format!("</{}>", self.tag).as_str());
-        }
-    }
+    // pub fn render_html(&mut self, state: &Value) -> String {
+    //     // if !self.evaluate_if_directive(state) {
+    //     //     return "".to_owned();
+    //     // }
+    //
+    //     let mut html = String::new();
+    //     let is_self_closing = matches!(
+    //         self.tag.to_lowercase().as_ref(),
+    //         "area"
+    //             | "base"
+    //             | "br"
+    //             | "col"
+    //             | "embed"
+    //             | "hr"
+    //             | "img"
+    //             | "input"
+    //             | "link"
+    //             | "meta"
+    //             | "param"
+    //             | "source"
+    //             | "track"
+    //             | "wbr"
+    //     );
+    //
+    //     let mut for_directive = self.for_directive();
+    //     if let Some(DirectiveEnum::For(for_directive)) = for_directive.as_mut() {
+    //         let value_type = for_directive.evaluate(state);
+    //         match value_type {
+    //             ValueType::Reference(Value::Array(arr)) => {
+    //                 for (index, item) in arr.iter().enumerate() {
+    //                     self.render_inner(
+    //                         &mut html,
+    //                         state,
+    //                         is_self_closing,
+    //                         Some(for_directive.to_item(item, index)),
+    //                     );
+    //                 }
+    //             }
+    //             ValueType::New(Value::Array(arr)) => {
+    //                 dbg!(arr);
+    //                 unimplemented!("This shouldn't be hit?")
+    //             }
+    //             _ => unimplemented!("Also shouldn't be hit?"),
+    //         }
+    //     } else {
+    //         self.render_inner(&mut html, state, is_self_closing, None);
+    //     }
+    //
+    //     html
+    // }
+    //
+    // fn render_inner(
+    //     &mut self,
+    //     html: &mut String,
+    //     state: &Value,
+    //     is_self_closing: bool,
+    //     for_item: Option<ForItem>,
+    // ) {
+    //     // todo handle custom components
+    //     html.push_str(format!("<{}", self.tag).as_str());
+    //
+    //     let mut content: Vec<String> = vec![];
+    //     let state2 = for_item.map(|for_item| for_item.to_value());
+    //
+    //     // Append attributes to string
+    //     for attr in &mut self.attributes {
+    //         let value_type = if let Some(state2) = state2.as_ref() {
+    //             attr.expr_processor.convert().evaluate(vec![state, state2])
+    //         } else {
+    //             attr.expr_processor.convert().evaluate(vec![state])
+    //         };
+    //         let string = match value_type {
+    //             ValueType::Reference(val) => value_as_string(val.to_owned()),
+    //             ValueType::New(val) => value_as_string(val),
+    //         };
+    //         match attr.handle.to_lowercase().as_ref() {
+    //             "text" => {
+    //                 content.push(html_escape::encode_double_quoted_attribute(&string).to_string())
+    //             }
+    //             "html" => content.push(string),
+    //             handle => {
+    //                 html.push_str(
+    //                     format!(
+    //                         r#" {}="{}""#,
+    //                         handle,
+    //                         html_escape::encode_double_quoted_attribute(&string)
+    //                     )
+    //                         .as_ref(),
+    //                 );
+    //             }
+    //         }
+    //     }
+    //
+    //     html.push('>');
+    //
+    //     for item in content {
+    //         html.push_str(item.as_ref());
+    //     }
+    //
+    //     // for child in &mut self.children {
+    //     //     if child.evaluate_if_directive(state) {
+    //     //         html.push_str(child.render_html(state, prev).as_str());
+    //     //     }
+    //     //     prev = Some(child);
+    //     // }
+    //
+    //     // todo:
+    //     // Create a list or enum of html tags that are self closing, check
+    //     // against it, and close it only if the tag requires it.
+    //     if !is_self_closing {
+    //         html.push_str(format!("</{}>", self.tag).as_str());
+    //     }
+    // }
 }
 
 #[derive(Debug)]
@@ -235,8 +235,8 @@ impl<'token> Attr<'token> {
         &self.handle
     }
 
-    pub fn evaluate<'state>(&mut self, state: &'state Value) -> ValueType<'state> {
-        self.expr_processor.convert().evaluate(vec![state])
+    pub fn evaluate<'state>(&mut self, states: &Vec<&'state Value>) -> ValueType<'state> {
+        self.expr_processor.convert().evaluate(states)
     }
 }
 

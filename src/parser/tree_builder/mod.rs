@@ -3,7 +3,7 @@ pub(crate) mod postfix_processor;
 
 use super::tokenizer::token::{Token, TokenType};
 use super::tree_builder::block::AttrBuilder;
-use crate::parser::tokenizer::directive::for_directive::ForDirectiveReceiving;
+use crate::parser::tokenizer::directive::for_directive::Receiving;
 use crate::parser::tokenizer::directive::{Directive, DirectiveEnum};
 use block::{Block, BlockBuilder};
 use serde_json::{Number, Value};
@@ -102,7 +102,7 @@ impl<'token> TreeBuilder<'token> {
                 // For directive...
                 TokenType::ForDirectiveParenthesesOpen => {
                     if let Some(DirectiveEnum::For(directive)) = self.active_directive.as_mut() {
-                        directive.set_state(ForDirectiveReceiving::IndexVar);
+                        directive.set_state(Receiving::IndexVar);
                     } else {
                         panic!("Active directive should be set.")
                     }
@@ -110,14 +110,14 @@ impl<'token> TreeBuilder<'token> {
                 TokenType::ForDirectiveParenthesesClose => {}
                 TokenType::ForDirectiveInKeyword => {
                     if let Some(DirectiveEnum::For(directive)) = self.active_directive.as_mut() {
-                        directive.set_state(ForDirectiveReceiving::IterExpr);
+                        directive.set_state(Receiving::IterExpr);
                     } else {
                         panic!("Active directive should be set.")
                     }
                 }
                 TokenType::ForDirectiveIndexComma => {
                     if let Some(DirectiveEnum::For(directive)) = self.active_directive.as_mut() {
-                        directive.set_state(ForDirectiveReceiving::ItemVar);
+                        directive.set_state(Receiving::ItemVar);
                     } else {
                         panic!("Active directive should be set.")
                     }
