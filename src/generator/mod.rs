@@ -2,7 +2,6 @@
 mod test;
 
 use crate::parser::tokenizer::directive::DirectiveEnum;
-use crate::parser::tokenizer::directive::for_directive::ForItem;
 use crate::parser::tree_builder::block::{Block, ControlFlowResult};
 use crate::parser::tree_builder::postfix_processor::ValueType;
 use crate::parser::tree_builder::value_as_string;
@@ -60,7 +59,7 @@ fn render_blocks(html: &mut String, blocks: &mut Vec<Block>, states: Vec<&Value>
                 ValueType::Reference(Value::Array(arr)) => {
                     for (i, item) in arr.iter().enumerate() {
                         let mut states = states.clone();
-                        let for_item = for_directive.item(i, item).to_value();
+                        let for_item = for_directive.item(i, item);
                         states.append(&mut vec![&for_item]);
                         render_block(
                             &mut control_result_group,

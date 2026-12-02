@@ -65,16 +65,18 @@ impl<'token> ForDirective<'token> {
         }
     }
 
-    pub fn item<'state>(
+    pub fn item(
         &mut self,
         index: usize,
-        item: &'state Value,
-    ) -> ForItem<'token, 'state> {
-        ForItem {
-            item_handle: self.item_var(),
-            item,
-            index_handle: self.index_var(),
-            index,
+        item: &Value,
+    ) -> Value {
+        if let Some(index_handle) = self.index_var() {
+            json!({
+                self.item_var(): item,
+                index_handle: index
+            })
+        } else {
+            json!({self.item_var(): item})
         }
     }
 }
@@ -100,25 +102,4 @@ pub enum Receiving {
     IndexVar,
     ItemVar,
     IterExpr,
-}
-
-#[derive(Debug)]
-pub struct ForItem<'token, 'state> {
-    item_handle: &'token String,
-    item: &'state Value,
-    index_handle: Option<&'token String>,
-    index: usize,
-}
-
-impl<'token, 'state> ForItem<'token, 'state> {
-    pub fn to_value(&self) -> Value {
-        if let Some(index_handle) = self.index_handle {
-            json!({
-                self.item_handle: self.item,
-                index_handle: self.index
-            })
-        } else {
-            json!({self.item_handle: self.item})
-        }
-    }
 }
