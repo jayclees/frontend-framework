@@ -19,7 +19,7 @@ impl Generator {
         Generator { target_dir }
     }
 
-    pub fn generate(&mut self, blocks: &mut Vec<Block>, state: &Value) {
+    pub fn generate(&mut self, blocks: &mut [Block], state: &Value) {
         let mut html = String::from("");
 
         render_blocks(&mut html, blocks, vec![state]);
@@ -47,7 +47,7 @@ impl Generator {
     }
 }
 
-fn render_blocks(html: &mut String, blocks: &mut Vec<Block>, states: Vec<&Value>) {
+fn render_blocks(html: &mut String, blocks: &mut [Block], states: Vec<&Value>) {
     // This will be used to ensure only one of the control
     // flows were called in an if/elseif/else group.
     let mut control_result_group: Vec<ControlFlowResult> = vec![];

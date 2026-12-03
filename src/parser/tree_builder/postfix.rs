@@ -287,7 +287,7 @@ fn should_concat(left: &Value, right: &Value) -> bool {
 }
 
 fn resolve_var_value<'state>(
-    query: &Vec<ExprToken>,
+    query: &[ExprToken],
     states: &Vec<&'state Value>,
 ) -> Option<&'state Value> {
     assert!(!query.is_empty(), "Var accessor query is empty.");

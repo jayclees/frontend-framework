@@ -140,7 +140,7 @@ impl Display for Kind {
             Kind::DirectiveClose => write!(f, "DirectiveClose"),
             Kind::DirectiveIdentifier(str) => write!(f, "DirectiveIdentifier({str})"),
             Kind::DirectiveColon => write!(f, "DirectiveColon"),
-            Kind::DirectiveValue(str) => write!(f, "DirectiveValue({}, {})", "directive", str),
+            Kind::DirectiveValue(str) => write!(f, "DirectiveValue({str})"),
             Kind::EventListenerOpen => write!(f, "EventListenerOpen"),
             Kind::EventListenerClose => write!(f, "EventListenerClose"),
             Kind::EventListenerIdentifier(str) => write!(f, "EventListenerIdentifier({str})"),

@@ -31,26 +31,6 @@ impl ForDirective {
         self.infix.convert().evaluate(states)
     }
 
-    pub fn iterate<'state, F: FnMut(&Value, usize)>(
-        &mut self,
-        states: &Vec<&'state Value>,
-        cb: &mut F,
-    ) {
-        match self.evaluate(states) {
-            ValueType::Reference(Value::Array(arr)) => {
-                for (i, item) in arr.iter().enumerate() {
-                    cb(item, i)
-                }
-            }
-            ValueType::New(Value::Array(arr)) => {
-                for (i, item) in arr.iter().enumerate() {
-                    cb(&item, i)
-                }
-            }
-            _ => unreachable!(),
-        }
-    }
-
     pub fn item_var(&self) -> &String {
         match &self.item_var {
             Some(ExprToken::Var(str)) => str,
