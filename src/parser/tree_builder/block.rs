@@ -5,23 +5,23 @@ use crate::parser::tree_builder::postfix::ValueType;
 use serde_json::Value;
 
 #[derive(Debug)]
-pub struct Block<'token> {
+pub struct Block {
     tag: String,
-    attributes: Vec<Attr<'token>>,
-    children: Vec<Block<'token>>,
-    directives: Vec<DirectiveEnum<'token>>,
+    attributes: Vec<Attr>,
+    children: Vec<Block>,
+    directives: Vec<DirectiveEnum>,
 }
 
-impl<'token> Block<'token> {
+impl Block {
     pub fn tag(&self) -> &String {
         &self.tag
     }
 
-    pub fn attributes(&mut self) -> &mut Vec<Attr<'token>> {
+    pub fn attributes(&mut self) -> &mut Vec<Attr> {
         &mut self.attributes
     }
 
-    pub fn children(&mut self) -> &mut Vec<Block<'token>> {
+    pub fn children(&mut self) -> &mut Vec<Block> {
         &mut self.children
     }
 
@@ -54,7 +54,7 @@ impl<'token> Block<'token> {
         ControlFlowResult::NoControl
     }
 
-    pub fn for_directive(&mut self) -> Option<DirectiveEnum<'token>> {
+    pub fn for_directive(&mut self) -> Option<DirectiveEnum> {
         for (i, directive) in &mut self.directives.iter().enumerate() {
             if let DirectiveEnum::For(_) = directive {
                 return Some(self.directives.remove(i));
@@ -65,15 +65,15 @@ impl<'token> Block<'token> {
 }
 
 #[derive(Debug)]
-pub struct BlockBuilder<'token> {
+pub struct BlockBuilder {
     tag: String,
-    attributes: Vec<Attr<'token>>,
-    children: Vec<BlockBuilder<'token>>,
-    directives: Vec<DirectiveEnum<'token>>,
-    functions: Vec<Function<'token>>,
+    attributes: Vec<Attr>,
+    children: Vec<BlockBuilder>,
+    directives: Vec<DirectiveEnum>,
+    functions: Vec<Function>,
 }
 
-impl<'token> BlockBuilder<'token> {
+impl BlockBuilder {
     pub fn new(tag: String) -> Self {
         BlockBuilder {
             tag,
@@ -84,23 +84,23 @@ impl<'token> BlockBuilder<'token> {
         }
     }
 
-    pub fn add_attr(&mut self, attr: Attr<'token>) {
+    pub fn add_attr(&mut self, attr: Attr) {
         self.attributes.push(attr);
     }
 
-    pub fn add_child(&mut self, child: BlockBuilder<'token>) {
+    pub fn add_child(&mut self, child: BlockBuilder) {
         self.children.push(child);
     }
 
-    pub fn add_directive(&mut self, directive: DirectiveEnum<'token>) {
+    pub fn add_directive(&mut self, directive: DirectiveEnum) {
         self.directives.push(directive);
     }
 
-    pub fn add_function(&mut self, function: Function<'token>) {
+    pub fn add_function(&mut self, function: Function) {
         self.functions.push(function)
     }
 
-    pub fn build(&mut self) -> Block<'token> {
+    pub fn build(&mut self) -> Block {
         let mut content: Vec<Block> = vec![];
 
         for child in &mut self.children {
@@ -117,12 +117,12 @@ impl<'token> BlockBuilder<'token> {
 }
 
 #[derive(Debug)]
-pub struct Attr<'token> {
+pub struct Attr {
     handle: String,
-    infix: Infix<'token>,
+    infix: Infix,
 }
 
-impl<'token> Attr<'token> {
+impl Attr {
     pub fn handle(&self) -> &String {
         &self.handle
     }
@@ -133,20 +133,20 @@ impl<'token> Attr<'token> {
 }
 
 #[derive(Debug)]
-pub struct AttrBuilder<'token> {
+pub struct AttrBuilder {
     handle: String,
-    pub(super) infix: Option<Infix<'token>>,
+    pub(super) infix: Option<Infix>,
 }
 
-impl<'token> AttrBuilder<'token> {
-    pub fn new(handle: String) -> AttrBuilder<'token> {
+impl AttrBuilder {
+    pub fn new(handle: String) -> AttrBuilder {
         AttrBuilder {
             handle,
             infix: Some(Infix::new()),
         }
     }
 
-    pub fn build(&mut self) -> Attr<'token> {
+    pub fn build(&mut self) -> Attr {
         Attr {
             handle: std::mem::take(&mut self.handle),
             infix: self.infix.take().unwrap(),

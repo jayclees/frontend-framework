@@ -6,12 +6,12 @@ use serde_json::{Number, Value};
 /// - https://runestone.academy/ns/books/published/pythonds/BasicDS/InfixPrefixandPostfixExpressions.html
 /// - https://www.geeksforgeeks.org/dsa/convert-infix-expression-to-postfix-expression/
 #[derive(Debug)]
-pub struct Postfix<'token> {
-    postfix: Vec<Part<'token>>,
+pub struct Postfix {
+    postfix: Vec<Part>,
 }
 
-impl<'token> Postfix<'token> {
-    pub(super) fn new(postfix: Vec<Part<'token>>) -> Postfix<'token> {
+impl Postfix {
+    pub(super) fn new(postfix: Vec<Part>) -> Postfix {
         Postfix { postfix }
     }
 
@@ -62,7 +62,7 @@ impl<'token> Postfix<'token> {
                 }
                 Part::Operand(ExprToken::True) => buffer.push(Value::Bool(true)),
                 Part::Operand(ExprToken::False) => buffer.push(Value::Bool(false)),
-                Part::Operator(ExprToken::Operator(operator)) => {
+                Part::Operator(operator) => {
                     // todo handle unary operators
                     // Pop last 2 operands from operation_stack and perform operation on them.
                     let right = buffer.pop().expect("Operand buffer is empty.");
@@ -115,15 +115,15 @@ impl<'token> Postfix<'token> {
     }
 }
 
-#[derive(Debug, Clone)]
-pub(super) enum Part<'token> {
-    Operand(&'token ExprToken),
-    VarOperand(Vec<&'token ExprToken>),
-    Operator(&'token ExprToken),
+#[derive(Debug)]
+pub(super) enum Part {
+    Operand(ExprToken),
+    VarOperand(Vec<ExprToken>),
+    Operator(Operator),
 }
 
-impl<'token> Part<'token> {
-    pub(crate) fn append_var_part(&mut self, token: &'token ExprToken) {
+impl Part {
+    pub(crate) fn append_var_part(&mut self, token: ExprToken) {
         match self {
             Part::VarOperand(vec) => match token {
                 ExprToken::Var(_) => {
@@ -287,7 +287,7 @@ fn should_concat(left: &Value, right: &Value) -> bool {
 }
 
 fn resolve_var_value<'state>(
-    query: &Vec<&ExprToken>,
+    query: &Vec<ExprToken>,
     states: &Vec<&'state Value>,
 ) -> Option<&'state Value> {
     assert!(!query.is_empty(), "Var accessor query is empty.");

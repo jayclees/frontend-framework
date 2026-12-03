@@ -11,9 +11,7 @@ use std::path::PathBuf;
 
 fn main() {
     let mut tokenizer = Tokenizer::new(PathBuf::from("test-stubs/root.app"));
-    let tokens = tokenizer.tokenize();
-    let mut builder = TreeBuilder::new();
-    let mut tree = builder.build(tokens);
+    let mut tree = TreeBuilder::new().build(tokenizer.tokenize());
 
     // todo ensure state is an object
     let state: Value = serde_json::from_str(

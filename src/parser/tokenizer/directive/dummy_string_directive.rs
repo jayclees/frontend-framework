@@ -11,8 +11,8 @@ impl DummyStringDirective {
     }
 }
 
-impl<'token> Directive<'token> for DummyStringDirective {
-    fn add_expr_token(&mut self, _token: &'token ExprToken) {
+impl Directive for DummyStringDirective {
+    fn add_expr_token(&mut self, _token: ExprToken) {
         todo!()
     }
 }

@@ -1,13 +1,13 @@
 #[derive(Debug)]
-pub enum Function<'token> {
-    Text(Option<&'token String>),
-    Html(Option<&'token String>),
-    Yield(Yield<'token>),
-    Include(Include<'token>),
+pub enum Function {
+    Text(Option<String>),
+    Html(Option<String>),
+    Yield(Yield),
+    Include(Include),
 }
 
-impl<'token> Function<'token> {
-    pub fn from(str: &str) -> Function<'token> {
+impl Function {
+    pub fn from(str: &str) -> Function {
         match str {
             "text" => Function::Text(None),
             "html" => Function::Html(None),
@@ -19,16 +19,16 @@ impl<'token> Function<'token> {
 }
 
 #[derive(Debug)]
-pub(crate) struct Yield<'token> {
-    name: Option<&'token String>,
+pub(crate) struct Yield {
+    name: Option<String>,
 }
 
-impl<'token> Yield<'token> {
-    pub(crate) fn empty() -> Yield<'token> {
+impl Yield {
+    pub(crate) fn empty() -> Yield {
         Yield { name: None }
     }
 
-    pub(crate) fn set_name(&mut self, name: &'token String) {
+    pub(crate) fn set_name(&mut self, name: String) {
         if self.name.is_some() {
             panic!("Cannot set name twice.")
         }
@@ -38,16 +38,16 @@ impl<'token> Yield<'token> {
 }
 
 #[derive(Debug)]
-pub(crate) struct Include<'token> {
-    source_path: Option<&'token String>,
+pub(crate) struct Include {
+    source_path: Option<String>,
 }
 
-impl<'token> Include<'token> {
-    pub(crate) fn empty() -> Include<'token> {
+impl Include {
+    pub(crate) fn empty() -> Include {
         Include { source_path: None }
     }
 
-    pub(crate) fn set_source(&mut self, path: &'token String) {
+    pub(crate) fn set_source(&mut self, path: String) {
         if self.source_path.is_some() {
             panic!("Cannot set source_path twice.")
         }

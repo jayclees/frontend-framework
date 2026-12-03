@@ -6,14 +6,14 @@ use serde_json::{Value, json};
 use std::assert_matches;
 
 #[derive(Debug)]
-pub struct ForDirective<'token> {
+pub struct ForDirective {
     state: Receiving,
-    item_var: Option<&'token ExprToken>,
-    index_var: Option<&'token ExprToken>,
-    infix: Infix<'token>,
+    item_var: Option<ExprToken>,
+    index_var: Option<ExprToken>,
+    infix: Infix,
 }
 
-impl<'token> ForDirective<'token> {
+impl ForDirective {
     pub fn new() -> Self {
         Self {
             state: Receiving::ItemVar,
@@ -51,15 +51,15 @@ impl<'token> ForDirective<'token> {
         }
     }
 
-    pub fn item_var(&self) -> &'token String {
-        match self.item_var {
+    pub fn item_var(&self) -> &String {
+        match &self.item_var {
             Some(ExprToken::Var(str)) => str,
             _ => panic!("Should not be reached."),
         }
     }
 
-    pub fn index_var(&self) -> Option<&'token String> {
-        match self.index_var {
+    pub fn index_var(&self) -> Option<&String> {
+        match &self.index_var {
             Some(ExprToken::Var(str)) => Some(str),
             None => None,
             _ => unimplemented!("Should be unreachable."),
@@ -82,8 +82,8 @@ impl<'token> ForDirective<'token> {
     }
 }
 
-impl<'token> Directive<'token> for ForDirective<'token> {
-    fn add_expr_token(&mut self, token: &'token ExprToken) {
+impl Directive for ForDirective {
+    fn add_expr_token(&mut self, token: ExprToken) {
         match self.state {
             Receiving::IndexVar => {
                 assert_matches!(token, ExprToken::Var(_));

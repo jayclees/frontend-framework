@@ -10,8 +10,8 @@ impl ElseDirective {
     }
 }
 
-impl<'token> Directive<'token> for ElseDirective {
-    fn add_expr_token(&mut self, _token: &'token ExprToken) {
+impl Directive for ElseDirective {
+    fn add_expr_token(&mut self, _token: ExprToken) {
         panic!("Cannot add token to `else` directive since it takes no value.")
     }
 }

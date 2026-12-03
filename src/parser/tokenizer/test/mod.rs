@@ -30,7 +30,7 @@ fn assert_fails<R, F: FnOnce() -> R + UnwindSafe>(f: F, expected_msg: &'static s
 }
 
 /// Loop through tokens and check with source string if token matches original source.
-fn match_tokens_to_source(source: String, tokens: &Vec<Token>) {
+fn match_tokens_to_source(source: String, tokens: Vec<Token>) {
     // todo ensure there are no overlapping/duplicate tokens
     let mut start = 0;
     // dbg!(&tokens);
@@ -126,7 +126,7 @@ fn test_match_tokens_to_source() {
         Token::new(43, Kind::BlockOpen),
         Token::new(44, Kind::BlockClose),
     ];
-    match_tokens_to_source(source, &tokens);
+    match_tokens_to_source(source, tokens);
 }
 
 #[test]
@@ -148,7 +148,7 @@ fn test_untokenized_non_whitespace_chars_are_caught_1() {
         Token::new(44, Kind::BlockClose),
     ];
     assert_fails(
-        || match_tokens_to_source(source, &tokens),
+        || match_tokens_to_source(source, tokens),
         r#"Not tokenized: "P" at 0..1"#,
     );
 }
@@ -173,7 +173,7 @@ fn test_untokenized_non_whitespace_chars_are_caught_2() {
         Token::new(44, Kind::BlockClose),
     ];
     assert_fails(
-        || match_tokens_to_source(source, &tokens),
+        || match_tokens_to_source(source, tokens),
         r#"Not tokenized: "P" at 0..1"#,
     );
 }
@@ -197,7 +197,7 @@ fn test_untokenized_non_whitespace_chars_are_caught_3() {
         // Token::new(44, BlockClose),
     ];
     assert_fails(
-        || match_tokens_to_source(source, &tokens),
+        || match_tokens_to_source(source, tokens),
         r#"Not tokenized: "}" at 44..45"#,
     );
 }
@@ -221,7 +221,7 @@ fn test_untokenized_non_whitespace_chars_are_caught_4() {
         Token::new(44, Kind::BlockClose),
     ];
     assert_fails(
-        || match_tokens_to_source(source, &tokens),
+        || match_tokens_to_source(source, tokens),
         r#"Not tokenized: ":" at 11..12"#,
     );
 }
@@ -245,7 +245,7 @@ fn test_untokenized_non_whitespace_chars_are_caught_5() {
         Token::new(44, Kind::BlockClose),
     ];
     assert_fails(
-        || match_tokens_to_source(source, &tokens),
+        || match_tokens_to_source(source, tokens),
         r#"Not tokenized: """ at 13..14"#,
     );
 }

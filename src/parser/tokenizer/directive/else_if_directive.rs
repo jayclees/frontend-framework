@@ -4,11 +4,11 @@ use crate::parser::tree_builder::infix::Infix;
 use serde_json::Value;
 
 #[derive(Debug)]
-pub struct ElseIfDirective<'token> {
-    infix: Infix<'token>,
+pub struct ElseIfDirective {
+    infix: Infix,
 }
 
-impl<'token> ElseIfDirective<'token> {
+impl ElseIfDirective {
     pub fn new() -> Self {
         Self {
             infix: Infix::new(),
@@ -20,8 +20,8 @@ impl<'token> ElseIfDirective<'token> {
     }
 }
 
-impl<'token> Directive<'token> for ElseIfDirective<'token> {
-    fn add_expr_token(&mut self, token: &'token ExprToken) {
+impl Directive for ElseIfDirective {
+    fn add_expr_token(&mut self, token: ExprToken) {
         add_expr_token(&mut self.infix, token)
     }
 }

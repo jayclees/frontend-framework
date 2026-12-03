@@ -22,18 +22,18 @@ use serde_json::Value;
 use std::fmt::Debug;
 
 #[derive(Debug)]
-pub(crate) enum DirectiveEnum<'token> {
-    If(IfDirective<'token>),
-    ElseIf(ElseIfDirective<'token>),
+pub(crate) enum DirectiveEnum {
+    If(IfDirective),
+    ElseIf(ElseIfDirective),
     Else(ElseDirective),
-    For(ForDirective<'token>),
-    Extends(ExtendsDirective<'token>),
-    Section(SectionDirective<'token>),
+    For(ForDirective),
+    Extends(ExtendsDirective),
+    Section(SectionDirective),
     DummyMarker(DummyMarkerDirective),
     DummyString(DummyStringDirective),
 }
 
-impl<'token> DirectiveEnum<'token> {
+impl DirectiveEnum {
     pub fn from(id: &str) -> Self {
         match id {
             "if" => Self::If(IfDirective::new()),
@@ -62,8 +62,8 @@ impl<'token> DirectiveEnum<'token> {
     }
 }
 
-pub trait Directive<'token>: Debug {
-    fn add_expr_token(&mut self, token: &'token ExprToken);
+pub trait Directive: Debug {
+    fn add_expr_token(&mut self, token: ExprToken);
 }
 
 pub(crate) enum DirectiveValueType {
@@ -73,11 +73,11 @@ pub(crate) enum DirectiveValueType {
     None,
 }
 
-fn add_expr_token<'token>(infix: &mut Infix<'token>, token: &'token ExprToken) {
+fn add_expr_token(infix: &mut Infix, token: ExprToken) {
     infix.add(token);
 }
 
-fn set_string<'token>(string: &mut Option<&'token String>, token: &'token ExprToken) {
+fn set_string(string: &mut Option<String>, token: ExprToken) {
     match token {
         ExprToken::String(str) => {
             if string.is_some() {

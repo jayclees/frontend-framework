@@ -20,7 +20,7 @@ use std::io::Write;
 use std::path::PathBuf;
 use token::{Kind, Token};
 
-pub struct Tokenizer<'token> {
+pub struct Tokenizer {
     source: Option<PathBuf>,
     source_str: Option<String>,
     state_history: Vec<State>,
@@ -31,11 +31,11 @@ pub struct Tokenizer<'token> {
     buf: String,
     buf_start: Option<usize>,
     tokens: Vec<Token>,
-    active_directive: Option<DirectiveEnum<'token>>,
+    active_directive: Option<DirectiveEnum>,
 }
 
-impl<'token> Tokenizer<'token> {
-    pub fn new(source: PathBuf) -> Tokenizer<'token> {
+impl Tokenizer {
+    pub fn new(source: PathBuf) -> Tokenizer {
         Tokenizer {
             source: Some(source),
             source_str: None,
@@ -51,7 +51,7 @@ impl<'token> Tokenizer<'token> {
         }
     }
 
-    pub fn from_string(str: String) -> Tokenizer<'token> {
+    pub fn from_string(str: String) -> Tokenizer {
         Tokenizer {
             source: None,
             source_str: Some(str),
@@ -67,7 +67,7 @@ impl<'token> Tokenizer<'token> {
         }
     }
 
-    pub fn tokenize(&mut self) -> &Vec<Token> {
+    pub fn tokenize(&mut self) -> Vec<Token> {
         let string = if let Some(source) = &self.source {
             read_to_string(source.to_str().unwrap()).unwrap()
         } else if let Some(str) = self.source_str.take() {
@@ -375,7 +375,7 @@ impl<'token> Tokenizer<'token> {
 
         // self.match_with_source();
 
-        &self.tokens
+        std::mem::take(&mut self.tokens)
     }
 
     fn pipeline(&mut self, pipes: Vec<Pipe>) {

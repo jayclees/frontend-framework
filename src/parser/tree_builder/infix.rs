@@ -2,34 +2,34 @@ use crate::parser::tokenizer::token::{ExprToken, Operator};
 use crate::parser::tree_builder::postfix::{Part, Postfix};
 
 #[derive(Debug)]
-pub(crate) struct Infix<'token> {
-    infix: Vec<&'token ExprToken>,
+pub(crate) struct Infix {
+    infix: Vec<ExprToken>,
     converted: bool,
 }
 
-impl<'token> Infix<'token> {
-    pub fn new() -> Infix<'token> {
+impl Infix {
+    pub fn new() -> Infix {
         Infix {
             infix: vec![],
             converted: false,
         }
     }
 
-    pub fn add(&mut self, token: &'token ExprToken) {
+    pub fn add(&mut self, token: ExprToken) {
         self.infix.push(token)
     }
 
-    pub fn convert(&mut self) -> Postfix<'token> {
+    pub fn convert(&mut self) -> Postfix {
         assert!(!self.infix.is_empty(), "Infix list is empty.");
 
         if self.converted {
             panic!("already converted")
         }
 
-        let mut postfix: Vec<Part<'token>> = vec![];
-        let mut op_stack: Vec<&'token ExprToken> = vec![];
+        let mut postfix: Vec<Part> = vec![];
+        let mut op_stack: Vec<Operator> = vec![];
 
-        for token in &self.infix {
+        for token in std::mem::take(&mut self.infix) {
             match token {
                 // If the token is an operand, append it to the end of the output list.
                 ExprToken::Number(_) | ExprToken::String(_) => postfix.push(Part::Operand(token)),
@@ -51,39 +51,41 @@ impl<'token> Infix<'token> {
                     }
                 }
                 ExprToken::True | ExprToken::False => postfix.push(Part::Operand(token)),
-                ExprToken::Operator(op) => match op {
-                    // If the token is a left parenthesis, push it on the opstack.
-                    Operator::ParenthesisOpen => op_stack.push(token),
-                    // If the token is a right parenthesis, pop the opstack until
-                    // the corresponding left parenthesis is removed. Append
-                    // each operator to the end of the output list.
-                    Operator::ParenthesisClose => {
-                        let mut top_token = op_stack.pop().unwrap();
-                        while !matches!(top_token, ExprToken::Operator(Operator::ParenthesisOpen))
-                            && !op_stack.is_empty()
-                        {
-                            postfix.push(Part::Operator(top_token));
-                            top_token = op_stack.pop().unwrap();
+                ExprToken::Operator(op) => {
+                    match op {
+                        // If the token is a left parenthesis, push it on the opstack.
+                        Operator::ParenthesisOpen => op_stack.push(op),
+                        // If the token is a right parenthesis, pop the opstack until
+                        // the corresponding left parenthesis is removed. Append
+                        // each operator to the end of the output list.
+                        Operator::ParenthesisClose => {
+                            let mut top_op = op_stack.pop().unwrap();
+                            while !matches!(top_op, Operator::ParenthesisOpen)
+                                && !op_stack.is_empty()
+                            {
+                                postfix.push(Part::Operator(top_op));
+                                top_op = op_stack.pop().unwrap();
+                            }
                         }
-                    }
-                    // If the token is an operator, *, /, +, or -, push it on the opstack. However,
-                    // first remove any operators already on the opstack that have higher or
-                    // equal precedence and append them to the output list.
-                    Operator::Plus
-                    | Operator::Minus
-                    | Operator::Multiply
-                    | Operator::Divide
-                    | Operator::Power => {
-                        while !op_stack.is_empty()
-                            && let Some(ExprToken::Operator(next)) = op_stack.last()
-                            && next.precedence() >= op.precedence()
-                        {
-                            let popped = op_stack.pop().unwrap();
-                            postfix.push(Part::Operator(popped));
+                        // If the token is an operator, *, /, +, or -, push it on the opstack. However,
+                        // first remove any operators already on the opstack that have higher or
+                        // equal precedence and append them to the output list.
+                        Operator::Plus
+                        | Operator::Minus
+                        | Operator::Multiply
+                        | Operator::Divide
+                        | Operator::Power => {
+                            while !op_stack.is_empty()
+                                && let Some(next) = op_stack.last()
+                                && next.precedence() >= op.precedence()
+                            {
+                                let popped = op_stack.pop().unwrap();
+                                postfix.push(Part::Operator(popped));
+                            }
+                            op_stack.push(op);
                         }
-                        op_stack.push(token);
+                        op => unimplemented!("Operator {op} not implemented."),
                     }
-                    op => unimplemented!("Operator {op} not implemented."),
                 },
                 tok => unimplemented!("Token {tok} not implemented."),
             }
@@ -107,7 +109,7 @@ impl<'token> Infix<'token> {
         }
 
         // Append remaining operators to postfix output
-        for operator in op_stack.iter().rev() {
+        for operator in op_stack.into_iter().rev() {
             postfix.push(Part::Operator(operator));
         }
 

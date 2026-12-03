@@ -10,16 +10,16 @@ use crate::parser::tokenizer::function::Function;
 use block::{Block, BlockBuilder};
 use serde_json::{Number, Value};
 
-pub struct TreeBuilder<'token> {
-    blocks: Vec<Block<'token>>,
-    block_builders: Vec<BlockBuilder<'token>>,
-    attr_builder: Option<AttrBuilder<'token>>,
-    active_directive: Option<DirectiveEnum<'token>>,
-    active_function: Option<Function<'token>>,
+pub struct TreeBuilder {
+    blocks: Vec<Block>,
+    block_builders: Vec<BlockBuilder>,
+    attr_builder: Option<AttrBuilder>,
+    active_directive: Option<DirectiveEnum>,
+    active_function: Option<Function>,
 }
 
-impl<'token> TreeBuilder<'token> {
-    pub fn new() -> TreeBuilder<'token> {
+impl TreeBuilder {
+    pub fn new() -> TreeBuilder {
         TreeBuilder {
             blocks: vec![],
             block_builders: vec![],
@@ -29,8 +29,8 @@ impl<'token> TreeBuilder<'token> {
         }
     }
 
-    pub fn build(&mut self, tokens: &'token Vec<Token>) -> Vec<Block<'token>> {
-        for token in tokens {
+    pub fn build(&mut self, tokens: Vec<Token>) -> Vec<Block> {
+        for token in tokens.into_iter() {
             match token.kind() {
                 Kind::BlockIdentifier(id) => {
                     self.block_builders.push(BlockBuilder::new(id.to_owned()))
@@ -66,43 +66,45 @@ impl<'token> TreeBuilder<'token> {
                     self.block_builders.push(block_builder);
                 }
                 Kind::ExprToken(expr_tok) => {
+                    // todo figure out way to avoid cloning here
+                    // possibly use option in Kind::ExprToken and take it.
                     if let Some(directive) = self.active_directive.as_mut() {
                         match directive {
-                            DirectiveEnum::If(dir) => dir.add_expr_token(expr_tok),
-                            DirectiveEnum::ElseIf(dir) => dir.add_expr_token(expr_tok),
+                            DirectiveEnum::If(dir) => dir.add_expr_token(expr_tok.clone()),
+                            DirectiveEnum::ElseIf(dir) => dir.add_expr_token(expr_tok.clone()),
                             DirectiveEnum::Else(_) => panic!("Cannot add expression to else."),
-                            DirectiveEnum::For(dir) => dir.add_expr_token(expr_tok),
-                            DirectiveEnum::Extends(dir) => dir.add_expr_token(expr_tok),
-                            DirectiveEnum::Section(dir) => dir.add_expr_token(expr_tok),
-                            DirectiveEnum::DummyMarker(dir) => dir.add_expr_token(expr_tok),
-                            DirectiveEnum::DummyString(dir) => dir.add_expr_token(expr_tok),
+                            DirectiveEnum::For(dir) => dir.add_expr_token(expr_tok.clone()),
+                            DirectiveEnum::Extends(dir) => dir.add_expr_token(expr_tok.clone()),
+                            DirectiveEnum::Section(dir) => dir.add_expr_token(expr_tok.clone()),
+                            DirectiveEnum::DummyMarker(dir) => dir.add_expr_token(expr_tok.clone()),
+                            DirectiveEnum::DummyString(dir) => dir.add_expr_token(expr_tok.clone()),
                         }
                     } else if let Some(function) = self.active_function.as_mut() {
                         match function {
                             Function::Text(text) => {
                                 if let ExprToken::String(str) = expr_tok {
-                                    text.replace(str)
+                                    text.replace(str.to_owned())
                                 } else {
                                     panic!("Arg must be string.");
                                 };
                             }
                             Function::Html(html) => {
                                 if let ExprToken::String(str) = expr_tok {
-                                    html.replace(str)
+                                    html.replace(str.to_owned())
                                 } else {
                                     panic!("Arg must be string.");
                                 };
                             }
                             Function::Yield(func) => {
                                 if let ExprToken::String(str) = expr_tok {
-                                    func.set_name(str);
+                                    func.set_name(str.to_owned());
                                 } else {
                                     panic!("Arg must be string.");
                                 };
                             }
                             Function::Include(func) => {
                                 if let ExprToken::String(str) = expr_tok {
-                                    func.set_source(str);
+                                    func.set_source(str.to_owned());
                                 } else {
                                     panic!("Arg must be string.");
                                 };
@@ -115,7 +117,7 @@ impl<'token> TreeBuilder<'token> {
                             .infix
                             .as_mut()
                             .unwrap()
-                            .add(expr_tok);
+                            .add(expr_tok.clone());
                     }
                 }
 

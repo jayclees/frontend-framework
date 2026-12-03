@@ -11,8 +11,8 @@ impl DummyMarkerDirective {
     }
 }
 
-impl<'token> Directive<'token> for DummyMarkerDirective {
-    fn add_expr_token(&mut self, _: &'token ExprToken) {
+impl Directive for DummyMarkerDirective {
+    fn add_expr_token(&mut self, _: ExprToken) {
         panic!("Cannot add token to marker directive.")
     }
 }
