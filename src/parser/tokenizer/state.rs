@@ -92,7 +92,8 @@ impl Display for State {
                 ParsingDirectiveValue => "ParsingDirectiveValue",
                 DirectiveExprStart => "DirectiveExprStart",
                 ExpectDirectiveClose => "ExpectDirectiveClose",
-                ExpectForItemVarParenthesisOpenOrVarStart => "ExpectForItemVarParenthesisOpenOrVarStart",
+                ExpectForItemVarParenthesisOpenOrVarStart =>
+                    "ExpectForItemVarParenthesisOpenOrVarStart",
                 ParsedForParenthesisOpen => "ParsedForParenthesisOpen",
                 ExpectForItemVarParenthesisClose => "ExpectForItemVarParenthesisClose",
                 ExpectForItemIndexVarStart => "ExpectForItemIndexVarStart",

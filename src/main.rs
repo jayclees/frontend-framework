@@ -5,10 +5,10 @@ mod parser;
 use crate::generator::Generator;
 use crate::parser::tokenizer::Tokenizer;
 use crate::parser::tree_builder::TreeBuilder;
+use crate::parser::tree_builder::block::Block;
 use serde_json::Value;
 use std::fs::read_to_string;
 use std::path::PathBuf;
-use crate::parser::tree_builder::block::Block;
 
 fn main() {
     let mut tree = run(PathBuf::from("test-stubs/basic.app"));
@@ -18,7 +18,8 @@ fn main() {
         read_to_string("test-stubs/test-data.json")
             .unwrap()
             .as_ref(),
-    ).unwrap();
+    )
+    .unwrap();
     let mut generator = Generator::new(PathBuf::from("dist/target.html"));
     generator.generate(&mut tree, &state);
 }

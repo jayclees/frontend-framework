@@ -46,11 +46,7 @@ impl ForDirective {
         }
     }
 
-    pub fn item(
-        &mut self,
-        index: usize,
-        item: &Value,
-    ) -> Value {
+    pub fn item(&mut self, index: usize, item: &Value) -> Value {
         if let Some(index_handle) = self.index_var() {
             json!({
                 self.item_var(): item,

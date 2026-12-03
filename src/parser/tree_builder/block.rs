@@ -1,10 +1,10 @@
-use std::path::PathBuf;
 use crate::parser::tokenizer::directive::DirectiveEnum;
 use crate::parser::tokenizer::function::Function;
 use crate::parser::tree_builder::infix::Infix;
 use crate::parser::tree_builder::postfix::ValueType;
-use serde_json::Value;
 use crate::run;
+use serde_json::Value;
+use std::path::PathBuf;
 
 #[derive(Debug)]
 pub struct Block {
@@ -12,6 +12,7 @@ pub struct Block {
     attributes: Vec<Attr>,
     children: Vec<Block>,
     directives: Vec<DirectiveEnum>,
+    extends: Option<Vec<Block>>,
 }
 
 impl Block {
@@ -25,6 +26,10 @@ impl Block {
 
     pub fn children(&mut self) -> &mut Vec<Block> {
         &mut self.children
+    }
+
+    pub fn extends(&mut self) -> Option<Vec<Block>> {
+        self.extends.take()
     }
 
     pub fn has_control_flow(&self) -> bool {
@@ -105,10 +110,11 @@ impl BlockBuilder {
     pub fn build(&mut self) -> Block {
         let mut content: Vec<Block> = vec![];
 
+        let mut extends: Option<Vec<Block>> = None;
         for directive in &self.directives {
             if let DirectiveEnum::Extends(dir) = directive {
                 let parent_tree = run(PathBuf::from(format!("test-stubs/{}", dir.layout())));
-                dbg!(parent_tree);
+                extends.replace(parent_tree);
                 break;
             }
         }
@@ -122,6 +128,7 @@ impl BlockBuilder {
             attributes: std::mem::take(&mut self.attributes),
             children: content,
             directives: std::mem::take(&mut self.directives),
+            extends,
         }
     }
 }

@@ -1,10 +1,10 @@
 #[cfg(test)]
 mod test;
 
+use crate::helper::value_as_string;
 use crate::parser::tokenizer::directive::DirectiveEnum;
 use crate::parser::tree_builder::block::{Block, ControlFlowResult};
 use crate::parser::tree_builder::postfix::ValueType;
-use crate::parser::tree_builder::value_as_string;
 use serde_json::Value;
 use std::fs::OpenOptions;
 use std::io::Write;
@@ -60,16 +60,8 @@ fn render_blocks(html: &mut String, blocks: &mut [Block], states: Vec<&Value>) {
                         let mut states = states.clone();
                         let for_item = for_directive.item(i, item);
                         states.append(&mut vec![&for_item]);
-                        render_block(
-                            &mut control_result_group,
-                            html,
-                            block,
-                            states,
-                        );
+                        render_block(&mut control_result_group, html, block, states);
                     }
-                }
-                ValueType::New(Value::Array(_)) => {
-                    panic!()
                 }
                 _ => unreachable!(),
             }
@@ -129,11 +121,7 @@ fn render_block(
     }
 }
 
-fn render_block_inner(
-    html: &mut String,
-    block: &mut Block,
-    states: Vec<&Value>,
-) {
+fn render_block_inner(html: &mut String, block: &mut Block, states: Vec<&Value>) {
     // todo handle custom components
     html.push_str(format!("<{}", block.tag()).as_str());
 
@@ -158,7 +146,7 @@ fn render_block_inner(
                         handle,
                         html_escape::encode_double_quoted_attribute(&string)
                     )
-                        .as_ref(),
+                    .as_ref(),
                 );
             }
         }

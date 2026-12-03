@@ -86,7 +86,7 @@ impl Infix {
                         }
                         op => unimplemented!("Operator {op} not implemented."),
                     }
-                },
+                }
                 tok => unimplemented!("Token {tok} not implemented."),
             }
 

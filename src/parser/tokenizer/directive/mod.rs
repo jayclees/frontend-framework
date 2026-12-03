@@ -6,11 +6,11 @@ pub mod extends_directive;
 pub mod for_directive;
 pub mod if_directive;
 
+use crate::helper::value_as_bool;
 use crate::parser::tokenizer::directive::extends_directive::SectionDirective;
 use crate::parser::tokenizer::token::ExprToken;
 use crate::parser::tree_builder::infix::Infix;
 use crate::parser::tree_builder::postfix::{Postfix, ValueType};
-use crate::parser::tree_builder::value_as_bool;
 use dummy_marker_directive::DummyMarkerDirective;
 use dummy_string_directive::DummyStringDirective;
 use else_directive::ElseDirective;

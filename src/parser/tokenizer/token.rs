@@ -201,7 +201,7 @@ impl ExprToken {
             ExprToken::Null => "null",
         }
     }
-    
+
     pub(crate) fn string_trimmed(&self) -> String {
         match self {
             ExprToken::String(string) => {
