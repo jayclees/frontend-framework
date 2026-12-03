@@ -73,6 +73,7 @@ impl<'token> TreeBuilder<'token> {
                             DirectiveEnum::Else(_) => panic!("Cannot add expression to else."),
                             DirectiveEnum::For(dir) => dir.add_expr_token(expr_tok),
                             DirectiveEnum::Extends(dir) => dir.add_expr_token(expr_tok),
+                            DirectiveEnum::Section(dir) => dir.add_expr_token(expr_tok),
                             DirectiveEnum::DummyMarker(dir) => dir.add_expr_token(expr_tok),
                             DirectiveEnum::DummyString(dir) => dir.add_expr_token(expr_tok),
                         }
@@ -118,7 +119,7 @@ impl<'token> TreeBuilder<'token> {
                     }
                 }
 
-                // Functions
+                // Functions...
                 Kind::FunctionIdentifierSymbol => {}
                 Kind::FunctionIdentifier(id) => {
                     self.active_function = Some(Function::from(id))

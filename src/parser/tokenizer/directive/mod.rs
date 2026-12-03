@@ -6,6 +6,7 @@ pub mod extends_directive;
 pub mod for_directive;
 pub mod if_directive;
 
+use crate::parser::tokenizer::directive::extends_directive::SectionDirective;
 use crate::parser::tokenizer::token::ExprToken;
 use crate::parser::tree_builder::infix::Infix;
 use crate::parser::tree_builder::postfix::{Postfix, ValueType};
@@ -27,6 +28,7 @@ pub(crate) enum DirectiveEnum<'token> {
     Else(ElseDirective),
     For(ForDirective<'token>),
     Extends(ExtendsDirective<'token>),
+    Section(SectionDirective<'token>),
     DummyMarker(DummyMarkerDirective),
     DummyString(DummyStringDirective),
 }
@@ -39,6 +41,7 @@ impl<'token> DirectiveEnum<'token> {
             "else" => Self::Else(ElseDirective::new()),
             "for" => Self::For(ForDirective::new()),
             "extends" => Self::Extends(ExtendsDirective::new()),
+            "section" => Self::Section(SectionDirective::new()),
             "dummymarker" => Self::DummyMarker(DummyMarkerDirective::new()),
             "dummystring" => Self::DummyString(DummyStringDirective::new()),
             _ => todo!("Allow custom directives?"),
@@ -54,6 +57,7 @@ impl<'token> DirectiveEnum<'token> {
             DirectiveEnum::DummyMarker(_) => DirectiveValueType::None,
             DirectiveEnum::DummyString(_) => DirectiveValueType::String,
             DirectiveEnum::Extends(_) => DirectiveValueType::String,
+            DirectiveEnum::Section(_) => DirectiveValueType::String,
         }
     }
 }

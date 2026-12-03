@@ -13,13 +13,14 @@ fn main() {
     let mut tokenizer = Tokenizer::new(PathBuf::from("test-stubs/root.app"));
     let tokens = tokenizer.tokenize();
     let mut builder = TreeBuilder::new();
+    let mut tree = builder.build(tokens);
+
     // todo ensure state is an object
     let state: Value = serde_json::from_str(
         read_to_string("test-stubs/test-data.json")
             .unwrap()
             .as_ref(),
     ).unwrap();
-    let mut tree = builder.build(tokens);
-    let mut generator = Generator::new(&mut tree, PathBuf::from("dist/target.html"));
-    generator.generate(&state);
+    let mut generator = Generator::new(PathBuf::from("dist/target.html"));
+    generator.generate(&mut tree, &state);
 }

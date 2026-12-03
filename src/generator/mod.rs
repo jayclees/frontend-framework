@@ -10,20 +10,19 @@ use std::fs::OpenOptions;
 use std::io::Write;
 use std::path::PathBuf;
 
-pub struct Generator<'token> {
-    blocks: &'token mut Vec<Block<'token>>,
+pub struct Generator {
     target_dir: PathBuf,
 }
 
-impl<'token> Generator<'token> {
-    pub fn new(blocks: &'token mut Vec<Block<'token>>, target_dir: PathBuf) -> Self {
-        Generator { blocks, target_dir }
+impl Generator {
+    pub fn new(target_dir: PathBuf) -> Self {
+        Generator { target_dir }
     }
 
-    pub fn generate(&mut self, state: &Value) {
+    pub fn generate(&mut self, blocks: &mut Vec<Block>, state: &Value) {
         let mut html = String::from("");
 
-        render_blocks(&mut html, self.blocks, vec![state]);
+        render_blocks(&mut html, blocks, vec![state]);
 
         // todo use rayon for certain tasks?
         let mut file = OpenOptions::new()

@@ -17,7 +17,7 @@ html {
     body {
         class: "h-100",
 
-        @yield("test")
+        @yield("content")
 
         script {
             type: "module",

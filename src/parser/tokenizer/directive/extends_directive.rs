@@ -17,3 +17,21 @@ impl<'token> Directive<'token> for ExtendsDirective<'token> {
         set_string(&mut self.layout, token)
     }
 }
+
+
+#[derive(Debug)]
+pub struct SectionDirective<'token> {
+    layout: Option<&'token String>,
+}
+
+impl<'token> SectionDirective<'token> {
+    pub fn new() -> Self {
+        Self { layout: None }
+    }
+}
+
+impl<'token> Directive<'token> for SectionDirective<'token> {
+    fn add_expr_token(&mut self, token: &'token ExprToken) {
+        set_string(&mut self.layout, token)
+    }
+}
