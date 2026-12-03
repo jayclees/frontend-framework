@@ -19,7 +19,7 @@ impl Generator {
         Generator { target_dir }
     }
 
-    pub fn generate(&mut self, blocks: &mut [Block], state: &Value) {
+    pub fn generate(&mut self, blocks: Vec<Block>, state: &Value) {
         let mut html = String::from("");
 
         render_blocks(&mut html, blocks, vec![state]);
@@ -47,20 +47,20 @@ impl Generator {
     }
 }
 
-fn render_blocks(html: &mut String, blocks: &mut [Block], states: Vec<&Value>) {
+fn render_blocks(html: &mut String, blocks: Vec<Block>, states: Vec<&Value>) {
     // This will be used to ensure only one of the control
     // flows were called in an if/elseif/else group.
     let mut control_result_group: Vec<ControlFlowResult> = vec![];
 
-    for block in blocks.iter_mut() {
-        if let Some(DirectiveEnum::For(for_directive)) = &mut block.for_directive() {
+    for mut block in blocks.into_iter() {
+        if let Some(DirectiveEnum::For(mut for_directive)) = block.for_directive() {
             match for_directive.evaluate(&states) {
                 ValueType::Reference(Value::Array(arr)) => {
                     for (i, item) in arr.iter().enumerate() {
                         let mut states = states.clone();
                         let for_item = for_directive.item(i, item);
                         states.append(&mut vec![&for_item]);
-                        render_block(&mut control_result_group, html, block, states);
+                        render_block(&mut control_result_group, html, block.clone(), states);
                     }
                 }
                 _ => unreachable!(),
@@ -74,7 +74,7 @@ fn render_blocks(html: &mut String, blocks: &mut [Block], states: Vec<&Value>) {
 fn render_block(
     control_result_group: &mut Vec<ControlFlowResult>,
     html: &mut String,
-    block: &mut Block,
+    mut block: Block,
     states: Vec<&Value>,
 ) {
     let last = control_result_group.last();
@@ -121,7 +121,7 @@ fn render_block(
     }
 }
 
-fn render_block_inner(html: &mut String, block: &mut Block, states: Vec<&Value>) {
+fn render_block_inner(html: &mut String, mut block: Block, states: Vec<&Value>) {
     // todo handle custom components
     html.push_str(format!("<{}", block.tag()).as_str());
 

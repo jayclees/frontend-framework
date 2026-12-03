@@ -21,7 +21,7 @@ fn main() {
     )
     .unwrap();
     let mut generator = Generator::new(PathBuf::from("dist/target.html"));
-    generator.generate(&mut tree, &state);
+    generator.generate(tree, &state);
 }
 
 fn run(source: PathBuf) -> Vec<Block> {

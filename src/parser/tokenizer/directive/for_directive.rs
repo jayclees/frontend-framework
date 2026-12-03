@@ -5,7 +5,7 @@ use crate::parser::tree_builder::postfix::ValueType;
 use serde_json::{Value, json};
 use std::assert_matches;
 
-#[derive(Debug)]
+#[derive(Debug, Clone)]
 pub struct ForDirective {
     state: Receiving,
     item_var: Option<ExprToken>,
@@ -74,7 +74,7 @@ impl Directive for ForDirective {
     }
 }
 
-#[derive(Debug)]
+#[derive(Debug, Clone)]
 pub enum Receiving {
     IndexVar,
     ItemVar,

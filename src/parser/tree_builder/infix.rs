@@ -1,7 +1,7 @@
 use crate::parser::tokenizer::token::{ExprToken, Operator};
 use crate::parser::tree_builder::postfix::{Part, Postfix};
 
-#[derive(Debug)]
+#[derive(Debug, Clone)]
 pub(crate) struct Infix {
     infix: Vec<ExprToken>,
     converted: bool,

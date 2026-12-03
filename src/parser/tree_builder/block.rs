@@ -6,7 +6,7 @@ use crate::run;
 use serde_json::Value;
 use std::path::PathBuf;
 
-#[derive(Debug)]
+#[derive(Debug, Clone)]
 pub struct Block {
     tag: String,
     attributes: Vec<Attr>,
@@ -24,8 +24,8 @@ impl Block {
         &mut self.attributes
     }
 
-    pub fn children(&mut self) -> &mut Vec<Block> {
-        &mut self.children
+    pub fn children(&mut self) -> Vec<Block> {
+        std::mem::take(&mut self.children)
     }
 
     pub fn extends(&mut self) -> Option<Vec<Block>> {
@@ -133,7 +133,7 @@ impl BlockBuilder {
     }
 }
 
-#[derive(Debug)]
+#[derive(Debug, Clone)]
 pub struct Attr {
     handle: String,
     infix: Infix,
