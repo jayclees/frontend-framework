@@ -7,8 +7,8 @@ pub enum Function {
 }
 
 impl Function {
-    pub fn from(str: &str) -> Function {
-        match str {
+    pub fn from(str: String) -> Function {
+        match str.as_ref() {
             "text" => Function::Text(None),
             "html" => Function::Html(None),
             "yield" => Function::Yield(Yield::empty()),

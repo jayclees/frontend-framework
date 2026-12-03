@@ -34,8 +34,8 @@ pub(crate) enum DirectiveEnum {
 }
 
 impl DirectiveEnum {
-    pub fn from(id: &str) -> Self {
-        match id {
+    pub fn from(id: String) -> Self {
+        match id.as_ref() {
             "if" => Self::If(IfDirective::new()),
             "elseif" => Self::ElseIf(ElseIfDirective::new()),
             "else" => Self::Else(ElseDirective::new()),

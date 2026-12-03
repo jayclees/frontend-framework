@@ -4,7 +4,7 @@ use std::fmt::{Display, Formatter};
 pub struct Token {
     start: usize,
     end: usize,
-    kind: Kind,
+    kind: Option<Kind>,
 }
 
 impl Token {
@@ -21,7 +21,7 @@ impl Token {
         Token {
             start,
             end: start + kind.len(),
-            kind,
+            kind: Some(kind),
         }
     }
 
@@ -34,13 +34,17 @@ impl Token {
     }
 
     pub fn kind(&self) -> &Kind {
-        &self.kind
+        self.kind.as_ref().unwrap()
+    }
+
+    pub fn kind_mut(&mut self) -> &mut Option<Kind> {
+        &mut self.kind
     }
 
     #[cfg(test)]
     pub fn test(&self, source: &str) -> bool {
         let source_str = &source[self.start..self.end];
-        source_str == self.kind.symbol()
+        source_str == self.kind.as_ref().unwrap().symbol()
     }
 }
 

@@ -1,10 +1,10 @@
 pub mod directive;
+pub mod function;
 mod helper;
 mod state;
 #[cfg(test)]
 mod test;
 pub(crate) mod token;
-pub mod function;
 
 use crate::parser::tokenizer::directive::{DirectiveEnum, DirectiveValueType};
 use crate::parser::tokenizer::helper::{
@@ -621,7 +621,7 @@ Current State: "{}", Line: {}, Column: {}, Char: "{}""#,
                     display,
                     html_escape::encode_text(&token_string).as_ref()
                 )
-                    .as_str(),
+                .as_str(),
             );
             prev = Some(token);
         }
@@ -632,7 +632,7 @@ Current State: "{}", Line: {}, Column: {}, Char: "{}""#,
                 r#"<span class="Untokenized">{}</span>"#,
                 html_escape::encode_text(source.get_mut().as_str())
             )
-                .as_str(),
+            .as_str(),
         );
 
         let layout = read_to_string("generated/layout.html")
@@ -913,7 +913,7 @@ Current State: "{}", Line: {}, Column: {}, Char: "{}""#,
             return PipelineResult::Handled;
         }
 
-        self.active_directive = Some(DirectiveEnum::from(self.buf.as_ref()));
+        self.active_directive = Some(DirectiveEnum::from(self.buf.clone()));
         self.push_token(Kind::DirectiveIdentifier(self.buf.clone()));
         self.pop_state_type(State::ParsingDirectiveIdentifier);
         self.push_state(State::ParsedDirectiveIdentifier, None);
@@ -967,45 +967,47 @@ Current State: "{}", Line: {}, Column: {}, Char: "{}""#,
                 .as_ref()
                 .expect("No active directive found.");
             match active_directive.value_type() {
-                DirectiveValueType::Expression => match self.tokens.last().unwrap().kind() {
-                    Kind::ExprToken(_) => {
-                        self.reset_buffer();
-                        self.push_token(Kind::DirectiveClose);
-                        if matches!(
-                            self.state(),
-                            State::ExprParsedNumber
-                                | State::ExprParsedString
-                                | State::ExprParsedVarOrKeyword
-                                | State::ExprParsedParenthesisClose
-                        ) {
-                            self.pop_state();
-                        }
-                        self.pop_state_type(State::DirectiveExprStart);
-                    }
-                    Kind::DirectiveColon => {
-                        return PipelineResult::Err(
-                            "Expected directive expression before close.".to_lowercase(),
-                        );
-                    }
-                    Kind::DirectiveIdentifier(_) => {
-                        if let DirectiveValueType::None = active_directive.value_type() {
+                DirectiveValueType::Expression => {
+                    match self.tokens.last().unwrap().kind() {
+                        Kind::ExprToken(_) => {
                             self.reset_buffer();
                             self.push_token(Kind::DirectiveClose);
-                            // todo instead of dropping active_directive and recreating it later
-                            // todo during token building, attach it to DirectiveIdentifier enum?
-                            self.active_directive = None;
-                        } else {
+                            if matches!(
+                                self.state(),
+                                State::ExprParsedNumber
+                                    | State::ExprParsedString
+                                    | State::ExprParsedVarOrKeyword
+                                    | State::ExprParsedParenthesisClose
+                            ) {
+                                self.pop_state();
+                            }
+                            self.pop_state_type(State::DirectiveExprStart);
+                        }
+                        Kind::DirectiveColon => {
                             return PipelineResult::Err(
                                 "Expected directive expression before close.".to_lowercase(),
                             );
                         }
+                        Kind::DirectiveIdentifier(_) => {
+                            if let DirectiveValueType::None = active_directive.value_type() {
+                                self.reset_buffer();
+                                self.push_token(Kind::DirectiveClose);
+                                // todo instead of dropping active_directive and recreating it later
+                                // todo during token building, attach it to DirectiveIdentifier enum?
+                                self.active_directive = None;
+                            } else {
+                                return PipelineResult::Err(
+                                    "Expected directive expression before close.".to_lowercase(),
+                                );
+                            }
+                        }
+                        _ => {
+                            return PipelineResult::Err(
+                                "Directive closed in an invalid state.".to_owned(),
+                            );
+                        }
                     }
-                    _ => {
-                        return PipelineResult::Err(
-                            "Directive closed in an invalid state.".to_owned(),
-                        );
-                    }
-                },
+                }
                 DirectiveValueType::None => {
                     self.reset_buffer();
                     self.push_token(Kind::DirectiveClose);
@@ -1472,14 +1474,13 @@ Current State: "{}", Line: {}, Column: {}, Char: "{}""#,
             "null" => self.push_token(Kind::ExprToken(ExprToken::Null)),
             "nan" => unimplemented!(),
             _ => {
-                self.push_token(Kind::ExprToken(
-                    match self.tokens.last().unwrap().kind() {
-                        Kind::ExprToken(ExprToken::PropAccessorDot) => {
-                            ExprToken::PropAccessorVar(self.buf.clone())
-                        }
-                        _ => ExprToken::Var(self.buf.clone()),
-                    },
-                ));
+                let token = match self.tokens.last().unwrap().kind() {
+                    Kind::ExprToken(ExprToken::PropAccessorDot) => {
+                        ExprToken::PropAccessorVar(self.buf.clone())
+                    }
+                    _ => ExprToken::Var(self.buf.clone()),
+                };
+                self.push_token(Kind::ExprToken(token));
             }
         }
 
@@ -1737,8 +1738,8 @@ Current State: "{}", Line: {}, Column: {}, Char: "{}""#,
             return PipelineResult::Handled;
         }
 
-        let num_tok = self.tokens.pop().unwrap();
-        if let Kind::ExprToken(ExprToken::Number(num)) = num_tok.kind() {
+        let mut num_tok = self.tokens.pop().unwrap();
+        if let Kind::ExprToken(ExprToken::Number(num)) = num_tok.kind_mut().take().unwrap() {
             self.tokens.push(Token::new(
                 num_tok.start(),
                 Kind::ExprToken(ExprToken::Number(format!("{}{}", num, self.buf))),

@@ -30,8 +30,8 @@ impl TreeBuilder {
     }
 
     pub fn build(&mut self, tokens: Vec<Token>) -> Vec<Block> {
-        for token in tokens.into_iter() {
-            match token.kind() {
+        for mut token in tokens.into_iter() {
+            match token.kind_mut().take().unwrap() {
                 Kind::BlockIdentifier(id) => {
                     self.block_builders.push(BlockBuilder::new(id.to_owned()))
                 }
@@ -66,45 +66,43 @@ impl TreeBuilder {
                     self.block_builders.push(block_builder);
                 }
                 Kind::ExprToken(expr_tok) => {
-                    // todo figure out way to avoid cloning here
-                    // possibly use option in Kind::ExprToken and take it.
                     if let Some(directive) = self.active_directive.as_mut() {
                         match directive {
-                            DirectiveEnum::If(dir) => dir.add_expr_token(expr_tok.clone()),
-                            DirectiveEnum::ElseIf(dir) => dir.add_expr_token(expr_tok.clone()),
+                            DirectiveEnum::If(dir) => dir.add_expr_token(expr_tok),
+                            DirectiveEnum::ElseIf(dir) => dir.add_expr_token(expr_tok),
                             DirectiveEnum::Else(_) => panic!("Cannot add expression to else."),
-                            DirectiveEnum::For(dir) => dir.add_expr_token(expr_tok.clone()),
-                            DirectiveEnum::Extends(dir) => dir.add_expr_token(expr_tok.clone()),
-                            DirectiveEnum::Section(dir) => dir.add_expr_token(expr_tok.clone()),
-                            DirectiveEnum::DummyMarker(dir) => dir.add_expr_token(expr_tok.clone()),
-                            DirectiveEnum::DummyString(dir) => dir.add_expr_token(expr_tok.clone()),
+                            DirectiveEnum::For(dir) => dir.add_expr_token(expr_tok),
+                            DirectiveEnum::Extends(dir) => dir.add_expr_token(expr_tok),
+                            DirectiveEnum::Section(dir) => dir.add_expr_token(expr_tok),
+                            DirectiveEnum::DummyMarker(dir) => dir.add_expr_token(expr_tok),
+                            DirectiveEnum::DummyString(dir) => dir.add_expr_token(expr_tok),
                         }
                     } else if let Some(function) = self.active_function.as_mut() {
                         match function {
                             Function::Text(text) => {
                                 if let ExprToken::String(str) = expr_tok {
-                                    text.replace(str.to_owned())
+                                    text.replace(str)
                                 } else {
                                     panic!("Arg must be string.");
                                 };
                             }
                             Function::Html(html) => {
                                 if let ExprToken::String(str) = expr_tok {
-                                    html.replace(str.to_owned())
+                                    html.replace(str)
                                 } else {
                                     panic!("Arg must be string.");
                                 };
                             }
                             Function::Yield(func) => {
                                 if let ExprToken::String(str) = expr_tok {
-                                    func.set_name(str.to_owned());
+                                    func.set_name(str);
                                 } else {
                                     panic!("Arg must be string.");
                                 };
                             }
                             Function::Include(func) => {
                                 if let ExprToken::String(str) = expr_tok {
-                                    func.set_source(str.to_owned());
+                                    func.set_source(str);
                                 } else {
                                     panic!("Arg must be string.");
                                 };
