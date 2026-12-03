@@ -78,15 +78,11 @@ fn add_expr_token(infix: &mut Infix, token: ExprToken) {
 }
 
 fn set_string(string: &mut Option<String>, token: ExprToken) {
-    match token {
-        ExprToken::String(str) => {
-            if string.is_some() {
-                panic!("Layout already set for `extends` directive.")
-            }
-            string.replace(str);
-        }
-        _ => panic!(),
+    if string.is_some() {
+        panic!("Layout already set for `extends` directive.")
     }
+
+    string.replace(token.string_trimmed());
 }
 
 fn evaluate_is_true(postfix_processor: &mut Postfix, states: &Vec<&Value>) -> bool {

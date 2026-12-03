@@ -8,10 +8,10 @@ use crate::parser::tree_builder::TreeBuilder;
 use serde_json::Value;
 use std::fs::read_to_string;
 use std::path::PathBuf;
+use crate::parser::tree_builder::block::Block;
 
 fn main() {
-    let mut tokenizer = Tokenizer::new(PathBuf::from("test-stubs/root.app"));
-    let mut tree = TreeBuilder::new().build(tokenizer.tokenize());
+    let mut tree = run(PathBuf::from("test-stubs/basic.app"));
 
     // todo ensure state is an object
     let state: Value = serde_json::from_str(
@@ -21,4 +21,9 @@ fn main() {
     ).unwrap();
     let mut generator = Generator::new(PathBuf::from("dist/target.html"));
     generator.generate(&mut tree, &state);
+}
+
+fn run(source: PathBuf) -> Vec<Block> {
+    let mut tokenizer = Tokenizer::new(source);
+    TreeBuilder::new().build(tokenizer.tokenize())
 }

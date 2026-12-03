@@ -10,6 +10,10 @@ impl ExtendsDirective {
     pub fn new() -> Self {
         Self { layout: None }
     }
+    
+    pub fn layout(&self) -> &String {
+        self.layout.as_ref().unwrap()
+    }
 }
 
 impl Directive for ExtendsDirective {

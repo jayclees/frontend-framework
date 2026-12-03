@@ -1,8 +1,10 @@
+use std::path::PathBuf;
 use crate::parser::tokenizer::directive::DirectiveEnum;
 use crate::parser::tokenizer::function::Function;
 use crate::parser::tree_builder::infix::Infix;
 use crate::parser::tree_builder::postfix::ValueType;
 use serde_json::Value;
+use crate::run;
 
 #[derive(Debug)]
 pub struct Block {
@@ -102,6 +104,14 @@ impl BlockBuilder {
 
     pub fn build(&mut self) -> Block {
         let mut content: Vec<Block> = vec![];
+
+        for directive in &self.directives {
+            if let DirectiveEnum::Extends(dir) = directive {
+                let parent_tree = run(PathBuf::from(format!("test-stubs/{}", dir.layout())));
+                dbg!(parent_tree);
+                break;
+            }
+        }
 
         for child in &mut self.children {
             content.push(child.build());

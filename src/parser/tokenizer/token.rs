@@ -201,6 +201,18 @@ impl ExprToken {
             ExprToken::Null => "null",
         }
     }
+    
+    pub(crate) fn string_trimmed(&self) -> String {
+        match self {
+            ExprToken::String(string) => {
+                let mut string = string.clone();
+                string.pop();
+                string.remove(0);
+                string
+            }
+            _ => panic!("Can only call this method on string token."),
+        }
+    }
 }
 
 impl Display for ExprToken {

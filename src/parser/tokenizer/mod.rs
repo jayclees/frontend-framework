@@ -69,7 +69,10 @@ impl Tokenizer {
 
     pub fn tokenize(&mut self) -> Vec<Token> {
         let string = if let Some(source) = &self.source {
-            read_to_string(source.to_str().unwrap()).unwrap()
+            match read_to_string(source.to_str().unwrap()) {
+                Ok(str) => str,
+                Err(err) => panic!("Failed to open {}.\n{}", source.display(), err),
+            }
         } else if let Some(str) = self.source_str.take() {
             str
         } else {
