@@ -1,7 +1,7 @@
 use crate::parser::tokenizer::directive::{Directive, set_string};
 use crate::parser::tokenizer::token::ExprToken;
 
-#[derive(Debug, Clone)]
+#[derive(Debug)]
 pub struct ExtendsDirective {
     layout: Option<String>,
 }
@@ -22,7 +22,7 @@ impl Directive for ExtendsDirective {
     }
 }
 
-#[derive(Debug, Clone)]
+#[derive(Debug)]
 pub struct SectionDirective {
     layout: Option<String>,
 }

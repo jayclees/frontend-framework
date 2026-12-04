@@ -3,7 +3,7 @@ use crate::parser::tokenizer::token::ExprToken;
 use crate::parser::tree_builder::infix::Infix;
 use serde_json::Value;
 
-#[derive(Debug, Clone)]
+#[derive(Debug)]
 pub struct IfDirective {
     infix: Infix,
 }

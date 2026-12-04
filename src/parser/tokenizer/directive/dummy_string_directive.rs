@@ -2,7 +2,7 @@ use crate::parser::tokenizer::directive::Directive;
 use crate::parser::tokenizer::token::ExprToken;
 
 /// This is for testing
-#[derive(Debug, Clone)]
+#[derive(Debug)]
 pub struct DummyStringDirective {}
 
 impl DummyStringDirective {

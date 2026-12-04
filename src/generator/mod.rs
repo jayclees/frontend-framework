@@ -19,10 +19,10 @@ impl Generator {
         Generator { target_dir }
     }
 
-    pub fn generate(&mut self, blocks: Vec<Block>, state: &Value) {
+    pub fn generate(&mut self, mut blocks: Vec<Block>, state: &Value) {
         let mut html = String::from("");
 
-        render_blocks(&mut html, blocks, vec![state]);
+        render_blocks(&mut html, &mut blocks, vec![state]);
 
         // todo use rayon for certain tasks?
         let mut file = OpenOptions::new()
@@ -34,7 +34,6 @@ impl Generator {
 
         match file.write(html.as_bytes()) {
             Ok(written) => {
-                println!("{html}");
                 println!(
                     "{written} bytes written to {}",
                     self.target_dir.to_str().unwrap()
@@ -47,12 +46,12 @@ impl Generator {
     }
 }
 
-fn render_blocks(html: &mut String, blocks: Vec<Block>, states: Vec<&Value>) {
+fn render_blocks(html: &mut String, blocks: &mut Vec<Block>, states: Vec<&Value>) {
     // This will be used to ensure only one of the control
     // flows were called in an if/elseif/else group.
     let mut control_result_group: Vec<ControlFlowResult> = vec![];
 
-    for mut block in blocks.into_iter() {
+    for block in blocks.iter_mut() {
         if let Some(DirectiveEnum::For(mut for_directive)) = block.for_directive() {
             match for_directive.evaluate(&states) {
                 ValueType::Reference(Value::Array(arr)) => {
@@ -60,7 +59,7 @@ fn render_blocks(html: &mut String, blocks: Vec<Block>, states: Vec<&Value>) {
                         let mut states = states.clone();
                         let for_item = for_directive.item(i, item);
                         states.append(&mut vec![&for_item]);
-                        render_block(&mut control_result_group, html, block.clone(), states);
+                        render_block(&mut control_result_group, html, block, states);
                     }
                 }
                 _ => unreachable!(),
@@ -74,7 +73,7 @@ fn render_blocks(html: &mut String, blocks: Vec<Block>, states: Vec<&Value>) {
 fn render_block(
     control_result_group: &mut Vec<ControlFlowResult>,
     html: &mut String,
-    mut block: Block,
+    block: &mut Block,
     states: Vec<&Value>,
 ) {
     let last = control_result_group.last();
@@ -121,7 +120,7 @@ fn render_block(
     }
 }
 
-fn render_block_inner(html: &mut String, mut block: Block, states: Vec<&Value>) {
+fn render_block_inner(html: &mut String, block: &mut Block, states: Vec<&Value>) {
     // todo handle custom components
     html.push_str(format!("<{}", block.tag()).as_str());
 

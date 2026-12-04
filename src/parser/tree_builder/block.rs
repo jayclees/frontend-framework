@@ -1,12 +1,12 @@
 use crate::parser::tokenizer::directive::DirectiveEnum;
 use crate::parser::tokenizer::function::Function;
 use crate::parser::tree_builder::infix::Infix;
-use crate::parser::tree_builder::postfix::ValueType;
+use crate::parser::tree_builder::postfix::{Postfix, ValueType};
 use crate::run;
 use serde_json::Value;
 use std::path::PathBuf;
 
-#[derive(Debug, Clone)]
+#[derive(Debug)]
 pub struct Block {
     tag: String,
     attributes: Vec<Attr>,
@@ -24,8 +24,8 @@ impl Block {
         &mut self.attributes
     }
 
-    pub fn children(&mut self) -> Vec<Block> {
-        std::mem::take(&mut self.children)
+    pub fn children(&mut self) -> &mut Vec<Block> {
+        &mut self.children
     }
 
     pub fn extends(&mut self) -> Option<Vec<Block>> {
@@ -133,10 +133,11 @@ impl BlockBuilder {
     }
 }
 
-#[derive(Debug, Clone)]
+#[derive(Debug)]
 pub struct Attr {
     handle: String,
     infix: Infix,
+    postfix: Option<Postfix>
 }
 
 impl Attr {
@@ -145,7 +146,14 @@ impl Attr {
     }
 
     pub fn evaluate<'state>(&mut self, states: &Vec<&'state Value>) -> ValueType<'state> {
-        self.infix.convert().evaluate(states)
+        if let Some(postfix) = &mut self.postfix {
+            return postfix.evaluate(states);
+        }
+
+        let postfix = self.infix.convert();
+        let evaluated = postfix.evaluate(states);
+        self.postfix = Some(postfix);
+        evaluated
     }
 }
 
@@ -167,6 +175,7 @@ impl AttrBuilder {
         Attr {
             handle: std::mem::take(&mut self.handle),
             infix: self.infix.take().unwrap(),
+            postfix: None,
         }
     }
 }
