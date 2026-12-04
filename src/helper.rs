@@ -24,7 +24,7 @@ macro_rules! ddif {
 #[allow(unused_imports)]
 pub use ddif;
 
-pub(crate) fn value_as_string(value: Value) -> String {
+pub(crate) fn value_as_string(value: &Value) -> String {
     match value {
         Value::String(s) => s.to_owned(),
         Value::Number(n) => n.to_string(),

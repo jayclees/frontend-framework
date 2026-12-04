@@ -131,8 +131,8 @@ fn render_block_inner(html: &mut String, block: &Block, states: Vec<&Value>) {
         let value_type = attr.evaluate(&states);
         let string = match value_type {
             // todo value_as_string should receive reference
-            ValueType::Reference(val) => value_as_string(val.to_owned()),
-            ValueType::New(val) => value_as_string(val),
+            ValueType::Reference(val) => value_as_string(val),
+            ValueType::New(val) => value_as_string(&val),
         };
         match attr.handle().to_lowercase().as_ref() {
             "text" => {

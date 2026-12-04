@@ -80,8 +80,8 @@ impl Postfix {
                             if should_concat(&left, &right) {
                                 buffer.push(Value::String(format!(
                                     "{}{}",
-                                    value_as_string(left),
-                                    value_as_string(right)
+                                    value_as_string(&left),
+                                    value_as_string(&right)
                                 )));
                             } else {
                                 buffer.push(add(left, right))
