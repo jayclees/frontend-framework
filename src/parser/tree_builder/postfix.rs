@@ -32,13 +32,18 @@ impl Postfix {
             .collect::<Vec<&Part>>()
             .is_empty();
         if no_operations && let Some(Part::VarOperand(query)) = self.postfix.first() {
-            return ValueType::Reference(match resolve_var_value(query, states) {
-                Some(val) => val,
-                None => {
-                    dbg!(states, query);
-                    panic!("Var not found.")
-                }
-            });
+            return ValueType::Reference(resolve_var_value(query, states).unwrap_or_else(|| {
+                let query: Vec<String> = query
+                    .iter()
+                    .map(|q| match q {
+                        ExprToken::Var(str) => str.to_owned(),
+                        ExprToken::PropAccessorDot => ".".to_owned(),
+                        _ => panic!(),
+                    })
+                    .collect();
+                let json = serde_json::to_string_pretty(states).unwrap();
+                panic!("{json}\nVar ({}) not found in json.", query.join("."))
+            }));
         }
 
         let mut buffer: Vec<Value> = vec![];

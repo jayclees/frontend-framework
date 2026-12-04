@@ -20,12 +20,12 @@ impl Block {
         &self.tag
     }
 
-    pub fn attributes(&mut self) -> &mut Vec<Attr> {
-        &mut self.attributes
+    pub fn attributes(&self) -> &Vec<Attr> {
+        &self.attributes
     }
 
-    pub fn children(&mut self) -> &mut Vec<Block> {
-        &mut self.children
+    pub fn children(&self) -> &Vec<Block> {
+        &self.children
     }
 
     pub fn extends(&mut self) -> Option<Vec<Block>> {
@@ -45,8 +45,8 @@ impl Block {
         false
     }
 
-    pub fn evaluate_if_directive(&mut self, states: &Vec<&Value>) -> ControlFlowResult {
-        for directive in &mut self.directives {
+    pub fn evaluate_if_directive(&self, states: &Vec<&Value>) -> ControlFlowResult {
+        for directive in &self.directives {
             if let DirectiveEnum::If(directive) = directive {
                 return ControlFlowResult::If(directive.evaluate_is_true(states));
             }
@@ -61,10 +61,10 @@ impl Block {
         ControlFlowResult::NoControl
     }
 
-    pub fn for_directive(&mut self) -> Option<DirectiveEnum> {
-        for (i, directive) in &mut self.directives.iter().enumerate() {
+    pub fn for_directive(&self) -> Option<&DirectiveEnum> {
+        for directive in self.directives.iter() {
             if let DirectiveEnum::For(_) = directive {
-                return Some(self.directives.remove(i));
+                return Some(directive);
             }
         }
         None
@@ -99,7 +99,19 @@ impl BlockBuilder {
         self.children.push(child);
     }
 
-    pub fn add_directive(&mut self, directive: DirectiveEnum) {
+    pub fn add_directive(&mut self, mut directive: DirectiveEnum) {
+        match &mut directive {
+            DirectiveEnum::If(dir) => {
+                dir.process_postfix();
+            }
+            DirectiveEnum::ElseIf(dir) => {
+                dir.process_postfix();
+            }
+            DirectiveEnum::For(dir) => {
+                dir.process_postfix();
+            }
+            _ => todo!(),
+        }
         self.directives.push(directive);
     }
 
@@ -136,8 +148,7 @@ impl BlockBuilder {
 #[derive(Debug)]
 pub struct Attr {
     handle: String,
-    infix: Infix,
-    postfix: Option<Postfix>
+    postfix: Postfix,
 }
 
 impl Attr {
@@ -145,15 +156,8 @@ impl Attr {
         &self.handle
     }
 
-    pub fn evaluate<'state>(&mut self, states: &Vec<&'state Value>) -> ValueType<'state> {
-        if let Some(postfix) = &mut self.postfix {
-            return postfix.evaluate(states);
-        }
-
-        let postfix = self.infix.convert();
-        let evaluated = postfix.evaluate(states);
-        self.postfix = Some(postfix);
-        evaluated
+    pub fn evaluate<'state>(&self, states: &Vec<&'state Value>) -> ValueType<'state> {
+        self.postfix.evaluate(states)
     }
 }
 
@@ -174,8 +178,7 @@ impl AttrBuilder {
     pub fn build(&mut self) -> Attr {
         Attr {
             handle: std::mem::take(&mut self.handle),
-            infix: self.infix.take().unwrap(),
-            postfix: None,
+            postfix: self.infix.take().unwrap().convert(),
         }
     }
 }

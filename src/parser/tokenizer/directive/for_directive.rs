@@ -1,7 +1,7 @@
 use crate::parser::tokenizer::directive::Directive;
 use crate::parser::tokenizer::token::ExprToken;
 use crate::parser::tree_builder::infix::Infix;
-use crate::parser::tree_builder::postfix::ValueType;
+use crate::parser::tree_builder::postfix::{Postfix, ValueType};
 use serde_json::{Value, json};
 use std::assert_matches;
 
@@ -11,6 +11,7 @@ pub struct ForDirective {
     item_var: Option<ExprToken>,
     index_var: Option<ExprToken>,
     infix: Infix,
+    postfix: Option<Postfix>,
 }
 
 impl ForDirective {
@@ -20,6 +21,7 @@ impl ForDirective {
             item_var: None,
             index_var: None,
             infix: Infix::new(),
+            postfix: None,
         }
     }
 
@@ -27,8 +29,12 @@ impl ForDirective {
         self.state = state;
     }
 
-    pub fn evaluate<'state>(&mut self, states: &Vec<&'state Value>) -> ValueType<'state> {
-        self.infix.convert().evaluate(states)
+    pub fn process_postfix(&mut self) {
+        self.postfix = Some(self.infix.convert());
+    }
+
+    pub fn evaluate<'state>(&self, states: &Vec<&'state Value>) -> ValueType<'state> {
+        self.postfix.as_ref().unwrap().evaluate(states)
     }
 
     pub fn item_var(&self) -> &String {
@@ -46,7 +52,7 @@ impl ForDirective {
         }
     }
 
-    pub fn item(&mut self, index: usize, item: &Value) -> Value {
+    pub fn item(&self, index: usize, item: &Value) -> Value {
         if let Some(index_handle) = self.index_var() {
             json!({
                 self.item_var(): item,

@@ -46,13 +46,13 @@ impl Generator {
     }
 }
 
-fn render_blocks(html: &mut String, blocks: &mut Vec<Block>, states: Vec<&Value>) {
+fn render_blocks(html: &mut String, blocks: &[Block], states: Vec<&Value>) {
     // This will be used to ensure only one of the control
     // flows were called in an if/elseif/else group.
     let mut control_result_group: Vec<ControlFlowResult> = vec![];
 
-    for block in blocks.iter_mut() {
-        if let Some(DirectiveEnum::For(mut for_directive)) = block.for_directive() {
+    for block in blocks.iter() {
+        if let Some(DirectiveEnum::For(for_directive)) = block.for_directive() {
             match for_directive.evaluate(&states) {
                 ValueType::Reference(Value::Array(arr)) => {
                     for (i, item) in arr.iter().enumerate() {
@@ -73,7 +73,7 @@ fn render_blocks(html: &mut String, blocks: &mut Vec<Block>, states: Vec<&Value>
 fn render_block(
     control_result_group: &mut Vec<ControlFlowResult>,
     html: &mut String,
-    block: &mut Block,
+    block: &Block,
     states: Vec<&Value>,
 ) {
     let last = control_result_group.last();
@@ -120,16 +120,17 @@ fn render_block(
     }
 }
 
-fn render_block_inner(html: &mut String, block: &mut Block, states: Vec<&Value>) {
+fn render_block_inner(html: &mut String, block: &Block, states: Vec<&Value>) {
     // todo handle custom components
     html.push_str(format!("<{}", block.tag()).as_str());
 
     let mut content: Vec<String> = vec![];
 
     // Append attributes to string
-    for attr in block.attributes().iter_mut() {
+    for attr in block.attributes().iter() {
         let value_type = attr.evaluate(&states);
         let string = match value_type {
+            // todo value_as_string should receive reference
             ValueType::Reference(val) => value_as_string(val.to_owned()),
             ValueType::New(val) => value_as_string(val),
         };

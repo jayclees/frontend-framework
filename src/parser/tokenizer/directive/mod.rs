@@ -85,7 +85,7 @@ fn set_string(string: &mut Option<String>, token: ExprToken) {
     string.replace(token.string_trimmed());
 }
 
-fn evaluate_is_true(postfix_processor: &mut Postfix, states: &Vec<&Value>) -> bool {
+fn evaluate_is_true(postfix_processor: &Postfix, states: &Vec<&Value>) -> bool {
     match postfix_processor.evaluate(states) {
         ValueType::Reference(val) => value_as_bool(val),
         ValueType::New(val) => value_as_bool(&val),
