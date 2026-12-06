@@ -1,18 +1,20 @@
 use crate::parser::tokenizer::directive::DirectiveEnum;
 use crate::parser::tokenizer::function::Function;
+use crate::parser::tree_builder::TreeItem;
 use crate::parser::tree_builder::infix::Infix;
 use crate::parser::tree_builder::postfix::{Postfix, ValueType};
 use crate::run;
 use serde_json::Value;
 use std::path::PathBuf;
+use crate::parser::tokenizer::directive::extends_directive::{ExtendsDirective, SectionDirective};
 
 #[derive(Debug)]
 pub struct Block {
     tag: String,
     attributes: Vec<Attr>,
-    children: Vec<Block>,
+    children: Vec<TreeItem>,
     directives: Vec<DirectiveEnum>,
-    extends: Option<Vec<Block>>,
+    extends: Option<Vec<TreeItem>>,
 }
 
 impl Block {
@@ -24,12 +26,12 @@ impl Block {
         &self.attributes
     }
 
-    pub fn children(&self) -> &Vec<Block> {
+    pub fn children(&self) -> &Vec<TreeItem> {
         &self.children
     }
 
-    pub fn extends(&mut self) -> Option<Vec<Block>> {
-        self.extends.take()
+    pub fn extends(&self) -> Option<&Vec<TreeItem>> {
+        self.extends.as_ref()
     }
 
     pub fn has_control_flow(&self) -> bool {
@@ -72,17 +74,17 @@ impl Block {
 }
 
 #[derive(Debug)]
-pub struct BlockBuilder {
+pub struct TreeItemBuilder {
     tag: String,
     attributes: Vec<Attr>,
-    children: Vec<BlockBuilder>,
+    children: Vec<TreeItemBuilder>,
     directives: Vec<DirectiveEnum>,
     functions: Vec<Function>,
 }
 
-impl BlockBuilder {
+impl TreeItemBuilder {
     pub fn new(tag: String) -> Self {
-        BlockBuilder {
+        TreeItemBuilder {
             tag,
             attributes: vec![],
             children: vec![],
@@ -95,21 +97,17 @@ impl BlockBuilder {
         self.attributes.push(attr);
     }
 
-    pub fn add_child(&mut self, child: BlockBuilder) {
+    pub fn add_child(&mut self, child: TreeItemBuilder) {
         self.children.push(child);
     }
 
     pub fn add_directive(&mut self, mut directive: DirectiveEnum) {
         match &mut directive {
-            DirectiveEnum::If(dir) => {
-                dir.process_postfix();
-            }
-            DirectiveEnum::ElseIf(dir) => {
-                dir.process_postfix();
-            }
-            DirectiveEnum::For(dir) => {
-                dir.process_postfix();
-            }
+            DirectiveEnum::If(dir) => dir.process_postfix(),
+            DirectiveEnum::ElseIf(dir) => dir.process_postfix(),
+            DirectiveEnum::For(dir) => dir.process_postfix(),
+            DirectiveEnum::Extends(_) => { /* Do nothing. */ },
+            DirectiveEnum::Section(_) => { /* Do nothing. */ },
             _ => todo!(),
         }
         self.directives.push(directive);
@@ -119,10 +117,40 @@ impl BlockBuilder {
         self.functions.push(function)
     }
 
-    pub fn build(&mut self) -> Block {
-        let mut content: Vec<Block> = vec![];
+    pub(crate) fn section_directive(&self) -> Option<&SectionDirective> {
+        for directive in &self.directives {
+            if let DirectiveEnum::Section(directive) = &directive {
+                return Some(directive);
+            }
+        }
 
-        let mut extends: Option<Vec<Block>> = None;
+        None
+    }
+
+    pub(crate) fn extends_directive(&self) -> Option<&ExtendsDirective> {
+        for directive in &self.directives {
+            if let DirectiveEnum::Extends(directive) = &directive {
+                return Some(directive);
+            }
+        }
+
+        None
+    }
+
+    pub fn build(&mut self) -> TreeItem {
+        for (i, function) in self.functions.iter().enumerate() {
+            if let Function::Yield(_) = function {
+                return if let Function::Yield(func) = self.functions.remove(i) {
+                    TreeItem::Yield(func)
+                } else {
+                    unreachable!()
+                };
+            }
+        }
+
+        let mut content: Vec<TreeItem> = vec![];
+
+        let mut extends: Option<Vec<TreeItem>> = None;
         for directive in &self.directives {
             if let DirectiveEnum::Extends(dir) = directive {
                 let parent_tree = run(PathBuf::from(format!("test-stubs/{}", dir.layout())));
@@ -135,13 +163,13 @@ impl BlockBuilder {
             content.push(child.build());
         }
 
-        Block {
+        TreeItem::Block(Block {
             tag: std::mem::take(&mut self.tag),
             attributes: std::mem::take(&mut self.attributes),
             children: content,
             directives: std::mem::take(&mut self.directives),
             extends,
-        }
+        })
     }
 }
 

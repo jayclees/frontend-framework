@@ -9,6 +9,7 @@ use serde_json::Value;
 use std::fs::OpenOptions;
 use std::io::Write;
 use std::path::PathBuf;
+use crate::parser::tree_builder::TreeItem;
 
 pub struct Generator {
     target_dir: PathBuf,
@@ -19,10 +20,10 @@ impl Generator {
         Generator { target_dir }
     }
 
-    pub fn generate(&mut self, mut blocks: Vec<Block>, state: &Value) {
+    pub fn generate(&mut self, blocks: Vec<TreeItem>, state: &Value) {
         let mut html = String::from("");
 
-        render_blocks(&mut html, &mut blocks, vec![state]);
+        render_blocks(&mut html, &blocks, vec![state]);
 
         // todo use rayon for certain tasks?
         let mut file = OpenOptions::new()
@@ -46,26 +47,38 @@ impl Generator {
     }
 }
 
-fn render_blocks(html: &mut String, blocks: &[Block], states: Vec<&Value>) {
+fn render_blocks(html: &mut String, tree: &[TreeItem], states: Vec<&Value>) {
     // This will be used to ensure only one of the control
     // flows were called in an if/elseif/else group.
     let mut control_result_group: Vec<ControlFlowResult> = vec![];
 
-    for block in blocks.iter() {
-        if let Some(DirectiveEnum::For(for_directive)) = block.for_directive() {
-            match for_directive.evaluate(&states) {
-                ValueType::Reference(Value::Array(arr)) => {
-                    for (i, item) in arr.iter().enumerate() {
-                        let mut states = states.clone();
-                        let for_item = for_directive.item(i, item);
-                        states.append(&mut vec![&for_item]);
-                        render_block(&mut control_result_group, html, block, states);
+    for tree_item in tree.iter() {
+        match tree_item {
+            TreeItem::Block(block) => {
+                // if let Some(extends) = block.extends() {
+                //     // todo render until
+                //     crate::dd!(extends);
+                // }
+
+                if let Some(DirectiveEnum::For(for_directive)) = block.for_directive() {
+                    match for_directive.evaluate(&states) {
+                        ValueType::Reference(Value::Array(arr)) => {
+                            for (i, item) in arr.iter().enumerate() {
+                                let mut states = states.clone();
+                                let for_item = for_directive.item(i, item);
+                                states.append(&mut vec![&for_item]);
+                                render_block(&mut control_result_group, html, block, states);
+                            }
+                        }
+                        _ => unreachable!(),
                     }
+                } else {
+                    render_block(&mut control_result_group, html, block, states.clone());
                 }
-                _ => unreachable!(),
             }
-        } else {
-            render_block(&mut control_result_group, html, block, states.clone());
+            TreeItem::Yield(yield_func) => {
+                todo!()
+            }
         }
     }
 }

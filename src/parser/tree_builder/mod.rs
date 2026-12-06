@@ -1,17 +1,19 @@
 pub mod block;
 pub(crate) mod infix;
 pub(crate) mod postfix;
+mod tree;
 
 use super::tokenizer::token::{ExprToken, Kind, Token};
 use super::tree_builder::block::AttrBuilder;
 use crate::parser::tokenizer::directive::for_directive::Receiving;
 use crate::parser::tokenizer::directive::{Directive, DirectiveEnum};
-use crate::parser::tokenizer::function::Function;
-use block::{Block, BlockBuilder};
+use crate::parser::tokenizer::function::{Function, Yield};
+use block::{Block, TreeItemBuilder};
+use std::collections::HashMap;
 
 pub struct TreeBuilder {
-    blocks: Vec<Block>,
-    block_builders: Vec<BlockBuilder>,
+    // blocks: Vec<TreeItem>,
+    block_builders: Vec<TreeItemBuilder>,
     attr_builder: Option<AttrBuilder>,
     active_directive: Option<DirectiveEnum>,
     active_function: Option<Function>,
@@ -20,7 +22,7 @@ pub struct TreeBuilder {
 impl TreeBuilder {
     pub fn new() -> TreeBuilder {
         TreeBuilder {
-            blocks: vec![],
+            // blocks: vec![],
             block_builders: vec![],
             attr_builder: None,
             active_directive: None,
@@ -28,12 +30,15 @@ impl TreeBuilder {
         }
     }
 
-    pub fn build(&mut self, tokens: Vec<Token>) -> Vec<Block> {
+    pub fn build(&mut self, tokens: Vec<Token>) -> TreeBuilderResult {
+        let mut extends: HashMap<String, Vec<TreeItem>> = HashMap::new();
+        let mut default: Vec<TreeItem> = vec![];
+
         for mut token in tokens.into_iter() {
             match token.kind_mut().take().unwrap() {
-                Kind::BlockIdentifier(id) => {
-                    self.block_builders.push(BlockBuilder::new(id.to_owned()))
-                }
+                Kind::BlockIdentifier(id) => self
+                    .block_builders
+                    .push(TreeItemBuilder::new(id.to_owned())),
                 Kind::LineComment(_) => {}
                 Kind::BlockComment(_) => {}
                 Kind::BlockOpen => {}
@@ -45,10 +50,41 @@ impl TreeBuilder {
                         block_builder.add_attr(builder.build());
                     }
 
-                    match self.block_builders.last_mut() {
-                        None => self.blocks.push(block_builder.build()),
-                        Some(parent) => parent.add_child(block_builder),
-                    };
+                    // todo validate directives. some might be able to have duplicates, others not.
+
+                    if block_builder.section_directive().is_some()
+                        && !block_builder.extends_directive().is_some()
+                    {
+                        let mut has_extends = false;
+                        for builder in self.block_builders.iter().rev() {
+                            if builder.extends_directive().is_some() {
+                                has_extends = true;
+                                break;
+                            }
+                        }
+                        if !has_extends {
+                            panic!(
+                                "`section` directive must have accompanying `extends` directive."
+                            )
+                        }
+                    }
+
+                    if let Some(dir) = block_builder.section_directive() {
+                        if let Some(vec) = extends.get_mut(dir.layout()) {
+                            vec.push(block_builder.build())
+                        } else {
+                            extends.insert(dir.layout().to_owned(), vec![block_builder.build()]);
+                        }
+                    } else if let Some(parent) = self.block_builders.last_mut() {
+                        parent.add_child(block_builder)
+                    } else {
+                        default.push(block_builder.build())
+                    }
+
+                    // match self.block_builders.last_mut() {
+                    //     None => self.blocks.push(block_builder.build()),
+                    //     Some(parent) => parent.add_child(block_builder),
+                    // };
                 }
                 Kind::AttrIdentifier(id) => {
                     if self.attr_builder.is_some() {
@@ -123,10 +159,19 @@ impl TreeBuilder {
                 Kind::FunctionIdentifier(id) => self.active_function = Some(Function::from(id)),
                 Kind::FunctionParenthesisOpen => {}
                 Kind::FunctionParenthesisClose => {
+                    let function = self.active_function.take().expect("Should be set.");
+
+                    // match &function {
+                    //     Function::Yield(func) => {}
+                    //     Function::Text(str) => {}
+                    //     Function::Html(str) => {}
+                    //     Function::Include(func) => {}
+                    // }
+
                     self.block_builders
                         .last_mut()
                         .expect("Should be set.")
-                        .add_function(self.active_function.take().expect("Should be set."));
+                        .add_function(function);
                 }
                 Kind::FunctionArgComma => {}
 
@@ -178,6 +223,26 @@ impl TreeBuilder {
             }
         }
 
-        std::mem::take(&mut self.blocks)
+        TreeBuilderResult::Done(default)
     }
+}
+
+#[derive(Debug)]
+pub(crate) enum TreeBuilderResult {
+    Done(Vec<TreeItem>),
+    Extends {
+        layout: String,
+        sections: HashMap<String, Vec<TreeItem>>,
+    },
+}
+
+pub(crate) struct Extends {
+    layout: String,
+    sections: HashMap<String, Vec<TreeItem>>,
+}
+
+#[derive(Debug)]
+pub(crate) enum TreeItem {
+    Block(Block),
+    Yield(Yield),
 }
