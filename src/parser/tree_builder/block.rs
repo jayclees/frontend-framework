@@ -229,11 +229,11 @@ impl BlockBuilder {
                     .iter()
                     .find(|(tag2, _)| tag2.to_lowercase() == tag.to_lowercase());
                 if let Some((tag, path)) = found {
-                    let x = Box::new(CustomComponent::new(
+                    let mut component = Box::new(CustomComponent::new(
                         tag.to_owned(),
                         PathBuf::from(path),
                     ));
-                    Some(x)
+                    Some(component)
                 } else {
                     None
                 }

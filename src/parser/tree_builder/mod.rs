@@ -200,6 +200,10 @@ impl TreeBuilder {
                     .as_mut()
                     .expect("Should be set")
                     .set_handler(id),
+
+                // JavaScript...
+                Kind::JavaScriptSectionSeparator => {}
+                Kind::JavaScript(_) => {}
             }
         }
 

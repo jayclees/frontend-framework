@@ -20,7 +20,7 @@ fn main() {
             .as_ref(),
     )
     .unwrap();
-    let mut generator = Generator::new(PathBuf::from("dist/target.html"));
+    let mut generator = Generator::new(PathBuf::from("dist/index.html"));
     generator.generate(tree, &state);
 }
 

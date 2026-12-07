@@ -179,7 +179,12 @@ fn render_block_inner(html: &mut String, block: &Block, states: Vec<&Value>) {
     }
 }
 
-fn render_attrs(html: &mut String, attrs: &Vec<Attr>, states: &Vec<&Value>, content: &mut Vec<String>) {
+fn render_attrs(
+    html: &mut String,
+    attrs: &Vec<Attr>,
+    states: &Vec<&Value>,
+    content: &mut Vec<String>,
+) {
     for attr in attrs {
         let value_type = attr.evaluate(states);
         let string = match value_type {
@@ -199,7 +204,7 @@ fn render_attrs(html: &mut String, attrs: &Vec<Attr>, states: &Vec<&Value>, cont
                         handle,
                         html_escape::encode_double_quoted_attribute(&string)
                     )
-                        .as_ref(),
+                    .as_ref(),
                 );
             }
         }

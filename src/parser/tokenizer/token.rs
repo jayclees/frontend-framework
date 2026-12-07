@@ -81,6 +81,10 @@ pub enum Kind {
     ForDirectiveParenthesisClose,
     ForDirectiveInKeyword,
     ForDirectiveIndexComma,
+    
+    // Etc...
+    JavaScriptSectionSeparator,
+    JavaScript(String),
 }
 
 impl Kind {
@@ -94,7 +98,8 @@ impl Kind {
             | Kind::DirectiveValue(str)
             | Kind::EventListenerHandler(str)
             | Kind::EventListenerIdentifier(str)
-            | Kind::FunctionIdentifier(str) => str,
+            | Kind::FunctionIdentifier(str)
+            | Kind::JavaScript(str) => str,
 
             Kind::BlockOpen => "{",
             Kind::BlockClose => "}",
@@ -114,6 +119,7 @@ impl Kind {
             Kind::ForDirectiveParenthesisClose => ")",
             Kind::ForDirectiveInKeyword => "in",
             Kind::ForDirectiveIndexComma => ",",
+            Kind::JavaScriptSectionSeparator => "'''js",
 
             Kind::ExprToken(expr) => expr.symbol(),
         }
@@ -155,6 +161,8 @@ impl Display for Kind {
             Kind::ForDirectiveParenthesisClose => write!(f, "ForDirectiveParenthesisClose"),
             Kind::ForDirectiveInKeyword => write!(f, "ForDirectiveInKeyword"),
             Kind::ForDirectiveIndexComma => write!(f, "ForDirectiveIndexComma"),
+            Kind::JavaScriptSectionSeparator => write!(f, "JavaScriptSectionSeparator"),
+            Kind::JavaScript(js) => write!(f, "JavaScript({js})"),
         }
     }
 }
