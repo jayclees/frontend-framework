@@ -18,12 +18,12 @@ impl Transformer {
         }
     }
 
-    pub fn transform(&mut self) -> Vec<TreeItem> {
+    pub fn transform(&mut self, component_registry: &Vec<(String, String)>) -> Vec<TreeItem> {
         for item in std::mem::take(&mut self.original) {
             match item {
                 TreeItem::Block(block) => {
                     if let Some(dir) = block.extends_directive() {
-                        let mut extends_tree = TreeBuilder::new().build(
+                        let mut extends_tree = TreeBuilder::new(component_registry.clone()).build(
                             Tokenizer::new(PathBuf::from(format!("test-stubs/{}", dir.layout())))
                                 .tokenize(),
                         );
