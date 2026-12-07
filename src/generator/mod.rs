@@ -3,6 +3,7 @@ mod test;
 
 use crate::helper::value_as_string;
 use crate::parser::tokenizer::directive::DirectiveEnum;
+use crate::parser::tokenizer::function::Function;
 use crate::parser::tree_builder::TreeItem;
 use crate::parser::tree_builder::block::{Block, ControlFlowResult};
 use crate::parser::tree_builder::postfix::ValueType;
@@ -71,7 +72,17 @@ fn render_blocks(html: &mut String, tree: &[TreeItem], states: Vec<&Value>) {
                     render_block(&mut control_result_group, html, block, states.clone());
                 }
             }
-            TreeItem::Function(func) => todo!()
+            TreeItem::Function(func) => {
+                match func {
+                    Function::Text(_) => {}
+                    Function::Html(_) => {}
+                    Function::Yield(_) => panic!(
+                        "Unhandled yield function. Must have accompanying `section` directive from child view."
+                    ),
+                    Function::Include(_) => {}
+                }
+                todo!()
+            }
         }
     }
 }
@@ -164,7 +175,7 @@ fn render_block_inner(html: &mut String, block: &Block, states: Vec<&Value>) {
         html.push_str(item.as_ref());
     }
 
-    // render_blocks(html, block.children(), states);
+    render_blocks(html, block.children(), states);
 
     // todo:
     // Create a list or enum of html tags that are self closing, check

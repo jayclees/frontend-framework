@@ -1,8 +1,9 @@
 html {
     head {
+        title { text: "Extends test" }
     }
     body {
-        div {}
+        nav { @yield("sidebar") }
         @yield("content")
         div {}
     }

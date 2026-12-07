@@ -29,11 +29,17 @@ impl Transformer {
                         );
 
                         let (sections, pop_back) = self.pop_extend_sections(block);
-                        if let Some(block) = pop_back {
-                            self.transformed.push(TreeItem::Block(block));
-                        }
+                        // if let Some(block) = pop_back {
+                        //     self.transformed.push(TreeItem::Block(block));
+                        // }
                         for replace in sections {
-                            self.replace_yield_spot(&mut extends_tree, replace);
+                            let unhandled = self.replace_yield_spot(&mut extends_tree, replace);
+                            if let Some(unhandled) = unhandled {
+                                panic!(
+                                    r#"No `yield` target found for directive target section "{}"."#,
+                                    unhandled.0
+                                )
+                            }
                         }
 
                         self.transformed.append(&mut extends_tree);
@@ -57,7 +63,7 @@ impl Transformer {
             sections.insert(section_directive.target().to_owned(), block);
             return (sections, None);
         } else {
-            for i in (0..block.children().len() - 1).rev() {
+            for i in (0..block.children().len()).rev() {
                 if let TreeItem::Block(child) = block.child(i) {
                     let (sections2, pop_back) = self.pop_extend_sections(child);
                     sections.extend(sections2);
@@ -91,7 +97,6 @@ impl Transformer {
                         && func.name() == &replace.0
                     {
                         *item = TreeItem::Block(replace.1);
-                        // *item = TreeItem::Block(Block::new("h1".to_owned(), vec![], vec![], vec![]));
                         return None;
                     }
                 }
