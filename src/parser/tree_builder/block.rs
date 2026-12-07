@@ -1,5 +1,5 @@
 use crate::parser::tokenizer::directive::DirectiveEnum;
-use crate::parser::tokenizer::directive::extends_directive::ExtendsDirective;
+use crate::parser::tokenizer::directive::extends_directive::{ExtendsDirective, SectionDirective};
 use crate::parser::tokenizer::function::Function;
 use crate::parser::tree_builder::TreeItem;
 use crate::parser::tree_builder::infix::Infix;
@@ -39,6 +39,10 @@ impl Block {
 
     pub fn children(&self) -> &Vec<TreeItem> {
         &self.children
+    }
+
+    pub fn child(&mut self, index: usize) -> TreeItem {
+        self.children.remove(index)
     }
 
     pub fn has_control_flow(&self) -> bool {
@@ -82,6 +86,15 @@ impl Block {
     pub fn extends_directive(&self) -> Option<&ExtendsDirective> {
         for directive in self.directives.iter() {
             if let DirectiveEnum::Extends(dir) = directive {
+                return Some(dir);
+            }
+        }
+        None
+    }
+
+    pub fn section_directive(&self) -> Option<&SectionDirective> {
+        for directive in self.directives.iter() {
+            if let DirectiveEnum::Section(dir) = directive {
                 return Some(dir);
             }
         }

@@ -27,6 +27,10 @@ impl Yield {
     pub(crate) fn empty() -> Yield {
         Yield { name: None }
     }
+    
+    pub(crate) fn name(&self) -> &String {
+        self.name.as_ref().unwrap()
+    }
 
     pub(crate) fn set_name(&mut self, name: String) {
         if self.name.is_some() {

@@ -1,6 +1,7 @@
 pub mod block;
 pub(crate) mod infix;
 pub(crate) mod postfix;
+pub(crate) mod transformer;
 
 use super::tokenizer::token::{ExprToken, Kind, Token};
 use super::tree_builder::block::{AttrBuilder, TreeItemBuilder};
