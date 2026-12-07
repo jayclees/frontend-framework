@@ -1,7 +1,4 @@
-div [extends: "root.app"] {
-    h1 [section: "header"] {
-        text: "Hello world!",
-    }
+main [extends: "root.app"] [section: "main"] {
     div [section: "content"] {
         p {
             text: "Welcome to this website."

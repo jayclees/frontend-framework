@@ -3,15 +3,15 @@ pub(crate) mod infix;
 pub(crate) mod postfix;
 
 use super::tokenizer::token::{ExprToken, Kind, Token};
-use super::tree_builder::block::AttrBuilder;
+use super::tree_builder::block::{AttrBuilder, TreeItemBuilder};
 use crate::parser::tokenizer::directive::for_directive::Receiving;
 use crate::parser::tokenizer::directive::{Directive, DirectiveEnum};
 use crate::parser::tokenizer::function::Function;
 use block::{Block, BlockBuilder};
 
 pub struct TreeBuilder {
-    blocks: Vec<Block>,
-    block_builders: Vec<BlockBuilder>,
+    items: Vec<TreeItem>,
+    item_builders: Vec<TreeItemBuilder>,
     attr_builder: Option<AttrBuilder>,
     active_directive: Option<DirectiveEnum>,
     active_function: Option<Function>,
@@ -20,35 +20,68 @@ pub struct TreeBuilder {
 impl TreeBuilder {
     pub fn new() -> TreeBuilder {
         TreeBuilder {
-            blocks: vec![],
-            block_builders: vec![],
+            items: vec![],
+            item_builders: vec![],
             attr_builder: None,
             active_directive: None,
             active_function: None,
         }
     }
 
-    pub fn build(&mut self, tokens: Vec<Token>) -> Vec<Block> {
+    pub fn build(&mut self, tokens: Vec<Token>) -> Vec<TreeItem> {
         for mut token in tokens.into_iter() {
             match token.kind_mut().take().unwrap() {
                 Kind::BlockIdentifier(id) => {
-                    self.block_builders.push(BlockBuilder::new(id.to_owned()))
+                    self.item_builders
+                        .push(TreeItemBuilder::BlockBuilder(BlockBuilder::new(
+                            id.to_owned(),
+                        )))
                 }
                 Kind::LineComment(_) => {}
                 Kind::BlockComment(_) => {}
                 Kind::BlockOpen => {}
                 Kind::BlockClose => {
-                    let mut block_builder = self.block_builders.pop().expect("Should be set.");
+                    let mut item_builder = self.item_builders.pop().expect("Should be set.");
 
                     if self.attr_builder.is_some() {
                         let mut builder = self.attr_builder.take().expect("Should be set.");
-                        block_builder.add_attr(builder.build());
+                        item_builder.add_attr(builder.build());
+                    }
+                    
+                    match self.item_builders.last_mut() {
+                        Some(parent) => {
+                            parent.add_child(item_builder)
+                        }
+                        None => {
+                            self.items.push(item_builder.build())
+                        }
                     }
 
-                    match self.block_builders.last_mut() {
-                        None => self.blocks.push(block_builder.build()),
-                        Some(parent) => parent.add_child(block_builder),
-                    };
+                    // match self.item_builders.last_mut() {
+                    //     None => match item_builder {
+                    //         TreeItemBuilder::BlockBuilder(mut block_builder) => {
+                    //             let mut content: Vec<TreeItem> = vec![];
+                    // 
+                    //             for child in &mut block_builder.children() {
+                    //                 content.push(child.build());
+                    //             }
+                    // 
+                    //             self.items.push(TreeItem::Block(Block::new(
+                    //                 std::mem::take(&mut block_builder.tag()),
+                    //                 std::mem::take(&mut block_builder.attributes()),
+                    //                 content,
+                    //                 std::mem::take(&mut block_builder.directives()),
+                    //             )));
+                    //         }
+                    //         TreeItemBuilder::Function(mut func_builder) => {
+                    //             self.items.push(TreeItem::Function(func_builder.take().unwrap()))
+                    //         }
+                    //     },
+                    //     Some(parent) => match item_builder {
+                    //         TreeItemBuilder::BlockBuilder(_) => parent.add_child(item_builder),
+                    //         TreeItemBuilder::Function(_) => unreachable!("should be..."),
+                    //     },
+                    // };
                 }
                 Kind::AttrIdentifier(id) => {
                     if self.attr_builder.is_some() {
@@ -59,10 +92,10 @@ impl TreeBuilder {
                 }
                 Kind::AttrColon => {}
                 Kind::AttrSeparator => {
-                    let mut block_builder = self.block_builders.pop().expect("Should be set.");
+                    let mut block_builder = self.item_builders.pop().expect("Should be set.");
                     let mut builder = self.attr_builder.take().expect("Should be set.");
                     block_builder.add_attr(builder.build());
-                    self.block_builders.push(block_builder);
+                    self.item_builders.push(block_builder);
                 }
                 Kind::ExprToken(expr_tok) => {
                     if let Some(directive) = self.active_directive.as_mut() {
@@ -123,10 +156,12 @@ impl TreeBuilder {
                 Kind::FunctionIdentifier(id) => self.active_function = Some(Function::from(id)),
                 Kind::FunctionParenthesisOpen => {}
                 Kind::FunctionParenthesisClose => {
-                    self.block_builders
+                    self.item_builders
                         .last_mut()
                         .expect("Should be set.")
-                        .add_function(self.active_function.take().expect("Should be set."));
+                        .add_child(TreeItemBuilder::Function(Some(
+                            self.active_function.take().expect("Should be set."),
+                        )));
                 }
                 Kind::FunctionArgComma => {}
 
@@ -134,7 +169,7 @@ impl TreeBuilder {
                 Kind::DirectiveOpen => {}
                 Kind::DirectiveClose => {
                     // todo validate directives. some might be able to have duplicates, others not.
-                    self.block_builders
+                    self.item_builders
                         .last_mut()
                         .unwrap()
                         .add_directive(self.active_directive.take().unwrap())
@@ -178,6 +213,12 @@ impl TreeBuilder {
             }
         }
 
-        std::mem::take(&mut self.blocks)
+        std::mem::take(&mut self.items)
     }
+}
+
+#[derive(Debug)]
+pub(crate) enum TreeItem {
+    Block(Block),
+    Function(Function),
 }
