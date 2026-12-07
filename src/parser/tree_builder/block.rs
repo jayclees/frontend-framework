@@ -1,21 +1,34 @@
 use crate::parser::tokenizer::directive::DirectiveEnum;
+use crate::parser::tokenizer::directive::extends_directive::{ExtendsDirective, SectionDirective};
 use crate::parser::tokenizer::function::Function;
+use crate::parser::tree_builder::TreeItem;
 use crate::parser::tree_builder::infix::Infix;
 use crate::parser::tree_builder::postfix::{Postfix, ValueType};
-use crate::run;
 use serde_json::Value;
-use std::path::PathBuf;
 
 #[derive(Debug)]
 pub struct Block {
     tag: String,
     attributes: Vec<Attr>,
-    children: Vec<Block>,
+    children: Vec<TreeItem>,
     directives: Vec<DirectiveEnum>,
-    extends: Option<Vec<Block>>,
 }
 
 impl Block {
+    pub fn new(
+        tag: String,
+        attributes: Vec<Attr>,
+        children: Vec<TreeItem>,
+        directives: Vec<DirectiveEnum>,
+    ) -> Block {
+        Block {
+            tag,
+            attributes,
+            children,
+            directives,
+        }
+    }
+
     pub fn tag(&self) -> &String {
         &self.tag
     }
@@ -24,12 +37,16 @@ impl Block {
         &self.attributes
     }
 
-    pub fn children(&self) -> &Vec<Block> {
+    pub fn children(&self) -> &Vec<TreeItem> {
         &self.children
     }
 
-    pub fn extends(&mut self) -> Option<Vec<Block>> {
-        self.extends.take()
+    pub fn children_mut(&mut self) -> &mut Vec<TreeItem> {
+        &mut self.children
+    }
+
+    pub fn child(&mut self, index: usize) -> TreeItem {
+        self.children.remove(index)
     }
 
     pub fn has_control_flow(&self) -> bool {
@@ -69,34 +86,47 @@ impl Block {
         }
         None
     }
+
+    pub fn extends_directive(&self) -> Option<&ExtendsDirective> {
+        for directive in self.directives.iter() {
+            if let DirectiveEnum::Extends(dir) = directive {
+                return Some(dir);
+            }
+        }
+        None
+    }
+
+    pub fn section_directive(&self) -> Option<&SectionDirective> {
+        for directive in self.directives.iter() {
+            if let DirectiveEnum::Section(dir) = directive {
+                return Some(dir);
+            }
+        }
+        None
+    }
 }
 
 #[derive(Debug)]
-pub struct BlockBuilder {
-    tag: String,
-    attributes: Vec<Attr>,
-    children: Vec<BlockBuilder>,
-    directives: Vec<DirectiveEnum>,
-    functions: Vec<Function>,
+pub(crate) enum TreeItemBuilder {
+    BlockBuilder(BlockBuilder),
+    Function(Option<Function>),
 }
 
-impl BlockBuilder {
-    pub fn new(tag: String) -> Self {
-        BlockBuilder {
-            tag,
-            attributes: vec![],
-            children: vec![],
-            directives: vec![],
-            functions: vec![],
+impl TreeItemBuilder {
+    pub fn add_attr(&mut self, attr: Attr) {
+        match self {
+            TreeItemBuilder::BlockBuilder(builder) => {
+                builder.attributes.push(attr);
+            }
+            TreeItemBuilder::Function(_) => panic!("Cannot add attribute to function."),
         }
     }
 
-    pub fn add_attr(&mut self, attr: Attr) {
-        self.attributes.push(attr);
-    }
-
-    pub fn add_child(&mut self, child: BlockBuilder) {
-        self.children.push(child);
+    pub fn add_child(&mut self, child: TreeItemBuilder) {
+        match self {
+            TreeItemBuilder::BlockBuilder(builder) => builder.children.push(child),
+            TreeItemBuilder::Function(_) => panic!("Cannot add child to function."),
+        }
     }
 
     pub fn add_directive(&mut self, mut directive: DirectiveEnum) {
@@ -110,39 +140,87 @@ impl BlockBuilder {
             DirectiveEnum::For(dir) => {
                 dir.process_postfix();
             }
+            DirectiveEnum::Extends(dir) => {
+                // do nothing?
+            }
+            DirectiveEnum::Section(dir) => {
+                // do nothing?
+            }
             _ => todo!(),
         }
-        self.directives.push(directive);
+
+        // todo allow certain directives for certain functions.
+        match self {
+            TreeItemBuilder::BlockBuilder(builder) => {
+                builder.directives.push(directive);
+            }
+            TreeItemBuilder::Function(_) => panic!("Cannot add child to function."),
+        }
     }
 
-    pub fn add_function(&mut self, function: Function) {
-        self.functions.push(function)
+    pub fn build(&mut self) -> TreeItem {
+        match self {
+            TreeItemBuilder::BlockBuilder(block_builder) => TreeItem::Block(block_builder.build()),
+            TreeItemBuilder::Function(func_builder) => {
+                TreeItem::Function(func_builder.take().unwrap())
+            }
+        }
+    }
+}
+
+#[derive(Debug)]
+pub struct BlockBuilder {
+    tag: String,
+    attributes: Vec<Attr>,
+    children: Vec<TreeItemBuilder>,
+    directives: Vec<DirectiveEnum>,
+}
+
+impl BlockBuilder {
+    pub fn new(tag: String) -> Self {
+        BlockBuilder {
+            tag,
+            attributes: vec![],
+            children: vec![],
+            directives: vec![],
+        }
+    }
+
+    pub fn tag(&mut self) -> String {
+        std::mem::take(&mut self.tag)
+    }
+
+    pub fn attributes(&mut self) -> Vec<Attr> {
+        std::mem::take(&mut self.attributes)
+    }
+
+    pub fn children(&mut self) -> Vec<TreeItemBuilder> {
+        std::mem::take(&mut self.children)
+    }
+
+    pub fn directives(&mut self) -> Vec<DirectiveEnum> {
+        std::mem::take(&mut self.directives)
     }
 
     pub fn build(&mut self) -> Block {
-        let mut content: Vec<Block> = vec![];
-
-        let mut extends: Option<Vec<Block>> = None;
-        for directive in &self.directives {
-            if let DirectiveEnum::Extends(dir) = directive {
-                let parent_tree = run(PathBuf::from(format!("test-stubs/{}", dir.layout())));
-                extends.replace(parent_tree);
-                break;
-            }
-        }
+        let mut content: Vec<TreeItem> = vec![];
 
         for child in &mut self.children {
             content.push(child.build());
         }
 
-        Block {
-            tag: std::mem::take(&mut self.tag),
-            attributes: std::mem::take(&mut self.attributes),
-            children: content,
-            directives: std::mem::take(&mut self.directives),
-            extends,
-        }
+        Block::new(
+            std::mem::take(&mut self.tag),
+            std::mem::take(&mut self.attributes),
+            content,
+            std::mem::take(&mut self.directives),
+        )
     }
+}
+
+#[derive(Debug)]
+pub struct FunctionItemBuilder {
+    function: Function,
 }
 
 #[derive(Debug)]

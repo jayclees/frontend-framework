@@ -24,17 +24,21 @@ impl Directive for ExtendsDirective {
 
 #[derive(Debug)]
 pub struct SectionDirective {
-    layout: Option<String>,
+    target: Option<String>,
 }
 
 impl SectionDirective {
     pub fn new() -> Self {
-        Self { layout: None }
+        Self { target: None }
+    }
+
+    pub fn target(&self) -> &String {
+        self.target.as_ref().unwrap()
     }
 }
 
 impl Directive for SectionDirective {
     fn add_expr_token(&mut self, token: ExprToken) {
-        set_string(&mut self.layout, token)
+        set_string(&mut self.target, token)
     }
 }

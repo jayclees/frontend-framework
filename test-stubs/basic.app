@@ -1,6 +1,9 @@
-div [extends: "root.app"] {
-    h1 [section: "header"] {
-        text: "Hello world!",
+main [extends: "root.app"] {
+    div [section: "sidebar"] {
+        ul {
+            li { text: "link 1"}
+            li { text: "link 2"}
+        }
     }
     div [section: "content"] {
         p {

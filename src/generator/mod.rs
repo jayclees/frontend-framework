@@ -3,6 +3,8 @@ mod test;
 
 use crate::helper::value_as_string;
 use crate::parser::tokenizer::directive::DirectiveEnum;
+use crate::parser::tokenizer::function::Function;
+use crate::parser::tree_builder::TreeItem;
 use crate::parser::tree_builder::block::{Block, ControlFlowResult};
 use crate::parser::tree_builder::postfix::ValueType;
 use serde_json::Value;
@@ -19,7 +21,7 @@ impl Generator {
         Generator { target_dir }
     }
 
-    pub fn generate(&mut self, mut blocks: Vec<Block>, state: &Value) {
+    pub fn generate(&mut self, mut blocks: Vec<TreeItem>, state: &Value) {
         let mut html = String::from("");
 
         render_blocks(&mut html, &mut blocks, vec![state]);
@@ -46,26 +48,41 @@ impl Generator {
     }
 }
 
-fn render_blocks(html: &mut String, blocks: &[Block], states: Vec<&Value>) {
+fn render_blocks(html: &mut String, tree: &[TreeItem], states: Vec<&Value>) {
     // This will be used to ensure only one of the control
     // flows were called in an if/elseif/else group.
     let mut control_result_group: Vec<ControlFlowResult> = vec![];
 
-    for block in blocks.iter() {
-        if let Some(DirectiveEnum::For(for_directive)) = block.for_directive() {
-            match for_directive.evaluate(&states) {
-                ValueType::Reference(Value::Array(arr)) => {
-                    for (i, item) in arr.iter().enumerate() {
-                        let mut states = states.clone();
-                        let for_item = for_directive.item(i, item);
-                        states.append(&mut vec![&for_item]);
-                        render_block(&mut control_result_group, html, block, states);
+    for item in tree.iter() {
+        match item {
+            TreeItem::Block(block) => {
+                if let Some(DirectiveEnum::For(for_directive)) = block.for_directive() {
+                    match for_directive.evaluate(&states) {
+                        ValueType::Reference(Value::Array(arr)) => {
+                            for (i, item) in arr.iter().enumerate() {
+                                let mut states = states.clone();
+                                let for_item = for_directive.item(i, item);
+                                states.append(&mut vec![&for_item]);
+                                render_block(&mut control_result_group, html, block, states);
+                            }
+                        }
+                        _ => unreachable!(),
                     }
+                } else {
+                    render_block(&mut control_result_group, html, block, states.clone());
                 }
-                _ => unreachable!(),
             }
-        } else {
-            render_block(&mut control_result_group, html, block, states.clone());
+            TreeItem::Function(func) => {
+                match func {
+                    Function::Text(_) => {}
+                    Function::Html(_) => {}
+                    Function::Yield(_) => panic!(
+                        "Unhandled yield function. Must have accompanying `section` directive from child view."
+                    ),
+                    Function::Include(_) => {}
+                }
+                todo!()
+            }
         }
     }
 }
