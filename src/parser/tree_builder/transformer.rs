@@ -28,7 +28,7 @@ impl Transformer {
                                 .tokenize(),
                         );
 
-                        let (sections, pop_back) = self.pop_extend_sections(block);
+                        let (sections, _pop_back) = self.pop_extend_sections(block);
                         // if let Some(block) = pop_back {
                         //     self.transformed.push(TreeItem::Block(block));
                         // }
