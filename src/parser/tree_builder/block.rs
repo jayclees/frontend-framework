@@ -1,5 +1,6 @@
 use crate::parser::tokenizer::directive::DirectiveEnum;
 use crate::parser::tokenizer::directive::extends_directive::{ExtendsDirective, SectionDirective};
+use crate::parser::tokenizer::event_listener::EventListener;
 use crate::parser::tokenizer::function::Function;
 use crate::parser::tree_builder::TreeItem;
 use crate::parser::tree_builder::infix::Infix;
@@ -12,6 +13,7 @@ pub struct Block {
     attributes: Vec<Attr>,
     children: Vec<TreeItem>,
     directives: Vec<DirectiveEnum>,
+    event_listeners: Vec<EventListener>,
 }
 
 impl Block {
@@ -20,12 +22,14 @@ impl Block {
         attributes: Vec<Attr>,
         children: Vec<TreeItem>,
         directives: Vec<DirectiveEnum>,
+        event_listeners: Vec<EventListener>,
     ) -> Block {
         Block {
             tag,
             attributes,
             children,
             directives,
+            event_listeners,
         }
     }
 
@@ -158,6 +162,13 @@ impl TreeItemBuilder {
         }
     }
 
+    pub fn add_listener(&mut self, listener: EventListener) {
+        match self {
+            TreeItemBuilder::BlockBuilder(builder) => builder.event_listeners.push(listener),
+            TreeItemBuilder::Function(_) => unreachable!(),
+        }
+    }
+
     pub fn build(&mut self) -> TreeItem {
         match self {
             TreeItemBuilder::BlockBuilder(block_builder) => TreeItem::Block(block_builder.build()),
@@ -174,6 +185,7 @@ pub struct BlockBuilder {
     attributes: Vec<Attr>,
     children: Vec<TreeItemBuilder>,
     directives: Vec<DirectiveEnum>,
+    event_listeners: Vec<EventListener>,
 }
 
 impl BlockBuilder {
@@ -183,6 +195,7 @@ impl BlockBuilder {
             attributes: vec![],
             children: vec![],
             directives: vec![],
+            event_listeners: vec![],
         }
     }
 
@@ -203,17 +216,18 @@ impl BlockBuilder {
     }
 
     pub fn build(&mut self) -> Block {
-        let mut content: Vec<TreeItem> = vec![];
-
-        for child in &mut self.children {
-            content.push(child.build());
-        }
+        // let mut content: Vec<TreeItem> = vec![];
+        //
+        // for child in &mut self.children {
+        //     content.push(child.build());
+        // }
 
         Block::new(
             std::mem::take(&mut self.tag),
             std::mem::take(&mut self.attributes),
-            content,
+            self.children.iter_mut().map(|i| i.build()).collect(),
             std::mem::take(&mut self.directives),
+            std::mem::take(&mut self.event_listeners),
         )
     }
 }

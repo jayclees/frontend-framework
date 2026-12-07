@@ -4,6 +4,7 @@
   "my_obj": {
     "prop": false
   },
+  "counter": 0,
   "posts": [
     {
       "title": "His mother had always taught him",

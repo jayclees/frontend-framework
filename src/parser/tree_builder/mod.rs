@@ -7,6 +7,7 @@ use super::tokenizer::token::{ExprToken, Kind, Token};
 use super::tree_builder::block::{AttrBuilder, TreeItemBuilder};
 use crate::parser::tokenizer::directive::for_directive::Receiving;
 use crate::parser::tokenizer::directive::{Directive, DirectiveEnum};
+use crate::parser::tokenizer::event_listener::EventListener;
 use crate::parser::tokenizer::function::Function;
 use block::{Block, BlockBuilder};
 
@@ -16,6 +17,7 @@ pub struct TreeBuilder {
     attr_builder: Option<AttrBuilder>,
     active_directive: Option<DirectiveEnum>,
     active_function: Option<Function>,
+    active_event_listener: Option<EventListener>,
 }
 
 impl TreeBuilder {
@@ -26,6 +28,7 @@ impl TreeBuilder {
             attr_builder: None,
             active_directive: None,
             active_function: None,
+            active_event_listener: None,
         }
     }
 
@@ -48,41 +51,11 @@ impl TreeBuilder {
                         let mut builder = self.attr_builder.take().expect("Should be set.");
                         item_builder.add_attr(builder.build());
                     }
-                    
-                    match self.item_builders.last_mut() {
-                        Some(parent) => {
-                            parent.add_child(item_builder)
-                        }
-                        None => {
-                            self.items.push(item_builder.build())
-                        }
-                    }
 
-                    // match self.item_builders.last_mut() {
-                    //     None => match item_builder {
-                    //         TreeItemBuilder::BlockBuilder(mut block_builder) => {
-                    //             let mut content: Vec<TreeItem> = vec![];
-                    // 
-                    //             for child in &mut block_builder.children() {
-                    //                 content.push(child.build());
-                    //             }
-                    // 
-                    //             self.items.push(TreeItem::Block(Block::new(
-                    //                 std::mem::take(&mut block_builder.tag()),
-                    //                 std::mem::take(&mut block_builder.attributes()),
-                    //                 content,
-                    //                 std::mem::take(&mut block_builder.directives()),
-                    //             )));
-                    //         }
-                    //         TreeItemBuilder::Function(mut func_builder) => {
-                    //             self.items.push(TreeItem::Function(func_builder.take().unwrap()))
-                    //         }
-                    //     },
-                    //     Some(parent) => match item_builder {
-                    //         TreeItemBuilder::BlockBuilder(_) => parent.add_child(item_builder),
-                    //         TreeItemBuilder::Function(_) => unreachable!("should be..."),
-                    //     },
-                    // };
+                    match self.item_builders.last_mut() {
+                        Some(parent) => parent.add_child(item_builder),
+                        None => self.items.push(item_builder.build()),
+                    }
                 }
                 Kind::AttrIdentifier(id) => {
                     if self.attr_builder.is_some() {
@@ -141,6 +114,7 @@ impl TreeBuilder {
                                 };
                             }
                         }
+                    } else if let Some(listener) = self.active_event_listener.as_mut() {
                     } else {
                         self.attr_builder
                             .as_mut()
@@ -207,10 +181,21 @@ impl TreeBuilder {
 
                 // Event listeners...
                 Kind::EventListenerOpen => {}
-                Kind::EventListenerClose => {}
-                Kind::EventListenerIdentifier(_) => {}
+                Kind::EventListenerClose => match self.item_builders.last_mut() {
+                    Some(builder) => {
+                        builder.add_listener(self.active_event_listener.take().unwrap())
+                    }
+                    None => unreachable!(),
+                },
+                Kind::EventListenerIdentifier(id) => {
+                    self.active_event_listener = Some(EventListener::new(id))
+                }
                 Kind::EventListenerColon => {}
-                Kind::EventListenerHandler(_) => {}
+                Kind::EventListenerHandler(id) => self
+                    .active_event_listener
+                    .as_mut()
+                    .expect("Should be set")
+                    .set_handler(id),
             }
         }
 

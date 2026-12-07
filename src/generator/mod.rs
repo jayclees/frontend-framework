@@ -21,10 +21,10 @@ impl Generator {
         Generator { target_dir }
     }
 
-    pub fn generate(&mut self, mut blocks: Vec<TreeItem>, state: &Value) {
+    pub fn generate(&mut self, blocks: Vec<TreeItem>, state: &Value) {
         let mut html = String::from("");
 
-        render_blocks(&mut html, &mut blocks, vec![state]);
+        render_blocks(&mut html, &blocks, vec![state]);
 
         // todo use rayon for certain tasks?
         let mut file = OpenOptions::new()

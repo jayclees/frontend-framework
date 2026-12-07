@@ -1,1 +1,1 @@
-Page @[ load : do_thing() ] { }
+Page @[ load : "do_thing" ] { }

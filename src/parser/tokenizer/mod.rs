@@ -1,4 +1,5 @@
 pub mod directive;
+pub(crate) mod event_listener;
 pub mod function;
 mod helper;
 mod state;
@@ -255,14 +256,9 @@ impl Tokenizer {
                     Pipe::ExpectCommentStart,
                     Pipe::ExpectEventListenerIdentifierColon,
                 ]),
-                State::ParsedEventListenerColon => self.pipeline(vec![
-                    Pipe::ExpectCommentStart,
-                    Pipe::ExpectEventListenerHandlerStart,
-                ]),
-                State::ParsingEventListenerHandler => self.pipeline(vec![
-                    Pipe::ParseEventListenerHandler,
-                    Pipe::ExpectEventListenerClose,
-                ]),
+                State::ParsedEventListenerColon => {
+                    self.pipeline(vec![Pipe::ExpectCommentStart, Pipe::ExpectStringStart])
+                }
                 State::ExprStart => self.pipeline(vec![
                     Pipe::ExpectCommentStart,
                     Pipe::ExpectNegativeOperator,
@@ -306,6 +302,7 @@ impl Tokenizer {
                     Pipe::ExpectAttrSeparator,
                     Pipe::ExpectBlockClose,
                     Pipe::ExpectDirectiveClose,
+                    Pipe::ExpectEventListenerClose,
                 ]),
                 State::ExprParsingVarOrKeyword => self.pipeline(vec![
                     Pipe::ParseVarOrKeyword,
@@ -428,8 +425,6 @@ impl Tokenizer {
                 Pipe::ExpectEventListenerIdentifierColon => {
                     self.expect_event_listener_identifier_colon()
                 }
-                Pipe::ExpectEventListenerHandlerStart => self.expect_event_listener_handler_start(),
-                Pipe::ParseEventListenerHandler => self.parse_event_listener_handler(),
                 Pipe::ExpectEventListenerClose => self.expect_event_listener_close(),
                 Pipe::ExpectAttrColon => self.expect_attr_colon(),
                 Pipe::ExpectAttrSeparator => self.expect_attr_separator(),
@@ -963,12 +958,14 @@ Current State: "{}", Line: {}, Column: {}, Char: "{}""#,
         let char = self.char;
 
         if char == ']' {
+            if self.active_directive.is_none() {
+                return PipelineResult::Continue;
+            }
+
             // We must first ensure that if the directive is being
             // closed, that it is being closed in a valid state.
-            let active_directive = self
-                .active_directive
-                .as_ref()
-                .expect("No active directive found.");
+            let active_directive = self.active_directive.as_ref().unwrap();
+
             match active_directive.value_type() {
                 DirectiveValueType::Expression => {
                     match self.tokens.last().unwrap().kind() {
@@ -1046,23 +1043,6 @@ Current State: "{}", Line: {}, Column: {}, Char: "{}""#,
         let char = self.char;
 
         if char == '@' {
-            // must have whitespace between identifier and @ symbol
-            dbg!(
-                self.state(),
-                self.buf_start.unwrap(),
-                self.buf.len(),
-                self.cursor
-            );
-
-            let last_token = self.tokens.last().unwrap();
-            let has_space = last_token.start() + last_token.end() < self.cursor;
-
-            if self.state() == &State::ParsedBlockIdentifier && !has_space {
-                return PipelineResult::Err(
-                    "Must have space between event listener start and block identifier.".to_owned(),
-                );
-            }
-
             self.reset_buffer();
             self.push_state(State::ParsingEventListenerOpen, Some(char));
             return PipelineResult::Handled;
@@ -1251,38 +1231,11 @@ Current State: "{}", Line: {}, Column: {}, Char: "{}""#,
         if char == ':' {
             self.reset_buffer();
             self.push_token(Kind::EventListenerColon);
-            self.push_state(State::ParsedEventListenerColon, None);
+            self.push_state(State::ExprExpectStringStart, None);
             return PipelineResult::Handled;
         }
 
         PipelineResult::Continue
-    }
-
-    fn expect_event_listener_handler_start(&mut self) -> PipelineResult {
-        let char = self.char;
-
-        if char.is_ascii_alphabetic() {
-            self.pop_state_type(State::ParsedEventListenerColon);
-            self.reset_buffer();
-            self.push_state(State::ParsingEventListenerHandler, Some(char));
-            return PipelineResult::Handled;
-        }
-
-        PipelineResult::Continue
-    }
-
-    fn parse_event_listener_handler(&mut self) -> PipelineResult {
-        let char = self.char;
-
-        if char == ']' {
-            self.push_token(Kind::EventListenerHandler(self.buf.clone()));
-            self.pop_state_type(State::ParsingEventListenerHandler);
-            return PipelineResult::Continue;
-        }
-
-        self.buf.push(char);
-
-        PipelineResult::Handled
     }
 
     fn expect_event_listener_close(&mut self) -> PipelineResult {
@@ -1291,6 +1244,7 @@ Current State: "{}", Line: {}, Column: {}, Char: "{}""#,
         if char == ']' {
             self.reset_buffer();
             self.push_token(Kind::EventListenerClose);
+            self.pop_state_type(State::ExprParsedString);
             self.pop_state_type(State::ParsedEventListenerIdentifier);
             self.pop_state_type(State::ParsedEventListenerOpen);
             return PipelineResult::Handled;

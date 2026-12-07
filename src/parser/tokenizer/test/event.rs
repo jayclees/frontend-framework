@@ -9,12 +9,10 @@ fn event_0001() {
 }
 
 #[test]
-fn event_0002_fail() {
-    assert_fails(|| {
-        let string = file("event/event_0002_fail").unwrap();
-        let mut tokenizer = Tokenizer::from_string(string.clone());
-        tokenizer.tokenize();
-    }, r#"Must have space between event listener start and block identifier. At line: 1, column: 5. State: "ParsedBlockIdentifier""#);
+fn event_0002() {
+    let string = file("event/event_0002").unwrap();
+    let mut tokenizer = Tokenizer::from_string(string.clone());
+    match_tokens_to_source(string, tokenizer.tokenize());
 }
 
 #[test]
