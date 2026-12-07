@@ -138,6 +138,9 @@ fn render_block(
 }
 
 fn render_block_inner(html: &mut String, block: &Block, states: Vec<&Value>) {
+    if let Some(component) = block.component() {
+        html.push_str(component.before_render(&states).as_str())
+    }
     // todo handle custom components
     html.push_str(format!("<{}", block.tag()).as_str());
 
@@ -171,17 +174,29 @@ fn render_block_inner(html: &mut String, block: &Block, states: Vec<&Value>) {
 
     html.push('>');
 
+    if let Some(component) = block.component() {
+        html.push_str(component.before_content(&states).as_str())
+    }
+
     for item in content {
         html.push_str(item.as_ref());
     }
 
-    render_blocks(html, block.children(), states);
+    render_blocks(html, block.children(), states.clone());
+
+    if let Some(component) = block.component() {
+        html.push_str(component.after_content(&states).as_str())
+    }
 
     // todo:
     // Create a list or enum of html tags that are self closing, check
     // against it, and close it only if the tag requires it.
     if !is_self_closing(block.tag()) {
         html.push_str(format!("</{}>", block.tag()).as_str());
+    }
+
+    if let Some(component) = block.component() {
+        html.push_str(component.after_render(&states).as_str())
     }
 }
 

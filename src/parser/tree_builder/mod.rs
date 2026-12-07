@@ -1,4 +1,5 @@
 pub mod block;
+pub mod component;
 pub(crate) mod infix;
 pub(crate) mod postfix;
 pub(crate) mod transformer;
@@ -115,6 +116,7 @@ impl TreeBuilder {
                             }
                         }
                     } else if let Some(listener) = self.active_event_listener.as_mut() {
+                        //
                     } else {
                         self.attr_builder
                             .as_mut()

@@ -1,3 +1,3 @@
-button @[click: "my_func"] {
-    text: counter
+App {
+    title: "Hello world!"
 }

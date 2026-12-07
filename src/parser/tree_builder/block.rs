@@ -3,6 +3,7 @@ use crate::parser::tokenizer::directive::extends_directive::{ExtendsDirective, S
 use crate::parser::tokenizer::event_listener::EventListener;
 use crate::parser::tokenizer::function::Function;
 use crate::parser::tree_builder::TreeItem;
+use crate::parser::tree_builder::component::{AppComponent, ComponentInterface};
 use crate::parser::tree_builder::infix::Infix;
 use crate::parser::tree_builder::postfix::{Postfix, ValueType};
 use serde_json::Value;
@@ -14,6 +15,7 @@ pub struct Block {
     children: Vec<TreeItem>,
     directives: Vec<DirectiveEnum>,
     event_listeners: Vec<EventListener>,
+    component: Option<Box<dyn ComponentInterface>>,
 }
 
 impl Block {
@@ -23,6 +25,7 @@ impl Block {
         children: Vec<TreeItem>,
         directives: Vec<DirectiveEnum>,
         event_listeners: Vec<EventListener>,
+        component: Option<Box<dyn ComponentInterface>>,
     ) -> Block {
         Block {
             tag,
@@ -30,10 +33,19 @@ impl Block {
             children,
             directives,
             event_listeners,
+            component,
         }
     }
 
-    pub fn tag(&self) -> &String {
+    pub fn component(&self) -> Option<&Box<dyn ComponentInterface>> {
+        self.component.as_ref()
+    }
+
+    pub fn tag(&self) -> &str {
+        if let Some(component) = &self.component {
+            return component.tag();
+        }
+
         &self.tag
     }
 
@@ -199,42 +211,28 @@ impl BlockBuilder {
         }
     }
 
-    pub fn tag(&mut self) -> String {
-        std::mem::take(&mut self.tag)
-    }
-
-    pub fn attributes(&mut self) -> Vec<Attr> {
-        std::mem::take(&mut self.attributes)
-    }
-
-    pub fn children(&mut self) -> Vec<TreeItemBuilder> {
-        std::mem::take(&mut self.children)
-    }
-
-    pub fn directives(&mut self) -> Vec<DirectiveEnum> {
-        std::mem::take(&mut self.directives)
-    }
-
     pub fn build(&mut self) -> Block {
-        // let mut content: Vec<TreeItem> = vec![];
-        //
-        // for child in &mut self.children {
-        //     content.push(child.build());
-        // }
+        let tag = std::mem::take(&mut self.tag);
+        let mut attributes = std::mem::take(&mut self.attributes);
+        let component: Option<Box<dyn ComponentInterface>> = match tag.as_str() {
+            "App" => {
+                let mut component = Box::new(AppComponent::new());
+                component.consume_attributes(&mut attributes);
+                Some(component)
+            }
+            _ => None,
+        };
 
+        // todo validate attributes/etc against component
         Block::new(
-            std::mem::take(&mut self.tag),
-            std::mem::take(&mut self.attributes),
+            tag,
+            attributes,
             self.children.iter_mut().map(|i| i.build()).collect(),
             std::mem::take(&mut self.directives),
             std::mem::take(&mut self.event_listeners),
+            component,
         )
     }
-}
-
-#[derive(Debug)]
-pub struct FunctionItemBuilder {
-    function: Function,
 }
 
 #[derive(Debug)]
