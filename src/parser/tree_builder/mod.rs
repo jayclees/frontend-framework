@@ -113,29 +113,29 @@ impl TreeBuilder {
                     } else if let Some(function) = self.active_function.as_mut() {
                         match function {
                             Function::Text(text) => {
-                                if let ExprToken::String(str) = expr_tok {
-                                    text.replace(str)
+                                if let ExprToken::String(_) = expr_tok {
+                                    text.replace(expr_tok.string_trimmed())
                                 } else {
                                     panic!("Arg must be string.");
                                 };
                             }
                             Function::Html(html) => {
-                                if let ExprToken::String(str) = expr_tok {
-                                    html.replace(str)
+                                if let ExprToken::String(_) = expr_tok {
+                                    html.replace(expr_tok.string_trimmed())
                                 } else {
                                     panic!("Arg must be string.");
                                 };
                             }
                             Function::Yield(func) => {
-                                if let ExprToken::String(str) = expr_tok {
-                                    func.set_name(str);
+                                if let ExprToken::String(_) = expr_tok {
+                                    func.set_name(expr_tok.string_trimmed());
                                 } else {
                                     panic!("Arg must be string.");
                                 };
                             }
                             Function::Include(func) => {
-                                if let ExprToken::String(str) = expr_tok {
-                                    func.set_source(str);
+                                if let ExprToken::String(_) = expr_tok {
+                                    func.set_source(expr_tok.string_trimmed());
                                 } else {
                                     panic!("Arg must be string.");
                                 };

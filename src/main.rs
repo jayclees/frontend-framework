@@ -15,7 +15,6 @@ use crate::parser::tree_builder::transformer::Transformer;
 
 fn main() {
     let tree = run(PathBuf::from("test-stubs/basic.app"));
-    crate::dd!(tree);
 
     // todo ensure state is an object
     let state: Value = serde_json::from_str(

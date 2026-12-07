@@ -41,6 +41,10 @@ impl Block {
         &self.children
     }
 
+    pub fn children_mut(&mut self) -> &mut Vec<TreeItem> {
+        &mut self.children
+    }
+
     pub fn child(&mut self, index: usize) -> TreeItem {
         self.children.remove(index)
     }

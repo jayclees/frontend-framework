@@ -1,13 +1,13 @@
+use crate::parser::tokenizer::Tokenizer;
+use crate::parser::tokenizer::function::Function;
+use crate::parser::tree_builder::block::Block;
+use crate::parser::tree_builder::{TreeBuilder, TreeItem};
 use std::collections::HashMap;
 use std::path::PathBuf;
-use crate::parser::tokenizer::function::Function;
-use crate::parser::tokenizer::Tokenizer;
-use crate::parser::tree_builder::{TreeBuilder, TreeItem};
-use crate::parser::tree_builder::block::Block;
 
 pub(crate) struct Transformer {
     original: Vec<TreeItem>,
-    transformed: Vec<TreeItem>
+    transformed: Vec<TreeItem>,
 }
 
 impl Transformer {
@@ -20,7 +20,6 @@ impl Transformer {
 
     pub fn transform(&mut self) -> Vec<TreeItem> {
         for item in std::mem::take(&mut self.original) {
-            dbg!(&item);
             match item {
                 TreeItem::Block(block) => {
                     if let Some(dir) = block.extends_directive() {
@@ -30,22 +29,13 @@ impl Transformer {
                         );
 
                         let (sections, pop_back) = self.pop_extend_sections(block);
-                        let mut yield_spots = self.find_yield_spots(&extends_tree);
-
-                        // crate::dd!(yield_spots, sections);
-                        for (target, section) in sections {
-                            if let Some(spot) = yield_spots.get_mut(&target) {
-                                spot.push(TreeItem::Block(section))
-                            }
-                        }
-
-                        // for (_, mut yield_spot) in yield_spots {
-                        //     self.transformed.append(&mut yield_spot)
-                        // }
-
                         if let Some(block) = pop_back {
                             self.transformed.push(TreeItem::Block(block));
                         }
+                        for replace in sections {
+                            self.replace_yield_spot(&mut extends_tree, replace);
+                        }
+
                         self.transformed.append(&mut extends_tree);
                     } else {
                         self.transformed.push(TreeItem::Block(block))
@@ -81,22 +71,32 @@ impl Transformer {
         (sections, Some(block))
     }
 
-    fn find_yield_spots(&mut self, tree: &Vec<TreeItem>) -> HashMap<String, Vec<TreeItem>> {
-        let mut spots: HashMap<String, Vec<TreeItem>> = HashMap::new();
-
+    fn replace_yield_spot(
+        &mut self,
+        tree: &mut Vec<TreeItem>,
+        mut replace: (String, Block),
+    ) -> Option<(String, Block)> {
         for item in tree {
             match item {
                 TreeItem::Block(block) => {
-                    spots.extend(self.find_yield_spots(block.children()))
+                    #[allow(clippy::question_mark)]
+                    if let Some(val) = self.replace_yield_spot(block.children_mut(), replace) {
+                        replace = val;
+                    } else {
+                        return None;
+                    }
                 }
                 TreeItem::Function(func) => {
-                    if let Function::Yield(func) = func {
-                        spots.insert(func.name().to_owned(), vec![]);
+                    if let Function::Yield(func) = func
+                        && func.name() == &replace.0
+                    {
+                        *item = TreeItem::Block(replace.1);
+                        // *item = TreeItem::Block(Block::new("h1".to_owned(), vec![], vec![], vec![]));
+                        return None;
                     }
                 }
             }
         }
-
-        spots
+        Some(replace)
     }
 }
