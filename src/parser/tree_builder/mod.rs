@@ -6,8 +6,8 @@ pub(crate) mod transformer;
 
 use super::tokenizer::token::{ExprToken, Kind, Token};
 use super::tree_builder::block::{AttrBuilder, TreeItemBuilder};
+use crate::parser::tokenizer::directive::DirectiveEnum;
 use crate::parser::tokenizer::directive::for_directive::Receiving;
-use crate::parser::tokenizer::directive::{Directive, DirectiveEnum};
 use crate::parser::tokenizer::event_listener::EventListener;
 use crate::parser::tokenizer::function::Function;
 use block::{Block, BlockBuilder};

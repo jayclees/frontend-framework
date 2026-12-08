@@ -1,4 +1,3 @@
-use crate::parser::tokenizer::directive::Directive;
 use crate::parser::tokenizer::token::ExprToken;
 use crate::parser::tree_builder::infix::Infix;
 use crate::parser::tree_builder::postfix::{Postfix, ValueType};
@@ -62,10 +61,8 @@ impl ForDirective {
             json!({self.item_var(): item})
         }
     }
-}
 
-impl Directive for ForDirective {
-    fn add_expr_token(&mut self, token: ExprToken) {
+    pub fn add_expr_token(&mut self, token: ExprToken) {
         match self.state {
             Receiving::IndexVar => {
                 assert_matches!(token, ExprToken::Var(_));

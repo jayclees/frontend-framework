@@ -63,10 +63,6 @@ impl DirectiveEnum {
     }
 }
 
-pub trait Directive: Debug {
-    fn add_expr_token(&mut self, token: ExprToken);
-}
-
 pub(crate) enum DirectiveValueType {
     Expression,
     String,
