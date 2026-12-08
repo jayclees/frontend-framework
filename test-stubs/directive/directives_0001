@@ -1,1 +1,1 @@
-Page [extends: "layout"] [dummymarker] [if: "hello"] { }
+Page [dummystring: "layout"] [dummymarker] [if: "hello"] { }

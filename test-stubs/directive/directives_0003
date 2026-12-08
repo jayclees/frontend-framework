@@ -1,5 +1,5 @@
 Page
-    [extends:"layout"]
+    [dummystring:"layout"]
     [dummymarker]
     [if: "hello"]
 { }
