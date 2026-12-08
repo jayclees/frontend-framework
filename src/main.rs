@@ -5,12 +5,13 @@ mod generator;
 mod helper;
 mod parser;
 mod tree_builder;
+mod run;
 
 use crate::generator::Generator;
-use crate::parser::run;
 use serde_json::Value;
 use std::fs::read_to_string;
 use std::path::PathBuf;
+use crate::run::run;
 
 fn main() {
     let tree = run(PathBuf::from("test-stubs/basic.app"));
