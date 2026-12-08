@@ -13,6 +13,7 @@ use crate::parser::tokenizer::function::Function;
 use block::{Block, BlockBuilder};
 
 pub struct TreeBuilder {
+    component_registry: Vec<(String, String)>,
     items: Vec<TreeItem>,
     item_builders: Vec<TreeItemBuilder>,
     attr_builder: Option<AttrBuilder>,
@@ -22,8 +23,9 @@ pub struct TreeBuilder {
 }
 
 impl TreeBuilder {
-    pub fn new() -> TreeBuilder {
+    pub fn new(component_registry: Vec<(String, String)>) -> TreeBuilder {
         TreeBuilder {
+            component_registry,
             items: vec![],
             item_builders: vec![],
             attr_builder: None,
@@ -55,7 +57,7 @@ impl TreeBuilder {
 
                     match self.item_builders.last_mut() {
                         Some(parent) => parent.add_child(item_builder),
-                        None => self.items.push(item_builder.build()),
+                        None => self.items.push(item_builder.build(&self.component_registry)),
                     }
                 }
                 Kind::AttrIdentifier(id) => {
@@ -198,6 +200,10 @@ impl TreeBuilder {
                     .as_mut()
                     .expect("Should be set")
                     .set_handler(id),
+
+                // JavaScript...
+                Kind::JavaScriptSectionSeparator => {}
+                Kind::JavaScript(_) => {}
             }
         }
 

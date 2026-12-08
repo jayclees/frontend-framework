@@ -5,7 +5,7 @@ use crate::helper::value_as_string;
 use crate::parser::tokenizer::directive::DirectiveEnum;
 use crate::parser::tokenizer::function::Function;
 use crate::parser::tree_builder::TreeItem;
-use crate::parser::tree_builder::block::{Block, ControlFlowResult};
+use crate::parser::tree_builder::block::{Attr, Block, ControlFlowResult};
 use crate::parser::tree_builder::postfix::ValueType;
 use serde_json::Value;
 use std::fs::OpenOptions;
@@ -21,7 +21,15 @@ impl Generator {
         Generator { target_dir }
     }
 
-    pub fn generate(&mut self, blocks: Vec<TreeItem>, state: &Value) {
+    pub fn render(blocks: Vec<TreeItem>, state: &Value) -> String {
+        let mut html = String::from("");
+
+        render_blocks(&mut html, &blocks, vec![state]);
+
+        html
+    }
+
+    pub fn generate(target_dir: PathBuf, blocks: Vec<TreeItem>, state: &Value) {
         let mut html = String::from("");
 
         render_blocks(&mut html, &blocks, vec![state]);
@@ -31,14 +39,14 @@ impl Generator {
             .create(true)
             .truncate(true)
             .write(true)
-            .open(self.target_dir.clone())
+            .open(target_dir.clone())
             .unwrap();
 
         match file.write(html.as_bytes()) {
             Ok(written) => {
                 println!(
                     "{written} bytes written to {}",
-                    self.target_dir.to_str().unwrap()
+                    target_dir.to_str().unwrap()
                 );
             }
             Err(e) => {
@@ -146,31 +154,10 @@ fn render_block_inner(html: &mut String, block: &Block, states: Vec<&Value>) {
 
     let mut content: Vec<String> = vec![];
 
-    // Append attributes to string
-    for attr in block.attributes().iter() {
-        let value_type = attr.evaluate(&states);
-        let string = match value_type {
-            // todo value_as_string should receive reference
-            ValueType::Reference(val) => value_as_string(val),
-            ValueType::New(val) => value_as_string(&val),
-        };
-        match attr.handle().to_lowercase().as_ref() {
-            "text" => {
-                content.push(html_escape::encode_double_quoted_attribute(&string).to_string())
-            }
-            "html" => content.push(string),
-            handle => {
-                html.push_str(
-                    format!(
-                        r#" {}="{}""#,
-                        handle,
-                        html_escape::encode_double_quoted_attribute(&string)
-                    )
-                    .as_ref(),
-                );
-            }
-        }
+    if let Some(component) = block.component() {
+        render_attrs(html, component.default_attributes(), &states, &mut content);
     }
+    render_attrs(html, block.attributes(), &states, &mut content);
 
     html.push('>');
 
@@ -197,6 +184,38 @@ fn render_block_inner(html: &mut String, block: &Block, states: Vec<&Value>) {
 
     if let Some(component) = block.component() {
         html.push_str(component.after_render(&states).as_str())
+    }
+}
+
+fn render_attrs(
+    html: &mut String,
+    attrs: &Vec<Attr>,
+    states: &Vec<&Value>,
+    content: &mut Vec<String>,
+) {
+    for attr in attrs {
+        let value_type = attr.evaluate(states);
+        let string = match value_type {
+            // todo value_as_string should receive reference
+            ValueType::Reference(val) => value_as_string(val),
+            ValueType::New(val) => value_as_string(&val),
+        };
+        match attr.handle().to_lowercase().as_ref() {
+            "text" => {
+                content.push(html_escape::encode_double_quoted_attribute(&string).to_string())
+            }
+            "html" => content.push(string),
+            handle => {
+                html.push_str(
+                    format!(
+                        r#" {}="{}""#,
+                        handle,
+                        html_escape::encode_double_quoted_attribute(&string)
+                    )
+                    .as_ref(),
+                );
+            }
+        }
     }
 }
 

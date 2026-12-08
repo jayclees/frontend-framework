@@ -1,3 +1,7 @@
 App {
-    title: "Hello world!"
+    title: "Hello world!",
+
+    Counter {
+        text: "asdf"
+    }
 }

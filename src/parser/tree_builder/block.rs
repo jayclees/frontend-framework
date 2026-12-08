@@ -3,10 +3,12 @@ use crate::parser::tokenizer::directive::extends_directive::{ExtendsDirective, S
 use crate::parser::tokenizer::event_listener::EventListener;
 use crate::parser::tokenizer::function::Function;
 use crate::parser::tree_builder::TreeItem;
-use crate::parser::tree_builder::component::{AppComponent, ComponentInterface};
+use crate::parser::tree_builder::component::{AppComponent, ComponentInterface, CustomComponent};
 use crate::parser::tree_builder::infix::Infix;
 use crate::parser::tree_builder::postfix::{Postfix, ValueType};
 use serde_json::Value;
+use std::path::PathBuf;
+use crate::parser::tokenizer::token::ExprToken;
 
 #[derive(Debug)]
 pub struct Block {
@@ -181,9 +183,11 @@ impl TreeItemBuilder {
         }
     }
 
-    pub fn build(&mut self) -> TreeItem {
+    pub fn build(&mut self, component_registry: &Vec<(String, String)>) -> TreeItem {
         match self {
-            TreeItemBuilder::BlockBuilder(block_builder) => TreeItem::Block(block_builder.build()),
+            TreeItemBuilder::BlockBuilder(block_builder) => {
+                TreeItem::Block(block_builder.build(component_registry))
+            }
             TreeItemBuilder::Function(func_builder) => {
                 TreeItem::Function(func_builder.take().unwrap())
             }
@@ -211,7 +215,7 @@ impl BlockBuilder {
         }
     }
 
-    pub fn build(&mut self) -> Block {
+    pub fn build(&mut self, component_registry: &Vec<(String, String)>) -> Block {
         let tag = std::mem::take(&mut self.tag);
         let mut attributes = std::mem::take(&mut self.attributes);
         let component: Option<Box<dyn ComponentInterface>> = match tag.as_str() {
@@ -220,14 +224,30 @@ impl BlockBuilder {
                 component.consume_attributes(&mut attributes);
                 Some(component)
             }
-            _ => None,
+            tag => {
+                let found = component_registry
+                    .iter()
+                    .find(|(tag2, _)| tag2.to_lowercase() == tag.to_lowercase());
+                if let Some((tag, path)) = found {
+                    let mut component = Box::new(CustomComponent::new(
+                        tag.to_owned(),
+                        PathBuf::from(path),
+                    ));
+                    Some(component)
+                } else {
+                    None
+                }
+            }
         };
 
         // todo validate attributes/etc against component
         Block::new(
             tag,
             attributes,
-            self.children.iter_mut().map(|i| i.build()).collect(),
+            self.children
+                .iter_mut()
+                .map(|i| i.build(component_registry))
+                .collect(),
             std::mem::take(&mut self.directives),
             std::mem::take(&mut self.event_listeners),
             component,
@@ -242,6 +262,17 @@ pub struct Attr {
 }
 
 impl Attr {
+    pub fn new(handle: String, expr: Vec<ExprToken>) -> Attr {
+        let mut infix = Infix::new();
+        for token in expr {
+            infix.add(token);
+        }
+        Attr {
+            handle,
+            postfix: infix.convert()
+        }
+    }
+
     pub fn handle(&self) -> &String {
         &self.handle
     }

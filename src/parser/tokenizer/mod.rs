@@ -96,7 +96,11 @@ impl Tokenizer {
 
             match self.state() {
                 State::Start => {
-                    self.pipeline(vec![Pipe::ExpectIdentifierStart, Pipe::ExpectCommentStart])
+                    self.pipeline(vec![
+                        Pipe::ExpectIdentifierStart,
+                        Pipe::ExpectCommentStart,
+                        Pipe::ExpectJavaScriptSeparatorStart,
+                    ])
                 }
                 State::ResolvingCommentType => self.pipeline(vec![Pipe::ResolveCommentType]),
                 State::ParsingLineComment => self.pipeline(vec![Pipe::ParseLineComment]),
@@ -360,12 +364,19 @@ impl Tokenizer {
                     Pipe::ExpectDirectiveClose,
                 ]),
                 State::ExprParsedNegativeOperator => self.pipeline(vec![Pipe::ExpectNumberStart]),
+                State::ParsingJavascriptSeparator => self.pipeline(vec![Pipe::ParseJavaScriptSeparator]),
+                State::GatheringJavaScript => self.pipeline(vec![Pipe::GatherJavaScript])
             }
         }
 
-        if self.state_history.len() == 2 && self.state() == &State::ParsingLineComment {
-            self.push_token(Kind::LineComment(self.buf.clone()));
-            self.pop_state_type(State::ParsingLineComment);
+        if self.state_history.len() == 2 {
+            if self.state() == &State::ParsingLineComment {
+                self.push_token(Kind::LineComment(self.buf.clone()));
+                self.pop_state_type(State::ParsingLineComment);
+            } else if self.state() == &State::GatheringJavaScript {
+                self.push_token(Kind::JavaScript(self.buf.clone()));
+                self.pop_state_type(State::GatheringJavaScript);
+            }
         }
 
         // All states should have been popped, and we should be back to start
@@ -452,6 +463,9 @@ impl Tokenizer {
                 Pipe::ExpectFractionalNumberStart => self.expect_fractional_number_start(),
                 Pipe::ParseFractionalNumber => self.parse_fractional_number(),
                 Pipe::ExpectConcatenationOperator => self.expect_concatenation_operator(),
+                Pipe::ExpectJavaScriptSeparatorStart => self.expect_js_separator_start(),
+                Pipe::ParseJavaScriptSeparator => self.parse_js_separator(),
+                Pipe::GatherJavaScript => self.gather_js(),
             };
 
             match result {
@@ -1719,6 +1733,43 @@ Current State: "{}", Line: {}, Column: {}, Char: "{}""#,
         }
 
         PipelineResult::Continue
+    }
+
+    fn expect_js_separator_start(&mut self) -> PipelineResult {
+        let char = self.char;
+
+        if char == '\'' {
+            self.reset_buffer();
+            self.push_state(State::ParsingJavascriptSeparator, Some(char));
+            return PipelineResult::Handled;
+        }
+
+        PipelineResult::Continue
+    }
+
+    fn parse_js_separator(&mut self) -> PipelineResult {
+        let char = self.char;
+        let separator = "'''js";
+
+        self.buf.push(char);
+
+        if !separator.starts_with(self.buf.as_str()) {
+            self.buf.pop();
+            return PipelineResult::ErrUnexpected;
+        }
+
+        if self.buf == separator {
+            self.push_token(Kind::JavaScriptSectionSeparator);
+            self.pop_state_type(State::ParsingJavascriptSeparator);
+            self.push_state(State::GatheringJavaScript, None);
+        }
+
+        PipelineResult::Handled
+    }
+
+    fn gather_js(&mut self) -> PipelineResult {
+        self.buf.push(self.char);
+        PipelineResult::Handled
     }
 }
 

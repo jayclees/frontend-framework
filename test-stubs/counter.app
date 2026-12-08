@@ -1,8 +1,14 @@
 div {
-    text: "foobar",
+    text: counter,
+    br {}
     button {
         class: "test-class",
         id: "myid",
-        text: "hello"
+        text: "increment"
     }
 }
+'''js
+$host.addEventListener('click', () => {
+    console.log('clicked')
+    $set('counter', $get('counter') + 1)
+})
