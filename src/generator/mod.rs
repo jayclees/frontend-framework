@@ -1,8 +1,8 @@
 #[cfg(test)]
 mod test;
 
+use crate::directive::Directive;
 use crate::helper::value_as_string;
-use crate::parser::tokenizer::directive::Directive;
 use crate::parser::tokenizer::function::Function;
 use crate::parser::tree_builder::TreeItem;
 use crate::parser::tree_builder::block::{Attr, Block, ControlFlowResult};

@@ -1,4 +1,4 @@
-use crate::parser::tokenizer::directive::Directive;
+use crate::directive::Directive;
 use crate::parser::tokenizer::event_listener::EventListener;
 use crate::parser::tokenizer::function::Function;
 use crate::parser::tokenizer::token::ExprToken;

@@ -7,9 +7,9 @@ pub mod if_directive;
 pub mod section_directive;
 pub mod slot_directive;
 
+use crate::directive::section_directive::SectionDirective;
+use crate::directive::slot_directive::SlotDirective;
 use crate::helper::value_as_bool;
-use crate::parser::tokenizer::directive::section_directive::SectionDirective;
-use crate::parser::tokenizer::directive::slot_directive::SlotDirective;
 use crate::parser::tokenizer::token::ExprToken;
 use crate::parser::tree_builder::infix::Infix;
 use crate::parser::tree_builder::postfix::{Postfix, ValueType};

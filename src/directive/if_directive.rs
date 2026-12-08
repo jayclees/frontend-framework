@@ -1,16 +1,16 @@
-use crate::parser::tokenizer::directive::{add_expr_token, evaluate_is_true};
+use crate::directive::{add_expr_token, evaluate_is_true};
 use crate::parser::tokenizer::token::ExprToken;
 use crate::parser::tree_builder::infix::Infix;
 use crate::parser::tree_builder::postfix::Postfix;
 use serde_json::Value;
 
 #[derive(Debug)]
-pub struct ElseIfDirective {
+pub struct IfDirective {
     infix: Infix,
     postfix: Option<Postfix>,
 }
 
-impl ElseIfDirective {
+impl IfDirective {
     pub fn new() -> Self {
         Self {
             infix: Infix::new(),

@@ -1,5 +1,5 @@
+use crate::directive::Directive;
 use crate::parser::tokenizer::Tokenizer;
-use crate::parser::tokenizer::directive::Directive;
 use crate::parser::tokenizer::function::Function;
 use crate::parser::tree_builder::block::Block;
 use crate::parser::tree_builder::{TreeBuilder, TreeItem};

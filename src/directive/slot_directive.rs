@@ -1,12 +1,12 @@
-use crate::parser::tokenizer::directive::set_string;
+use crate::directive::set_string;
 use crate::parser::tokenizer::token::ExprToken;
 
 #[derive(Debug)]
-pub struct SectionDirective {
+pub struct SlotDirective {
     target: Option<String>,
 }
 
-impl SectionDirective {
+impl SlotDirective {
     pub fn new() -> Self {
         Self { target: None }
     }

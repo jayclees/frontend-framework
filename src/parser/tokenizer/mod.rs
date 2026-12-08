@@ -1,4 +1,3 @@
-pub mod directive;
 pub(crate) mod event_listener;
 pub mod function;
 mod helper;
@@ -7,7 +6,7 @@ mod state;
 mod test;
 pub(crate) mod token;
 
-use crate::parser::tokenizer::directive::{Directive, DirectiveValueType};
+use crate::directive::{Directive, DirectiveValueType};
 use crate::parser::tokenizer::helper::{
     is_valid_var_char, is_valid_var_start, most_recent_parenthesis_open,
 };

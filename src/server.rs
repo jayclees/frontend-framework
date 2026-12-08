@@ -1,3 +1,4 @@
+mod directive;
 mod generator;
 mod helper;
 mod parser;
