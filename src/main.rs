@@ -1,3 +1,4 @@
+mod config;
 mod component;
 mod directive;
 mod function;
@@ -12,8 +13,11 @@ use crate::run::run;
 use serde_json::Value;
 use std::fs::read_to_string;
 use std::path::PathBuf;
+use crate::config::Config;
 
 fn main() {
+    let mut config = Config::new();
+    config.register_component("Post", PathBuf::from("test-stubs/post.app"));
     let tree = run(PathBuf::from("test-stubs/basic.app"));
 
     // todo ensure state is an object
@@ -23,5 +27,5 @@ fn main() {
             .as_ref(),
     )
     .unwrap();
-    Generator::new().generate(PathBuf::from("dist/index.html"), tree, &state);
+    Generator::new(&config).generate(PathBuf::from("dist/index.html"), tree, &state);
 }

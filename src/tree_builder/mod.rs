@@ -2,6 +2,7 @@ pub mod block;
 pub(crate) mod infix;
 pub(crate) mod postfix;
 pub(crate) mod transformer;
+pub(crate) mod tree;
 
 use crate::directive::Directive;
 use crate::directive::for_directive::Receiving;
@@ -9,10 +10,10 @@ use crate::function::Function;
 use crate::tokenizer::event_listener::EventListener;
 use crate::tokenizer::token::{ExprToken, Kind, Token};
 use crate::tree_builder::block::{AttrBuilder, TreeItemBuilder};
+use crate::tree_builder::tree::Tree;
 use block::{Block, BlockBuilder};
 
 pub struct TreeBuilder {
-    component_registry: Vec<(String, String)>,
     items: Vec<TreeItem>,
     item_builders: Vec<TreeItemBuilder>,
     attr_builder: Option<AttrBuilder>,
@@ -22,9 +23,8 @@ pub struct TreeBuilder {
 }
 
 impl TreeBuilder {
-    pub fn new(component_registry: Vec<(String, String)>) -> TreeBuilder {
+    pub fn new() -> TreeBuilder {
         TreeBuilder {
-            component_registry,
             items: vec![],
             item_builders: vec![],
             attr_builder: None,
@@ -34,7 +34,7 @@ impl TreeBuilder {
         }
     }
 
-    pub fn build(&mut self, tokens: Vec<Token>) -> Vec<TreeItem> {
+    pub fn build(&mut self, tokens: Vec<Token>) -> Tree {
         for mut token in tokens.into_iter() {
             match token.kind_mut().take().unwrap() {
                 Kind::BlockIdentifier(id) => {
@@ -56,9 +56,7 @@ impl TreeBuilder {
 
                     match self.item_builders.last_mut() {
                         Some(parent) => parent.add_child(item_builder),
-                        None => self
-                            .items
-                            .push(item_builder.build(&self.component_registry)),
+                        None => self.items.push(item_builder.build()),
                     }
                 }
                 Kind::AttrIdentifier(id) => {
@@ -225,7 +223,7 @@ impl TreeBuilder {
             }
         }
 
-        std::mem::take(&mut self.items)
+        Tree::new(std::mem::take(&mut self.items))
     }
 }
 

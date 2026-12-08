@@ -11,26 +11,30 @@ use serde_json::Value;
 use std::fs::OpenOptions;
 use std::io::Write;
 use std::path::PathBuf;
+use crate::config::Config;
+use crate::tree_builder::tree::Transformed;
 
-pub struct Generator {
+pub struct Generator<'config> {
     rendered: String,
+    config: &'config Config
 }
 
-impl Generator {
-    pub fn new() -> Self {
+impl<'config> Generator<'config> {
+    pub fn new(config: &'config Config) -> Self {
         Generator {
             rendered: String::new(),
+            config,
         }
     }
 
-    pub fn render(&mut self, blocks: Vec<TreeItem>, state: &Value) -> String {
-        self.render_blocks(&blocks, vec![state]);
-        
+    pub fn render(&mut self, tree: Transformed, state: &Value) -> String {
+        self.render_blocks(tree.inner(), vec![state]);
+
         std::mem::take(&mut self.rendered)
     }
 
-    pub fn generate(&mut self, target_dir: PathBuf, blocks: Vec<TreeItem>, state: &Value) {
-        self.render_blocks(&blocks, vec![state]);
+    pub fn generate(&mut self, target_dir: PathBuf, tree: Transformed, state: &Value) {
+        self.render_blocks(tree.inner(), vec![state]);
 
         // todo use rayon for certain tasks?
         let mut file = OpenOptions::new()
@@ -147,7 +151,7 @@ impl Generator {
     }
 
     fn render_block_inner(&mut self, block: &Block, states: Vec<&Value>) {
-        if let Some(component) = block.component() {
+        if let Some(component) = block.component(self.config) {
             self.rendered.push_str(component.before_render(&states).as_str())
         }
         // todo handle custom components
@@ -155,14 +159,14 @@ impl Generator {
 
         let mut content: Vec<String> = vec![];
 
-        if let Some(component) = block.component() {
+        if let Some(component) = block.component(self.config) {
             self.render_attrs(component.default_attributes(), &states, &mut content);
         }
         self.render_attrs(block.attributes(), &states, &mut content);
 
         self.rendered.push('>');
 
-        if let Some(component) = block.component() {
+        if let Some(component) = block.component(self.config) {
             self.rendered.push_str(component.before_content(&states).as_str())
         }
 
@@ -172,7 +176,7 @@ impl Generator {
 
         self.render_blocks(block.children(), states.clone());
 
-        if let Some(component) = block.component() {
+        if let Some(component) = block.component(self.config) {
             self.rendered.push_str(component.after_content(&states).as_str())
         }
 
@@ -183,7 +187,7 @@ impl Generator {
             self.rendered.push_str(format!("</{}>", block.tag()).as_str());
         }
 
-        if let Some(component) = block.component() {
+        if let Some(component) = block.component(self.config) {
             self.rendered.push_str(component.after_render(&states).as_str())
         }
     }

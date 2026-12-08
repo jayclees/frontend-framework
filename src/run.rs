@@ -1,13 +1,16 @@
 use crate::tokenizer::Tokenizer;
+use crate::tree_builder::TreeBuilder;
 use crate::tree_builder::transformer::Transformer;
-use crate::tree_builder::{TreeBuilder, TreeItem};
+use crate::tree_builder::tree::Transformed;
 use std::path::PathBuf;
 
-pub(crate) fn run(source: PathBuf) -> Vec<TreeItem> {
+pub(crate) fn run(source: PathBuf) -> Transformed {
     let component_registry: Vec<(String, String)> =
         vec![("Counter".to_owned(), "test-stubs/counter.app".to_owned())];
-
     let mut tokenizer = Tokenizer::new(source);
-    let tree = TreeBuilder::new(component_registry.clone()).build(tokenizer.tokenize());
-    Transformer::new().transform(tree, &component_registry)
+
+    Transformer::new().transform(
+        TreeBuilder::new().build(tokenizer.tokenize()),
+        &component_registry,
+    )
 }

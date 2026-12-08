@@ -1,4 +1,5 @@
-use crate::component::{AppComponent, ComponentInterface, CustomComponent};
+use crate::component::ComponentInterface;
+use crate::config::Config;
 use crate::directive::Directive;
 use crate::function::Function;
 use crate::tokenizer::event_listener::EventListener;
@@ -7,7 +8,6 @@ use crate::tree_builder::TreeItem;
 use crate::tree_builder::infix::Infix;
 use crate::tree_builder::postfix::{Postfix, ValueType};
 use serde_json::Value;
-use std::path::PathBuf;
 
 #[derive(Debug)]
 pub struct Block {
@@ -16,7 +16,6 @@ pub struct Block {
     children: Vec<TreeItem>,
     directives: Vec<Directive>,
     event_listeners: Vec<EventListener>,
-    component: Option<Box<dyn ComponentInterface>>,
 }
 
 impl Block {
@@ -26,7 +25,6 @@ impl Block {
         children: Vec<TreeItem>,
         directives: Vec<Directive>,
         event_listeners: Vec<EventListener>,
-        component: Option<Box<dyn ComponentInterface>>,
     ) -> Block {
         Block {
             tag,
@@ -34,18 +32,17 @@ impl Block {
             children,
             directives,
             event_listeners,
-            component,
         }
     }
 
-    pub fn component(&self) -> Option<&Box<dyn ComponentInterface>> {
-        self.component.as_ref()
+    pub fn component<'a>(&self, config: &'a Config) -> Option<&'a dyn ComponentInterface> {
+        config.get_component(&self.tag)
     }
 
     pub fn tag(&self) -> &str {
-        if let Some(component) = &self.component {
-            return component.tag();
-        }
+        // if let Some(component) = &self.component {
+        //     return component.tag();
+        // }
 
         &self.tag
     }
@@ -176,11 +173,9 @@ impl TreeItemBuilder {
         }
     }
 
-    pub fn build(&mut self, component_registry: &Vec<(String, String)>) -> TreeItem {
+    pub fn build(&mut self) -> TreeItem {
         match self {
-            TreeItemBuilder::BlockBuilder(block_builder) => {
-                TreeItem::Block(block_builder.build(component_registry))
-            }
+            TreeItemBuilder::BlockBuilder(block_builder) => TreeItem::Block(block_builder.build()),
             TreeItemBuilder::Function(func_builder) => {
                 TreeItem::Function(func_builder.take().unwrap())
             }
@@ -208,40 +203,36 @@ impl BlockBuilder {
         }
     }
 
-    pub fn build(&mut self, component_registry: &Vec<(String, String)>) -> Block {
+    pub fn build(&mut self) -> Block {
         let tag = std::mem::take(&mut self.tag);
-        let mut attributes = std::mem::take(&mut self.attributes);
-        let component: Option<Box<dyn ComponentInterface>> = match tag.as_str() {
-            "App" => {
-                let mut component = Box::new(AppComponent::new());
-                component.consume_attributes(&mut attributes);
-                Some(component)
-            }
-            tag => {
-                let found = component_registry
-                    .iter()
-                    .find(|(tag2, _)| tag2.to_lowercase() == tag.to_lowercase());
-                if let Some((tag, path)) = found {
-                    let mut component =
-                        Box::new(CustomComponent::new(tag.to_owned(), PathBuf::from(path)));
-                    Some(component)
-                } else {
-                    None
-                }
-            }
-        };
+        let attributes = std::mem::take(&mut self.attributes);
+        // let component: Option<Box<dyn ComponentInterface>> = match tag.as_str() {
+        //     "App" => {
+        //         let mut component = Box::new(AppComponent::new());
+        //         component.consume_attributes(&mut attributes);
+        //         Some(component)
+        //     }
+        //     tag => {
+        //         let found = component_registry
+        //             .iter()
+        //             .find(|(tag2, _)| tag2.to_lowercase() == tag.to_lowercase());
+        //         if let Some((tag, path)) = found {
+        //             let mut component =
+        //                 Box::new(CustomComponent::new(tag.to_owned(), PathBuf::from(path)));
+        //             Some(component)
+        //         } else {
+        //             None
+        //         }
+        //     }
+        // };
 
         // todo validate attributes/etc against component
         Block::new(
             tag,
             attributes,
-            self.children
-                .iter_mut()
-                .map(|i| i.build(component_registry))
-                .collect(),
+            self.children.iter_mut().map(|i| i.build()).collect(),
             std::mem::take(&mut self.directives),
             std::mem::take(&mut self.event_listeners),
-            component,
         )
     }
 }

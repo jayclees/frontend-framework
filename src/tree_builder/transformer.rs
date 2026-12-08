@@ -2,6 +2,7 @@ use crate::directive::Directive;
 use crate::function::Function;
 use crate::tokenizer::Tokenizer;
 use crate::tree_builder::block::Block;
+use crate::tree_builder::tree::{Transformed, Tree};
 use crate::tree_builder::{TreeBuilder, TreeItem};
 use std::collections::HashMap;
 use std::path::PathBuf;
@@ -19,11 +20,11 @@ impl Transformer {
 
     pub fn transform(
         &mut self,
-        mut original: Vec<TreeItem>,
+        mut original: Tree,
         component_registry: &Vec<(String, String)>,
-    ) -> Vec<TreeItem> {
+    ) -> Transformed {
         let mut yield_spots: Vec<&mut TreeItem> = vec![];
-        for item in std::mem::take(&mut original) {
+        for item in std::mem::take(&mut original.take()) {
             match &item {
                 TreeItem::Block(block) => {
                     if let Some(Directive::Section(section_directive)) = block.section_directive() {
@@ -58,18 +59,18 @@ impl Transformer {
                 }
                 TreeItem::Function(function) => {
                     if let Function::Extend(func) = function {
-                        let mut extends_tree = TreeBuilder::new(component_registry.clone()).build(
+                        let mut extends_tree = TreeBuilder::new().build(
                             Tokenizer::new(PathBuf::from(format!("test-stubs/{}", func.layout())))
                                 .tokenize(),
                         );
-                        self.transformed.append(&mut extends_tree);
+                        self.transformed.append(&mut extends_tree.take());
                         yield_spots = find_yield_spots(&mut self.transformed);
                     }
                 }
             }
         }
 
-        std::mem::take(&mut self.transformed)
+        Transformed::new(std::mem::take(&mut self.transformed))
     }
 
     /// This function is used for popping either `slot` or `section` marked blocks
