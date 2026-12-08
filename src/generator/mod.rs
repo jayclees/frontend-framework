@@ -21,7 +21,15 @@ impl Generator {
         Generator { target_dir }
     }
 
-    pub fn generate(&mut self, blocks: Vec<TreeItem>, state: &Value) {
+    pub fn render(blocks: Vec<TreeItem>, state: &Value) -> String {
+        let mut html = String::from("");
+
+        render_blocks(&mut html, &blocks, vec![state]);
+
+        html
+    }
+
+    pub fn generate(target_dir: PathBuf, blocks: Vec<TreeItem>, state: &Value) {
         let mut html = String::from("");
 
         render_blocks(&mut html, &blocks, vec![state]);
@@ -31,14 +39,14 @@ impl Generator {
             .create(true)
             .truncate(true)
             .write(true)
-            .open(self.target_dir.clone())
+            .open(target_dir.clone())
             .unwrap();
 
         match file.write(html.as_bytes()) {
             Ok(written) => {
                 println!(
                     "{written} bytes written to {}",
-                    self.target_dir.to_str().unwrap()
+                    target_dir.to_str().unwrap()
                 );
             }
             Err(e) => {
