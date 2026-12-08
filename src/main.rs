@@ -3,9 +3,8 @@ mod directive;
 mod function;
 mod generator;
 mod helper;
-mod parser;
 mod run;
-pub mod tokenizer;
+mod tokenizer;
 mod tree_builder;
 
 use crate::generator::Generator;

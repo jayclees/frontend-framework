@@ -19,6 +19,9 @@ use std::io::Write;
 use std::path::PathBuf;
 use token::{Kind, Token};
 
+// todo: implement Action struct (for things like event handlers)
+// todo: implement Expression struct (for directives like [if: $expr]
+
 pub struct Tokenizer {
     source: Option<PathBuf>,
     source_str: Option<String>,
