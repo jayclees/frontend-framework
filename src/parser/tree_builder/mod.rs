@@ -6,7 +6,7 @@ pub(crate) mod transformer;
 
 use super::tokenizer::token::{ExprToken, Kind, Token};
 use super::tree_builder::block::{AttrBuilder, TreeItemBuilder};
-use crate::parser::tokenizer::directive::DirectiveEnum;
+use crate::parser::tokenizer::directive::Directive;
 use crate::parser::tokenizer::directive::for_directive::Receiving;
 use crate::parser::tokenizer::event_listener::EventListener;
 use crate::parser::tokenizer::function::Function;
@@ -17,7 +17,7 @@ pub struct TreeBuilder {
     items: Vec<TreeItem>,
     item_builders: Vec<TreeItemBuilder>,
     attr_builder: Option<AttrBuilder>,
-    active_directive: Option<DirectiveEnum>,
+    active_directive: Option<Directive>,
     active_function: Option<Function>,
     active_event_listener: Option<EventListener>,
 }
@@ -79,14 +79,14 @@ impl TreeBuilder {
                 Kind::ExprToken(expr_tok) => {
                     if let Some(directive) = self.active_directive.as_mut() {
                         match directive {
-                            DirectiveEnum::If(dir) => dir.add_expr_token(expr_tok),
-                            DirectiveEnum::ElseIf(dir) => dir.add_expr_token(expr_tok),
-                            DirectiveEnum::Else(_) => panic!("Cannot add expression to else."),
-                            DirectiveEnum::For(dir) => dir.add_expr_token(expr_tok),
-                            DirectiveEnum::Section(dir) => dir.add_expr_token(expr_tok),
-                            DirectiveEnum::Slot(dir) => dir.add_expr_token(expr_tok),
-                            DirectiveEnum::DummyMarker(dir) => dir.add_expr_token(expr_tok),
-                            DirectiveEnum::DummyString(dir) => dir.add_expr_token(expr_tok),
+                            Directive::If(dir) => dir.add_expr_token(expr_tok),
+                            Directive::ElseIf(dir) => dir.add_expr_token(expr_tok),
+                            Directive::Else(_) => panic!("Cannot add expression to else."),
+                            Directive::For(dir) => dir.add_expr_token(expr_tok),
+                            Directive::Section(dir) => dir.add_expr_token(expr_tok),
+                            Directive::Slot(dir) => dir.add_expr_token(expr_tok),
+                            Directive::DummyMarker(dir) => dir.add_expr_token(expr_tok),
+                            Directive::DummyString(dir) => dir.add_expr_token(expr_tok),
                         }
                     } else if let Some(function) = self.active_function.as_mut() {
                         match function {
@@ -173,14 +173,14 @@ impl TreeBuilder {
                         .add_directive(self.active_directive.take().unwrap())
                 }
                 Kind::DirectiveIdentifier(id) => {
-                    self.active_directive = Some(DirectiveEnum::from(id));
+                    self.active_directive = Some(Directive::from(id));
                 }
                 Kind::DirectiveColon => {}
                 Kind::DirectiveValue(_) => {}
 
                 // For directive...
                 Kind::ForDirectiveParenthesisOpen => {
-                    if let Some(DirectiveEnum::For(directive)) = self.active_directive.as_mut() {
+                    if let Some(Directive::For(directive)) = self.active_directive.as_mut() {
                         directive.set_state(Receiving::IndexVar);
                     } else {
                         panic!("Active directive should be set.")
@@ -188,14 +188,14 @@ impl TreeBuilder {
                 }
                 Kind::ForDirectiveParenthesisClose => {}
                 Kind::ForDirectiveInKeyword => {
-                    if let Some(DirectiveEnum::For(directive)) = self.active_directive.as_mut() {
+                    if let Some(Directive::For(directive)) = self.active_directive.as_mut() {
                         directive.set_state(Receiving::IterExpr);
                     } else {
                         panic!("Active directive should be set.")
                     }
                 }
                 Kind::ForDirectiveIndexComma => {
-                    if let Some(DirectiveEnum::For(directive)) = self.active_directive.as_mut() {
+                    if let Some(Directive::For(directive)) = self.active_directive.as_mut() {
                         directive.set_state(Receiving::ItemVar);
                     } else {
                         panic!("Active directive should be set.")

@@ -1,5 +1,5 @@
 use crate::parser::tokenizer::Tokenizer;
-use crate::parser::tokenizer::directive::DirectiveEnum;
+use crate::parser::tokenizer::directive::Directive;
 use crate::parser::tokenizer::function::Function;
 use crate::parser::tree_builder::block::Block;
 use crate::parser::tree_builder::{TreeBuilder, TreeItem};
@@ -26,9 +26,7 @@ impl Transformer {
         for item in std::mem::take(&mut original) {
             match &item {
                 TreeItem::Block(block) => {
-                    if let Some(DirectiveEnum::Section(section_directive)) =
-                        block.section_directive()
-                    {
+                    if let Some(Directive::Section(section_directive)) = block.section_directive() {
                         let mut spot = None;
                         for (i, yield_spot) in yield_spots.iter().enumerate() {
                             match yield_spot {
@@ -73,15 +71,15 @@ impl Transformer {
     fn pop_section_predicate(
         &mut self,
         mut block: Block,
-        cb: fn(&Block) -> Option<&DirectiveEnum>,
+        cb: fn(&Block) -> Option<&Directive>,
     ) -> (HashMap<String, Block>, Option<Block>) {
         let mut sections: HashMap<String, Block> = HashMap::new();
 
         if let Some(directive) = cb(&block) {
-            if let DirectiveEnum::Section(section_directive) = directive {
+            if let Directive::Section(section_directive) = directive {
                 sections.insert(section_directive.target().to_owned(), block);
                 return (sections, None);
-            } else if let DirectiveEnum::Slot(slot_directive) = directive {
+            } else if let Directive::Slot(slot_directive) = directive {
                 sections.insert(slot_directive.target().to_owned(), block);
                 return (sections, None);
             }

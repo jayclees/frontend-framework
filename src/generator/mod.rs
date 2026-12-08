@@ -2,7 +2,7 @@
 mod test;
 
 use crate::helper::value_as_string;
-use crate::parser::tokenizer::directive::DirectiveEnum;
+use crate::parser::tokenizer::directive::Directive;
 use crate::parser::tokenizer::function::Function;
 use crate::parser::tree_builder::TreeItem;
 use crate::parser::tree_builder::block::{Attr, Block, ControlFlowResult};
@@ -64,7 +64,7 @@ fn render_blocks(html: &mut String, tree: &[TreeItem], states: Vec<&Value>) {
     for item in tree.iter() {
         match item {
             TreeItem::Block(block) => {
-                if let Some(DirectiveEnum::For(for_directive)) = block.for_directive() {
+                if let Some(Directive::For(for_directive)) = block.for_directive() {
                     match for_directive.evaluate(&states) {
                         ValueType::Reference(Value::Array(arr)) => {
                             for (i, item) in arr.iter().enumerate() {

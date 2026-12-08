@@ -7,7 +7,7 @@ mod state;
 mod test;
 pub(crate) mod token;
 
-use crate::parser::tokenizer::directive::{DirectiveEnum, DirectiveValueType};
+use crate::parser::tokenizer::directive::{Directive, DirectiveValueType};
 use crate::parser::tokenizer::helper::{
     is_valid_var_char, is_valid_var_start, most_recent_parenthesis_open,
 };
@@ -32,7 +32,7 @@ pub struct Tokenizer {
     buf: String,
     buf_start: Option<usize>,
     tokens: Vec<Token>,
-    active_directive: Option<DirectiveEnum>,
+    active_directive: Option<Directive>,
 }
 
 impl Tokenizer {
@@ -926,7 +926,7 @@ Current State: "{}", Line: {}, Column: {}, Char: "{}""#,
             return PipelineResult::Handled;
         }
 
-        self.active_directive = Some(DirectiveEnum::from(self.buf.clone()));
+        self.active_directive = Some(Directive::from(self.buf.clone()));
         self.push_token(Kind::DirectiveIdentifier(self.buf.clone()));
         self.pop_state_type(State::ParsingDirectiveIdentifier);
         self.push_state(State::ParsedDirectiveIdentifier, None);

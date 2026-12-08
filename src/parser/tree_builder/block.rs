@@ -1,4 +1,4 @@
-use crate::parser::tokenizer::directive::DirectiveEnum;
+use crate::parser::tokenizer::directive::Directive;
 use crate::parser::tokenizer::event_listener::EventListener;
 use crate::parser::tokenizer::function::Function;
 use crate::parser::tokenizer::token::ExprToken;
@@ -14,7 +14,7 @@ pub struct Block {
     tag: String,
     attributes: Vec<Attr>,
     children: Vec<TreeItem>,
-    directives: Vec<DirectiveEnum>,
+    directives: Vec<Directive>,
     event_listeners: Vec<EventListener>,
     component: Option<Box<dyn ComponentInterface>>,
 }
@@ -24,7 +24,7 @@ impl Block {
         tag: String,
         attributes: Vec<Attr>,
         children: Vec<TreeItem>,
-        directives: Vec<DirectiveEnum>,
+        directives: Vec<Directive>,
         event_listeners: Vec<EventListener>,
         component: Option<Box<dyn ComponentInterface>>,
     ) -> Block {
@@ -69,7 +69,7 @@ impl Block {
     pub fn has_control_flow(&self) -> bool {
         for directive in &self.directives {
             match directive {
-                DirectiveEnum::If(_) | DirectiveEnum::ElseIf(_) | DirectiveEnum::Else(_) => {
+                Directive::If(_) | Directive::ElseIf(_) | Directive::Else(_) => {
                     return true;
                 }
                 _ => {}
@@ -81,13 +81,13 @@ impl Block {
 
     pub fn evaluate_if_directive(&self, states: &Vec<&Value>) -> ControlFlowResult {
         for directive in &self.directives {
-            if let DirectiveEnum::If(directive) = directive {
+            if let Directive::If(directive) = directive {
                 return ControlFlowResult::If(directive.evaluate_is_true(states));
             }
-            if let DirectiveEnum::ElseIf(directive) = directive {
+            if let Directive::ElseIf(directive) = directive {
                 return ControlFlowResult::Elseif(directive.evaluate_is_true(states));
             }
-            if let DirectiveEnum::Else(_) = directive {
+            if let Directive::Else(_) = directive {
                 return ControlFlowResult::Else;
             }
         }
@@ -95,27 +95,27 @@ impl Block {
         ControlFlowResult::NoControl
     }
 
-    pub fn for_directive(&self) -> Option<&DirectiveEnum> {
+    pub fn for_directive(&self) -> Option<&Directive> {
         for directive in self.directives.iter() {
-            if let DirectiveEnum::For(_) = directive {
+            if let Directive::For(_) = directive {
                 return Some(directive);
             }
         }
         None
     }
 
-    pub fn section_directive(&self) -> Option<&DirectiveEnum> {
+    pub fn section_directive(&self) -> Option<&Directive> {
         for directive in self.directives.iter() {
-            if let DirectiveEnum::Section(_) = directive {
+            if let Directive::Section(_) = directive {
                 return Some(directive);
             }
         }
         None
     }
 
-    pub fn slot_directive(&self) -> Option<&DirectiveEnum> {
+    pub fn slot_directive(&self) -> Option<&Directive> {
         for directive in self.directives.iter() {
-            if let DirectiveEnum::Slot(_) = directive {
+            if let Directive::Slot(_) = directive {
                 return Some(directive);
             }
         }
@@ -146,19 +146,19 @@ impl TreeItemBuilder {
         }
     }
 
-    pub fn add_directive(&mut self, mut directive: DirectiveEnum) {
+    pub fn add_directive(&mut self, mut directive: Directive) {
         match &mut directive {
-            DirectiveEnum::If(dir) => {
+            Directive::If(dir) => {
                 dir.process_postfix();
             }
-            DirectiveEnum::ElseIf(dir) => {
+            Directive::ElseIf(dir) => {
                 dir.process_postfix();
             }
-            DirectiveEnum::For(dir) => {
+            Directive::For(dir) => {
                 dir.process_postfix();
             }
-            DirectiveEnum::Slot(_) => {}
-            DirectiveEnum::Section(_) => {}
+            Directive::Slot(_) => {}
+            Directive::Section(_) => {}
             _ => todo!(),
         }
 
@@ -193,7 +193,7 @@ pub struct BlockBuilder {
     tag: String,
     attributes: Vec<Attr>,
     children: Vec<TreeItemBuilder>,
-    directives: Vec<DirectiveEnum>,
+    directives: Vec<Directive>,
     event_listeners: Vec<EventListener>,
 }
 

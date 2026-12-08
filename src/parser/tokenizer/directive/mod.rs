@@ -23,7 +23,7 @@ use serde_json::Value;
 use std::fmt::Debug;
 
 #[derive(Debug)]
-pub(crate) enum DirectiveEnum {
+pub(crate) enum Directive {
     If(IfDirective),
     ElseIf(ElseIfDirective),
     Else(ElseDirective),
@@ -34,7 +34,7 @@ pub(crate) enum DirectiveEnum {
     DummyString(DummyStringDirective),
 }
 
-impl DirectiveEnum {
+impl Directive {
     pub fn from(id: String) -> Self {
         match id.as_ref() {
             "if" => Self::If(IfDirective::new()),
@@ -51,14 +51,14 @@ impl DirectiveEnum {
 
     pub fn value_type(&self) -> DirectiveValueType {
         match self {
-            DirectiveEnum::If(_) => DirectiveValueType::Expression,
-            DirectiveEnum::ElseIf(_) => DirectiveValueType::Expression,
-            DirectiveEnum::Else(_) => DirectiveValueType::None,
-            DirectiveEnum::For(_) => DirectiveValueType::ForStatement,
-            DirectiveEnum::Section(_) => DirectiveValueType::String,
-            DirectiveEnum::Slot(_) => DirectiveValueType::String,
-            DirectiveEnum::DummyMarker(_) => DirectiveValueType::None,
-            DirectiveEnum::DummyString(_) => DirectiveValueType::String,
+            Directive::If(_) => DirectiveValueType::Expression,
+            Directive::ElseIf(_) => DirectiveValueType::Expression,
+            Directive::Else(_) => DirectiveValueType::None,
+            Directive::For(_) => DirectiveValueType::ForStatement,
+            Directive::Section(_) => DirectiveValueType::String,
+            Directive::Slot(_) => DirectiveValueType::String,
+            Directive::DummyMarker(_) => DirectiveValueType::None,
+            Directive::DummyString(_) => DirectiveValueType::String,
         }
     }
 }
