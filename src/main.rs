@@ -23,5 +23,5 @@ fn main() {
             .as_ref(),
     )
     .unwrap();
-    Generator::generate(PathBuf::from("dist/index.html"), tree, &state);
+    Generator::new().generate(PathBuf::from("dist/index.html"), tree, &state);
 }
