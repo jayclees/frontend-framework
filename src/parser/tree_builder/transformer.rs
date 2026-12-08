@@ -7,68 +7,59 @@ use std::collections::HashMap;
 use std::path::PathBuf;
 
 pub(crate) struct Transformer {
-    original: Vec<TreeItem>,
     transformed: Vec<TreeItem>,
 }
 
 impl Transformer {
-    pub fn new(original: Vec<TreeItem>) -> Transformer {
+    pub fn new() -> Transformer {
         Transformer {
-            original,
             transformed: vec![],
         }
     }
 
-    pub fn transform(&mut self, component_registry: &Vec<(String, String)>) -> Vec<TreeItem> {
-        for item in std::mem::take(&mut self.original) {
-            match item {
+    pub fn transform(
+        &mut self,
+        mut original: Vec<TreeItem>,
+        component_registry: &Vec<(String, String)>,
+    ) -> Vec<TreeItem> {
+        let mut yield_spots: Vec<&mut TreeItem> = vec![];
+        for item in std::mem::take(&mut original) {
+            match &item {
                 TreeItem::Block(block) => {
-                    if let Some(DirectiveEnum::Extends(dir)) = block.extends_directive() {
-                        let mut extends_tree = TreeBuilder::new(component_registry.clone()).build(
-                            Tokenizer::new(PathBuf::from(format!("test-stubs/{}", dir.layout())))
-                                .tokenize(),
-                        );
-
-                        let (sections, returned) = self
-                            .pop_section_predicate(block, |block: &Block| block.section_directive());
-                        for replace in sections {
-                            let unhandled = self.replace_predicate_spot(&mut extends_tree, replace);
-                            if let Some(unhandled) = unhandled {
-                                panic!(
-                                    r#"No `yield` target found for directive target section "{}"."#,
-                                    unhandled.0
-                                )
-                            }
-                        }
-                        if let Some(block) = returned {
-                            let (slot_replace, _pop_back) = self
-                                .pop_section_predicate(block, |block: &Block| block.slot_directive());
-                            for replace in slot_replace {
-                                let unhandled = self.replace_predicate_spot(&mut extends_tree, replace);
-                                if let Some(unhandled) = unhandled {
-                                    panic!(
-                                        r#"No `slot` target found for directive target slot "{}"."#,
-                                        unhandled.0
-                                    )
+                    if let Some(DirectiveEnum::Section(section_directive)) =
+                        block.section_directive()
+                    {
+                        let mut spot = None;
+                        for (i, yield_spot) in yield_spots.iter().enumerate() {
+                            match yield_spot {
+                                TreeItem::Block(_) => {}
+                                TreeItem::Function(function) => {
+                                    if let Function::Yield(func) = function
+                                        && func.name() == section_directive.target()
+                                    {
+                                        spot = Some(yield_spots.remove(i));
+                                        break;
+                                    }
                                 }
                             }
                         }
-
-                        // todo Consider using a function for `extends` instead of a directive.
-                        // Commented code below is causing the block that holds the `extends`
-                        // directive to be prepended to the parent with the child blocks
-                        // that hold the `section` directives removed.
-                        // if let Some(block) = pop_back {
-                        //     self.transformed.push(TreeItem::Block(block));
-                        // }
-
-                        self.transformed.append(&mut extends_tree);
+                        if let Some(spot) = spot {
+                            *spot = item;
+                        }
+                        dbg!(&yield_spots);
                     } else {
-                        self.transformed.push(TreeItem::Block(block))
+                        panic!("This means there is an unhandled block that would go nowhere?")
                     }
                 }
-                TreeItem::Function(func) => {
-                    todo!()
+                TreeItem::Function(function) => {
+                    if let Function::Extend(func) = function {
+                        let mut extends_tree = TreeBuilder::new(component_registry.clone()).build(
+                            Tokenizer::new(PathBuf::from(format!("test-stubs/{}", func.layout())))
+                                .tokenize(),
+                        );
+                        self.transformed.append(&mut extends_tree);
+                        yield_spots = find_yield_spots(&mut self.transformed);
+                    }
                 }
             }
         }
@@ -142,4 +133,23 @@ impl Transformer {
         }
         Some(replace)
     }
+}
+
+fn find_yield_spots(tree: &mut Vec<TreeItem>) -> Vec<&mut TreeItem> {
+    let mut spots = vec![];
+
+    for tree_item in tree {
+        match tree_item {
+            TreeItem::Block(block) => {
+                spots.append(&mut find_yield_spots(block.children_mut()))
+            }
+            TreeItem::Function(func) => {
+                if let Function::Yield(_) = func {
+                    spots.push(tree_item)
+                }
+            }
+        }
+    }
+
+    spots
 }

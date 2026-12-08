@@ -57,7 +57,9 @@ impl TreeBuilder {
 
                     match self.item_builders.last_mut() {
                         Some(parent) => parent.add_child(item_builder),
-                        None => self.items.push(item_builder.build(&self.component_registry)),
+                        None => self
+                            .items
+                            .push(item_builder.build(&self.component_registry)),
                     }
                 }
                 Kind::AttrIdentifier(id) => {
@@ -81,7 +83,6 @@ impl TreeBuilder {
                             DirectiveEnum::ElseIf(dir) => dir.add_expr_token(expr_tok),
                             DirectiveEnum::Else(_) => panic!("Cannot add expression to else."),
                             DirectiveEnum::For(dir) => dir.add_expr_token(expr_tok),
-                            DirectiveEnum::Extends(dir) => dir.add_expr_token(expr_tok),
                             DirectiveEnum::Section(dir) => dir.add_expr_token(expr_tok),
                             DirectiveEnum::Slot(dir) => dir.add_expr_token(expr_tok),
                             DirectiveEnum::DummyMarker(dir) => dir.add_expr_token(expr_tok),
@@ -99,6 +100,13 @@ impl TreeBuilder {
                             Function::Html(html) => {
                                 if let ExprToken::String(_) = expr_tok {
                                     html.replace(expr_tok.string_trimmed())
+                                } else {
+                                    panic!("Arg must be string.");
+                                };
+                            }
+                            Function::Extend(func) => {
+                                if let ExprToken::String(_) = expr_tok {
+                                    func.set_layout(expr_tok.string_trimmed());
                                 } else {
                                     panic!("Arg must be string.");
                                 };
@@ -143,12 +151,15 @@ impl TreeBuilder {
                 Kind::FunctionIdentifier(id) => self.active_function = Some(Function::from(id)),
                 Kind::FunctionParenthesisOpen => {}
                 Kind::FunctionParenthesisClose => {
-                    self.item_builders
-                        .last_mut()
-                        .expect("Should be set.")
-                        .add_child(TreeItemBuilder::Function(Some(
+                    if let Some(builder) = self.item_builders.last_mut() {
+                        builder.add_child(TreeItemBuilder::Function(Some(
                             self.active_function.take().expect("Should be set."),
                         )));
+                    } else {
+                        self.items.push(TreeItem::Function(
+                            self.active_function.take().expect("Should be set."),
+                        ))
+                    }
                 }
                 Kind::FunctionArgComma => {}
 

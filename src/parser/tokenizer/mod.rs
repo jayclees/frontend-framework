@@ -99,6 +99,7 @@ impl Tokenizer {
                     self.pipeline(vec![
                         Pipe::ExpectIdentifierStart,
                         Pipe::ExpectCommentStart,
+                        Pipe::ExpectFunctionStart,
                         Pipe::ExpectJavaScriptSeparatorStart,
                     ])
                 }

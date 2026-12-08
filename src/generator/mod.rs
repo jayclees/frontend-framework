@@ -84,6 +84,7 @@ fn render_blocks(html: &mut String, tree: &[TreeItem], states: Vec<&Value>) {
                 match func {
                     Function::Text(_) => {}
                     Function::Html(_) => {}
+                    Function::Extend(_) => panic!("Unhandled extend function."),
                     Function::Yield(_) => panic!(
                         "Unhandled yield function. Must have accompanying `section` directive from child view."
                     ),

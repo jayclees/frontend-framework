@@ -1,14 +1,13 @@
 use crate::parser::tokenizer::directive::DirectiveEnum;
-use crate::parser::tokenizer::directive::extends_directive::{ExtendsDirective, SectionDirective};
 use crate::parser::tokenizer::event_listener::EventListener;
 use crate::parser::tokenizer::function::Function;
+use crate::parser::tokenizer::token::ExprToken;
 use crate::parser::tree_builder::TreeItem;
 use crate::parser::tree_builder::component::{AppComponent, ComponentInterface, CustomComponent};
 use crate::parser::tree_builder::infix::Infix;
 use crate::parser::tree_builder::postfix::{Postfix, ValueType};
 use serde_json::Value;
 use std::path::PathBuf;
-use crate::parser::tokenizer::token::ExprToken;
 
 #[derive(Debug)]
 pub struct Block {
@@ -105,15 +104,6 @@ impl Block {
         None
     }
 
-    pub fn extends_directive(&self) -> Option<&DirectiveEnum> {
-        for directive in self.directives.iter() {
-            if let DirectiveEnum::Extends(_) = directive {
-                return Some(directive);
-            }
-        }
-        None
-    }
-
     pub fn section_directive(&self) -> Option<&DirectiveEnum> {
         for directive in self.directives.iter() {
             if let DirectiveEnum::Section(_) = directive {
@@ -167,7 +157,6 @@ impl TreeItemBuilder {
             DirectiveEnum::For(dir) => {
                 dir.process_postfix();
             }
-            DirectiveEnum::Extends(_) => {}
             DirectiveEnum::Slot(_) => {}
             DirectiveEnum::Section(_) => {}
             _ => todo!(),
@@ -175,9 +164,7 @@ impl TreeItemBuilder {
 
         // todo allow certain directives for certain functions.
         match self {
-            TreeItemBuilder::BlockBuilder(builder) => {
-                builder.directives.push(directive);
-            }
+            TreeItemBuilder::BlockBuilder(builder) => builder.directives.push(directive),
             TreeItemBuilder::Function(_) => panic!("Cannot add child to function."),
         }
     }
@@ -235,10 +222,8 @@ impl BlockBuilder {
                     .iter()
                     .find(|(tag2, _)| tag2.to_lowercase() == tag.to_lowercase());
                 if let Some((tag, path)) = found {
-                    let mut component = Box::new(CustomComponent::new(
-                        tag.to_owned(),
-                        PathBuf::from(path),
-                    ));
+                    let mut component =
+                        Box::new(CustomComponent::new(tag.to_owned(), PathBuf::from(path)));
                     Some(component)
                 } else {
                     None
@@ -275,7 +260,7 @@ impl Attr {
         }
         Attr {
             handle,
-            postfix: infix.convert()
+            postfix: infix.convert(),
         }
     }
 

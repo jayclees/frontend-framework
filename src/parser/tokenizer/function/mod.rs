@@ -2,6 +2,7 @@
 pub enum Function {
     Text(Option<String>),
     Html(Option<String>),
+    Extend(Extend),
     Yield(Yield),
     Slot(Slot),
     Include(Include),
@@ -12,10 +13,34 @@ impl Function {
         match str.as_ref() {
             "text" => Function::Text(None),
             "html" => Function::Html(None),
+            "extend" => Function::Extend(Extend::empty()),
             "yield" => Function::Yield(Yield::empty()),
             "include" => Function::Include(Include::empty()),
             _ => panic!("Unknown function identifier."),
         }
+    }
+}
+
+#[derive(Debug)]
+pub(crate) struct Extend {
+    layout: Option<String>,
+}
+
+impl Extend {
+    pub(crate) fn empty() -> Extend {
+        Extend { layout: None }
+    }
+
+    pub(crate) fn layout(&self) -> &String {
+        self.layout.as_ref().unwrap()
+    }
+
+    pub(crate) fn set_layout(&mut self, layout: String) {
+        if self.layout.is_some() {
+            panic!("Cannot set layout twice.")
+        }
+
+        self.layout = Some(layout);
     }
 }
 

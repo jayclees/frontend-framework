@@ -15,5 +15,5 @@ pub(crate) fn run(source: PathBuf) -> Vec<TreeItem> {
 
     let mut tokenizer = Tokenizer::new(source);
     let tree = TreeBuilder::new(component_registry.clone()).build(tokenizer.tokenize());
-    Transformer::new(tree).transform(&component_registry)
+    Transformer::new().transform(tree, &component_registry)
 }
