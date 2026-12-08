@@ -1,3 +1,4 @@
+mod component;
 mod directive;
 mod function;
 mod generator;

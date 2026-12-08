@@ -1,9 +1,9 @@
+use crate::component::{AppComponent, ComponentInterface, CustomComponent};
 use crate::directive::Directive;
 use crate::function::Function;
 use crate::parser::tokenizer::event_listener::EventListener;
 use crate::parser::tokenizer::token::ExprToken;
 use crate::parser::tree_builder::TreeItem;
-use crate::parser::tree_builder::component::{AppComponent, ComponentInterface, CustomComponent};
 use crate::parser::tree_builder::infix::Infix;
 use crate::parser::tree_builder::postfix::{Postfix, ValueType};
 use serde_json::Value;

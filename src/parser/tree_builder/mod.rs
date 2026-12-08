@@ -1,5 +1,4 @@
 pub mod block;
-pub mod component;
 pub(crate) mod infix;
 pub(crate) mod postfix;
 pub(crate) mod transformer;
