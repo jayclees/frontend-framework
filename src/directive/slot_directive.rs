@@ -1,5 +1,5 @@
 use crate::directive::set_string;
-use crate::parser::tokenizer::token::ExprToken;
+use crate::tokenizer::token::ExprToken;
 
 #[derive(Debug)]
 pub struct SlotDirective {

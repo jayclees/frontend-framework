@@ -1,4 +1,4 @@
-use crate::parser::tokenizer::token::ExprToken;
+use crate::tokenizer::token::ExprToken;
 
 /// This is for testing
 #[derive(Debug)]

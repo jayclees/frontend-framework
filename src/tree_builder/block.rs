@@ -1,8 +1,8 @@
 use crate::component::{AppComponent, ComponentInterface, CustomComponent};
 use crate::directive::Directive;
 use crate::function::Function;
-use crate::parser::tokenizer::event_listener::EventListener;
-use crate::parser::tokenizer::token::ExprToken;
+use crate::tokenizer::event_listener::EventListener;
+use crate::tokenizer::token::ExprToken;
 use crate::tree_builder::TreeItem;
 use crate::tree_builder::infix::Infix;
 use crate::tree_builder::postfix::{Postfix, ValueType};

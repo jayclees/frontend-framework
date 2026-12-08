@@ -1,5 +1,5 @@
 use crate::directive::{add_expr_token, evaluate_is_true};
-use crate::parser::tokenizer::token::ExprToken;
+use crate::tokenizer::token::ExprToken;
 use crate::tree_builder::infix::Infix;
 use crate::tree_builder::postfix::Postfix;
 use serde_json::Value;

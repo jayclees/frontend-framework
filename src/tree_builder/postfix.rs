@@ -1,5 +1,5 @@
 use crate::helper::value_as_string;
-use crate::parser::tokenizer::token::{ExprToken, Operator};
+use crate::tokenizer::token::{ExprToken, Operator};
 use serde_json::{Number, Value};
 
 /// Read:

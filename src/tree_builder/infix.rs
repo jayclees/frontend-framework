@@ -1,4 +1,4 @@
-use crate::parser::tokenizer::token::{ExprToken, Operator};
+use crate::tokenizer::token::{ExprToken, Operator};
 use crate::tree_builder::postfix::{Part, Postfix};
 
 #[derive(Debug, Clone)]

@@ -1,6 +1,6 @@
 use crate::directive::Directive;
 use crate::function::Function;
-use crate::parser::tokenizer::Tokenizer;
+use crate::tokenizer::Tokenizer;
 use crate::tree_builder::block::Block;
 use crate::tree_builder::{TreeBuilder, TreeItem};
 use std::collections::HashMap;

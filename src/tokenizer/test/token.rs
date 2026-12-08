@@ -1,4 +1,4 @@
-use crate::parser::tokenizer::token::{ExprToken, Kind, Operator};
+use crate::tokenizer::token::{ExprToken, Kind, Operator};
 
 #[test]
 #[rustfmt::skip]

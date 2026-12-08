@@ -1,6 +1,6 @@
 use crate::helper::value_as_string;
-use crate::parser::tokenizer::Tokenizer;
-use crate::parser::tokenizer::token::{ExprToken, Token};
+use crate::tokenizer::Tokenizer;
+use crate::tokenizer::token::{ExprToken, Token};
 use crate::tree_builder::block::Attr;
 use crate::tree_builder::postfix::ValueType;
 use serde_json::Value;

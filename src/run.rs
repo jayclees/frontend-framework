@@ -1,7 +1,7 @@
-use std::path::PathBuf;
-use crate::parser::tokenizer::Tokenizer;
-use crate::tree_builder::{TreeBuilder, TreeItem};
+use crate::tokenizer::Tokenizer;
 use crate::tree_builder::transformer::Transformer;
+use crate::tree_builder::{TreeBuilder, TreeItem};
+use std::path::PathBuf;
 
 pub(crate) fn run(source: PathBuf) -> Vec<TreeItem> {
     let component_registry: Vec<(String, String)> =

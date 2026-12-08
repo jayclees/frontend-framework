@@ -1,5 +1,5 @@
-use crate::parser::tokenizer::Tokenizer;
-use crate::parser::tokenizer::test::{file, match_tokens_to_source};
+use crate::tokenizer::Tokenizer;
+use crate::tokenizer::test::{file, match_tokens_to_source};
 
 #[test]
 fn event_0001() {

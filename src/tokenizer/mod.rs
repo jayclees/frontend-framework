@@ -6,11 +6,11 @@ mod test;
 pub(crate) mod token;
 
 use crate::directive::{Directive, DirectiveValueType};
-use crate::parser::tokenizer::helper::{
+use crate::tokenizer::helper::{
     is_valid_var_char, is_valid_var_start, most_recent_parenthesis_open,
 };
-use crate::parser::tokenizer::state::Pipe;
-use crate::parser::tokenizer::token::{ExprToken, Operator, OperatorMatchResult};
+use crate::tokenizer::state::Pipe;
+use crate::tokenizer::token::{ExprToken, Operator, OperatorMatchResult};
 use state::State;
 use std::assert_matches;
 use std::cell::RefCell;
@@ -605,7 +605,7 @@ Current State: "{}", Line: {}, Column: {}, Char: "{}""#,
     }
 
     fn _match_with_source(&self) {
-        let source = read_to_string("test-stubs/welcome.app").unwrap();
+        let source = read_to_string("../../test-stubs/welcome.app").unwrap();
         let mut source = RefCell::new(source.chars());
         let mut highlighted = String::new();
         let mut prev: Option<&Token> = None;
@@ -646,7 +646,7 @@ Current State: "{}", Line: {}, Column: {}, Char: "{}""#,
             .as_str(),
         );
 
-        let layout = read_to_string("generated/layout.html")
+        let layout = read_to_string("../../generated/layout.html")
             .unwrap()
             .replace("{REPLACE}", highlighted.as_str());
         let bytes = layout.as_bytes();
@@ -654,7 +654,7 @@ Current State: "{}", Line: {}, Column: {}, Char: "{}""#,
             .create(true)
             .truncate(true)
             .write(true)
-            .open("generated/generated.html")
+            .open("../../generated/generated.html")
             .unwrap()
             .write(bytes);
 

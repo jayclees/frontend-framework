@@ -6,14 +6,14 @@ mod expression;
 mod token;
 
 use super::Tokenizer;
-use crate::parser::tokenizer::token::{Kind, Token};
+use crate::tokenizer::token::{Kind, Token};
 use std::fs::read_to_string;
 use std::io;
 use std::panic::UnwindSafe;
 use std::path::PathBuf;
 
 fn base_path(path: &'static str) -> PathBuf {
-    PathBuf::from("test-stubs").join(path)
+    PathBuf::from("../../../test-stubs").join(path)
 }
 
 fn file(path: &'static str) -> io::Result<String> {

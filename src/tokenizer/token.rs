@@ -284,11 +284,11 @@ pub enum Operator {
 }
 
 impl Operator {
-    pub(super) fn is_operator_char(char: char) -> bool {
+    pub(crate) fn is_operator_char(char: char) -> bool {
         ['+', '-', '*', '/', '%', '=', '<', '>', '!', '&', '|'].contains(&char)
     }
 
-    pub(super) fn get_match(buf: &str) -> OperatorMatchResult {
+    pub(crate) fn get_match(buf: &str) -> OperatorMatchResult {
         match buf {
             "+" => OperatorMatchResult::Matched(Operator::Plus),
             "-" => OperatorMatchResult::Matched(Operator::Minus),
@@ -301,7 +301,7 @@ impl Operator {
         }
     }
 
-    pub(super) fn get_exact(buf: &str) -> Option<Operator> {
+    pub(crate) fn get_exact(buf: &str) -> Option<Operator> {
         match buf {
             "+" => Some(Operator::Plus),
             "-" => Some(Operator::Minus),
@@ -314,7 +314,7 @@ impl Operator {
         }
     }
 
-    pub(super) fn symbol(&self) -> &'static str {
+    pub(crate) fn symbol(&self) -> &'static str {
         match self {
             Operator::Plus => "+",
             Operator::Minus => "-",
@@ -404,7 +404,7 @@ impl Display for Operator {
     }
 }
 
-pub(super) enum OperatorMatchResult {
+pub(crate) enum OperatorMatchResult {
     Matched(Operator),
     MultipleMatches,
     None,

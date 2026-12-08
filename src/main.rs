@@ -4,14 +4,15 @@ mod function;
 mod generator;
 mod helper;
 mod parser;
-mod tree_builder;
 mod run;
+pub mod tokenizer;
+mod tree_builder;
 
 use crate::generator::Generator;
+use crate::run::run;
 use serde_json::Value;
 use std::fs::read_to_string;
 use std::path::PathBuf;
-use crate::run::run;
 
 fn main() {
     let tree = run(PathBuf::from("test-stubs/basic.app"));

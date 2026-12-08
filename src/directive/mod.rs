@@ -10,7 +10,7 @@ pub mod slot_directive;
 use crate::directive::section_directive::SectionDirective;
 use crate::directive::slot_directive::SlotDirective;
 use crate::helper::value_as_bool;
-use crate::parser::tokenizer::token::ExprToken;
+use crate::tokenizer::token::ExprToken;
 use crate::tree_builder::infix::Infix;
 use crate::tree_builder::postfix::{Postfix, ValueType};
 use dummy_marker_directive::DummyMarkerDirective;
