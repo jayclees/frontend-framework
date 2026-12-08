@@ -7,8 +7,10 @@ div {
         text: "increment"
     }
 }
+/*
 '''js
 $host.addEventListener('click', () => {
     console.log('clicked')
     $set('counter', $get('counter') + 1)
 })
+*/

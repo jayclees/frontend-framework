@@ -371,14 +371,16 @@ impl Tokenizer {
             }
         }
 
-        if self.state_history.len() == 2 {
-            if self.state() == &State::ParsingLineComment {
+        match self.state() {
+            State::ParsingLineComment => {
                 self.push_token(Kind::LineComment(self.buf.clone()));
                 self.pop_state_type(State::ParsingLineComment);
-            } else if self.state() == &State::GatheringJavaScript {
+            }
+            State::GatheringJavaScript => {
                 self.push_token(Kind::JavaScript(self.buf.clone()));
                 self.pop_state_type(State::GatheringJavaScript);
             }
+            _ => {}
         }
 
         // All states should have been popped, and we should be back to start
