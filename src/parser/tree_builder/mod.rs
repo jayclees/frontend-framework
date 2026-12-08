@@ -8,8 +8,8 @@ use super::tokenizer::token::{ExprToken, Kind, Token};
 use super::tree_builder::block::{AttrBuilder, TreeItemBuilder};
 use crate::directive::Directive;
 use crate::directive::for_directive::Receiving;
+use crate::function::Function;
 use crate::parser::tokenizer::event_listener::EventListener;
-use crate::parser::tokenizer::function::Function;
 use block::{Block, BlockBuilder};
 
 pub struct TreeBuilder {

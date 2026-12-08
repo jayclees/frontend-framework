@@ -1,5 +1,4 @@
 pub(crate) mod event_listener;
-pub mod function;
 mod helper;
 mod state;
 #[cfg(test)]

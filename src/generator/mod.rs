@@ -2,8 +2,8 @@
 mod test;
 
 use crate::directive::Directive;
+use crate::function::Function;
 use crate::helper::value_as_string;
-use crate::parser::tokenizer::function::Function;
 use crate::parser::tree_builder::TreeItem;
 use crate::parser::tree_builder::block::{Attr, Block, ControlFlowResult};
 use crate::parser::tree_builder::postfix::ValueType;
