@@ -5,9 +5,11 @@ pub mod else_if_directive;
 pub mod extends_directive;
 pub mod for_directive;
 pub mod if_directive;
+pub mod slot_directive;
 
 use crate::helper::value_as_bool;
 use crate::parser::tokenizer::directive::extends_directive::SectionDirective;
+use crate::parser::tokenizer::directive::slot_directive::SlotDirective;
 use crate::parser::tokenizer::token::ExprToken;
 use crate::parser::tree_builder::infix::Infix;
 use crate::parser::tree_builder::postfix::{Postfix, ValueType};
@@ -29,6 +31,7 @@ pub(crate) enum DirectiveEnum {
     For(ForDirective),
     Extends(ExtendsDirective),
     Section(SectionDirective),
+    Slot(SlotDirective),
     DummyMarker(DummyMarkerDirective),
     DummyString(DummyStringDirective),
 }
@@ -42,6 +45,7 @@ impl DirectiveEnum {
             "for" => Self::For(ForDirective::new()),
             "extends" => Self::Extends(ExtendsDirective::new()),
             "section" => Self::Section(SectionDirective::new()),
+            "slot" => Self::Slot(SlotDirective::new()),
             "dummymarker" => Self::DummyMarker(DummyMarkerDirective::new()),
             "dummystring" => Self::DummyString(DummyStringDirective::new()),
             _ => todo!("Allow custom directives?"),
@@ -54,10 +58,11 @@ impl DirectiveEnum {
             DirectiveEnum::ElseIf(_) => DirectiveValueType::Expression,
             DirectiveEnum::Else(_) => DirectiveValueType::None,
             DirectiveEnum::For(_) => DirectiveValueType::ForStatement,
-            DirectiveEnum::DummyMarker(_) => DirectiveValueType::None,
-            DirectiveEnum::DummyString(_) => DirectiveValueType::String,
             DirectiveEnum::Extends(_) => DirectiveValueType::String,
             DirectiveEnum::Section(_) => DirectiveValueType::String,
+            DirectiveEnum::Slot(_) => DirectiveValueType::String,
+            DirectiveEnum::DummyMarker(_) => DirectiveValueType::None,
+            DirectiveEnum::DummyString(_) => DirectiveValueType::String,
         }
     }
 }

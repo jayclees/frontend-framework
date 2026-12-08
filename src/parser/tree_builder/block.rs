@@ -105,19 +105,28 @@ impl Block {
         None
     }
 
-    pub fn extends_directive(&self) -> Option<&ExtendsDirective> {
+    pub fn extends_directive(&self) -> Option<&DirectiveEnum> {
         for directive in self.directives.iter() {
-            if let DirectiveEnum::Extends(dir) = directive {
-                return Some(dir);
+            if let DirectiveEnum::Extends(_) = directive {
+                return Some(directive);
             }
         }
         None
     }
 
-    pub fn section_directive(&self) -> Option<&SectionDirective> {
+    pub fn section_directive(&self) -> Option<&DirectiveEnum> {
         for directive in self.directives.iter() {
-            if let DirectiveEnum::Section(dir) = directive {
-                return Some(dir);
+            if let DirectiveEnum::Section(_) = directive {
+                return Some(directive);
+            }
+        }
+        None
+    }
+
+    pub fn slot_directive(&self) -> Option<&DirectiveEnum> {
+        for directive in self.directives.iter() {
+            if let DirectiveEnum::Slot(_) = directive {
+                return Some(directive);
             }
         }
         None
@@ -158,12 +167,9 @@ impl TreeItemBuilder {
             DirectiveEnum::For(dir) => {
                 dir.process_postfix();
             }
-            DirectiveEnum::Extends(dir) => {
-                // do nothing?
-            }
-            DirectiveEnum::Section(dir) => {
-                // do nothing?
-            }
+            DirectiveEnum::Extends(_) => {}
+            DirectiveEnum::Slot(_) => {}
+            DirectiveEnum::Section(_) => {}
             _ => todo!(),
         }
 

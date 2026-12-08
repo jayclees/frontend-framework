@@ -83,6 +83,7 @@ impl TreeBuilder {
                             DirectiveEnum::For(dir) => dir.add_expr_token(expr_tok),
                             DirectiveEnum::Extends(dir) => dir.add_expr_token(expr_tok),
                             DirectiveEnum::Section(dir) => dir.add_expr_token(expr_tok),
+                            DirectiveEnum::Slot(dir) => dir.add_expr_token(expr_tok),
                             DirectiveEnum::DummyMarker(dir) => dir.add_expr_token(expr_tok),
                             DirectiveEnum::DummyString(dir) => dir.add_expr_token(expr_tok),
                         }
@@ -103,6 +104,13 @@ impl TreeBuilder {
                                 };
                             }
                             Function::Yield(func) => {
+                                if let ExprToken::String(_) = expr_tok {
+                                    func.set_name(expr_tok.string_trimmed());
+                                } else {
+                                    panic!("Arg must be string.");
+                                };
+                            }
+                            Function::Slot(func) => {
                                 if let ExprToken::String(_) = expr_tok {
                                     func.set_name(expr_tok.string_trimmed());
                                 } else {

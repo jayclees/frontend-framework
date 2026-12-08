@@ -3,6 +3,7 @@ pub enum Function {
     Text(Option<String>),
     Html(Option<String>),
     Yield(Yield),
+    Slot(Slot),
     Include(Include),
 }
 
@@ -27,7 +28,30 @@ impl Yield {
     pub(crate) fn empty() -> Yield {
         Yield { name: None }
     }
-    
+
+    pub(crate) fn name(&self) -> &String {
+        self.name.as_ref().unwrap()
+    }
+
+    pub(crate) fn set_name(&mut self, name: String) {
+        if self.name.is_some() {
+            panic!("Cannot set name twice.")
+        }
+
+        self.name = Some(name);
+    }
+}
+
+#[derive(Debug)]
+pub(crate) struct Slot {
+    name: Option<String>,
+}
+
+impl Slot {
+    pub(crate) fn empty() -> Slot {
+        Slot { name: None }
+    }
+
     pub(crate) fn name(&self) -> &String {
         self.name.as_ref().unwrap()
     }

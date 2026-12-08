@@ -87,6 +87,9 @@ fn render_blocks(html: &mut String, tree: &[TreeItem], states: Vec<&Value>) {
                     Function::Yield(_) => panic!(
                         "Unhandled yield function. Must have accompanying `section` directive from child view."
                     ),
+                    Function::Slot(_) => panic!(
+                        "Unhandled slot function. Must have accompanying `slot` directive from child view."
+                    ),
                     Function::Include(_) => {}
                 }
                 todo!()
