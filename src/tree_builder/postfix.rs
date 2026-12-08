@@ -11,7 +11,7 @@ pub struct Postfix {
 }
 
 impl Postfix {
-    pub(super) fn new(postfix: Vec<Part>) -> Postfix {
+    pub(crate) fn new(postfix: Vec<Part>) -> Postfix {
         Postfix { postfix }
     }
 
@@ -121,7 +121,7 @@ impl Postfix {
 }
 
 #[derive(Debug)]
-pub(super) enum Part {
+pub(crate) enum Part {
     Operand(ExprToken),
     VarOperand(Vec<ExprToken>),
     Operator(Operator),

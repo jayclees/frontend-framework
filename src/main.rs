@@ -4,6 +4,7 @@ mod function;
 mod generator;
 mod helper;
 mod parser;
+mod tree_builder;
 
 use crate::generator::Generator;
 use crate::parser::run;

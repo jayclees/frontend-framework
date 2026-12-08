@@ -1,10 +1,9 @@
 use crate::parser::tokenizer::Tokenizer;
-use crate::parser::tree_builder::transformer::Transformer;
-use crate::parser::tree_builder::{TreeBuilder, TreeItem};
+use crate::tree_builder::transformer::Transformer;
+use crate::tree_builder::{TreeBuilder, TreeItem};
 use std::path::PathBuf;
 
 pub mod tokenizer;
-pub mod tree_builder;
 
 // todo: implement Action struct (for things like event handlers)
 // todo: implement Expression struct (for directives like [if: $expr]

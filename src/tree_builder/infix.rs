@@ -1,5 +1,5 @@
 use crate::parser::tokenizer::token::{ExprToken, Operator};
-use crate::parser::tree_builder::postfix::{Part, Postfix};
+use crate::tree_builder::postfix::{Part, Postfix};
 
 #[derive(Debug, Clone)]
 pub(crate) struct Infix {

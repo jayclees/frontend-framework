@@ -1,6 +1,6 @@
 use crate::parser::tokenizer::token::ExprToken;
-use crate::parser::tree_builder::infix::Infix;
-use crate::parser::tree_builder::postfix::{Postfix, ValueType};
+use crate::tree_builder::infix::Infix;
+use crate::tree_builder::postfix::{Postfix, ValueType};
 use serde_json::{Value, json};
 use std::assert_matches;
 

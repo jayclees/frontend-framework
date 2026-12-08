@@ -1,8 +1,8 @@
 use crate::directive::Directive;
 use crate::function::Function;
 use crate::parser::tokenizer::Tokenizer;
-use crate::parser::tree_builder::block::Block;
-use crate::parser::tree_builder::{TreeBuilder, TreeItem};
+use crate::tree_builder::block::Block;
+use crate::tree_builder::{TreeBuilder, TreeItem};
 use std::collections::HashMap;
 use std::path::PathBuf;
 

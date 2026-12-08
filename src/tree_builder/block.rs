@@ -3,9 +3,9 @@ use crate::directive::Directive;
 use crate::function::Function;
 use crate::parser::tokenizer::event_listener::EventListener;
 use crate::parser::tokenizer::token::ExprToken;
-use crate::parser::tree_builder::TreeItem;
-use crate::parser::tree_builder::infix::Infix;
-use crate::parser::tree_builder::postfix::{Postfix, ValueType};
+use crate::tree_builder::TreeItem;
+use crate::tree_builder::infix::Infix;
+use crate::tree_builder::postfix::{Postfix, ValueType};
 use serde_json::Value;
 use std::path::PathBuf;
 
@@ -276,7 +276,7 @@ impl Attr {
 #[derive(Debug)]
 pub struct AttrBuilder {
     handle: String,
-    pub(super) infix: Option<Infix>,
+    pub(crate) infix: Option<Infix>,
 }
 
 impl AttrBuilder {
