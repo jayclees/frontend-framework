@@ -140,9 +140,7 @@ fn find_yield_spots(tree: &mut Vec<TreeItem>) -> Vec<&mut TreeItem> {
 
     for tree_item in tree {
         match tree_item {
-            TreeItem::Block(block) => {
-                spots.append(&mut find_yield_spots(block.children_mut()))
-            }
+            TreeItem::Block(block) => spots.append(&mut find_yield_spots(block.children_mut())),
             TreeItem::Function(func) => {
                 if let Function::Yield(_) = func {
                     spots.push(tree_item)

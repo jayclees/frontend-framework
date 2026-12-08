@@ -2,9 +2,9 @@ pub mod dummy_marker_directive;
 pub mod dummy_string_directive;
 pub mod else_directive;
 pub mod else_if_directive;
-pub mod section_directive;
 pub mod for_directive;
 pub mod if_directive;
+pub mod section_directive;
 pub mod slot_directive;
 
 use crate::helper::value_as_bool;

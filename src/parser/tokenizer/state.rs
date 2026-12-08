@@ -92,7 +92,8 @@ impl Display for State {
                 State::ParsingDirectiveValue => "ParsingDirectiveValue",
                 State::DirectiveExprStart => "DirectiveExprStart",
                 State::ExpectDirectiveClose => "ExpectDirectiveClose",
-                State::ExpectForItemVarParenthesisOpenOrVarStart => "ExpectForItemVarParenthesisOpenOrVarStart",
+                State::ExpectForItemVarParenthesisOpenOrVarStart =>
+                    "ExpectForItemVarParenthesisOpenOrVarStart",
                 State::ParsedForParenthesisOpen => "ParsedForParenthesisOpen",
                 State::ExpectForItemVarParenthesisClose => "ExpectForItemVarParenthesisClose",
                 State::ExpectForItemIndexVarStart => "ExpectForItemIndexVarStart",
@@ -208,7 +209,7 @@ pub(super) enum Pipe {
     ExpectFractionalNumberStart,
     ParseFractionalNumber,
     ExpectConcatenationOperator,
-    
+
     // JavaScript section
     ExpectJavaScriptSeparatorStart,
     ParseJavaScriptSeparator,

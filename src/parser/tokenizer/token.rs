@@ -81,7 +81,7 @@ pub enum Kind {
     ForDirectiveParenthesisClose,
     ForDirectiveInKeyword,
     ForDirectiveIndexComma,
-    
+
     // Etc...
     JavaScriptSectionSeparator,
     JavaScript(String),

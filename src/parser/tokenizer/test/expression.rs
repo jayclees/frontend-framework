@@ -199,11 +199,14 @@ fn decimal_0009() {
 
 #[test]
 fn decimal_0010_fail() {
-    assert_fails(|| {
-        let string = file("expression/decimal_0010_fail").unwrap();
-        let mut tokenizer = Tokenizer::from_string(string.clone());
-        tokenizer.tokenize();
-    }, "Pipeline finished unhandled. Unexpected token \".\", State: \"ExprParsedNumber\".\n(inline string):2:14");
+    assert_fails(
+        || {
+            let string = file("expression/decimal_0010_fail").unwrap();
+            let mut tokenizer = Tokenizer::from_string(string.clone());
+            tokenizer.tokenize();
+        },
+        "Pipeline finished unhandled. Unexpected token \".\", State: \"ExprParsedNumber\".\n(inline string):2:14",
+    );
 }
 
 #[test]
@@ -271,9 +274,12 @@ fn neg_decimal_0009() {
 
 #[test]
 fn neg_decimal_0010_fail() {
-    assert_fails(|| {
-        let string = file("expression/neg_decimal_0010_fail").unwrap();
-        let mut tokenizer = Tokenizer::from_string(string.clone());
-        tokenizer.tokenize();
-    }, "Pipeline finished unhandled. Unexpected token \".\", State: \"ExprParsedNumber\".\n(inline string):2:15");
+    assert_fails(
+        || {
+            let string = file("expression/neg_decimal_0010_fail").unwrap();
+            let mut tokenizer = Tokenizer::from_string(string.clone());
+            tokenizer.tokenize();
+        },
+        "Pipeline finished unhandled. Unexpected token \".\", State: \"ExprParsedNumber\".\n(inline string):2:15",
+    );
 }

@@ -95,14 +95,12 @@ impl Tokenizer {
             }
 
             match self.state() {
-                State::Start => {
-                    self.pipeline(vec![
-                        Pipe::ExpectIdentifierStart,
-                        Pipe::ExpectCommentStart,
-                        Pipe::ExpectFunctionStart,
-                        Pipe::ExpectJavaScriptSeparatorStart,
-                    ])
-                }
+                State::Start => self.pipeline(vec![
+                    Pipe::ExpectIdentifierStart,
+                    Pipe::ExpectCommentStart,
+                    Pipe::ExpectFunctionStart,
+                    Pipe::ExpectJavaScriptSeparatorStart,
+                ]),
                 State::ResolvingCommentType => self.pipeline(vec![Pipe::ResolveCommentType]),
                 State::ParsingLineComment => self.pipeline(vec![Pipe::ParseLineComment]),
                 State::ParsingBlockComment => self.pipeline(vec![Pipe::ParseBlockComment]),
@@ -365,8 +363,10 @@ impl Tokenizer {
                     Pipe::ExpectDirectiveClose,
                 ]),
                 State::ExprParsedNegativeOperator => self.pipeline(vec![Pipe::ExpectNumberStart]),
-                State::ParsingJavascriptSeparator => self.pipeline(vec![Pipe::ParseJavaScriptSeparator]),
-                State::GatheringJavaScript => self.pipeline(vec![Pipe::GatherJavaScript])
+                State::ParsingJavascriptSeparator => {
+                    self.pipeline(vec![Pipe::ParseJavaScriptSeparator])
+                }
+                State::GatheringJavaScript => self.pipeline(vec![Pipe::GatherJavaScript]),
             }
         }
 

@@ -80,11 +80,14 @@ fn attribute_0011() {
 
 #[test]
 fn attribute_0011_fail() {
-    assert_fails(|| {
-        let string = file("attribute/attribute_0011_fail").unwrap();
-        let mut tokenizer = Tokenizer::from_string(string);
-        tokenizer.tokenize();
-    }, "Pipeline finished unhandled. Unexpected token \"c\", State: \"ExprParsedString\".\n(inline string):3:5");
+    assert_fails(
+        || {
+            let string = file("attribute/attribute_0011_fail").unwrap();
+            let mut tokenizer = Tokenizer::from_string(string);
+            tokenizer.tokenize();
+        },
+        "Pipeline finished unhandled. Unexpected token \"c\", State: \"ExprParsedString\".\n(inline string):3:5",
+    );
 }
 
 #[test]
@@ -138,9 +141,12 @@ fn attribute_0018() {
 
 #[test]
 fn attribute_0019_fail() {
-    assert_fails(|| {
-        let string = file("attribute/attribute_0019_fail").unwrap();
-        let mut tokenizer = Tokenizer::from_string(string);
-        tokenizer.tokenize();
-    }, r#"Unexpected token ":" at line: 1, column: 5. State: "ResolvingIdentifier""#);
+    assert_fails(
+        || {
+            let string = file("attribute/attribute_0019_fail").unwrap();
+            let mut tokenizer = Tokenizer::from_string(string);
+            tokenizer.tokenize();
+        },
+        r#"Unexpected token ":" at line: 1, column: 5. State: "ResolvingIdentifier""#,
+    );
 }

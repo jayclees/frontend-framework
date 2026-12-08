@@ -1,12 +1,11 @@
 use crate::helper::value_as_string;
+use crate::parser::tokenizer::Tokenizer;
 use crate::parser::tokenizer::token::{ExprToken, Token};
 use crate::parser::tree_builder::block::Attr;
 use crate::parser::tree_builder::postfix::ValueType;
 use serde_json::Value;
 use std::fmt::Debug;
 use std::path::PathBuf;
-use crate::parser::tokenizer::Tokenizer;
-use crate::parser::tree_builder::TreeItem;
 
 pub trait ComponentInterface: Debug {
     fn id(&self) -> &str;
