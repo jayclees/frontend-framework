@@ -43,10 +43,17 @@ impl Transformer {
                         }
                         if let Some(spot) = spot {
                             *spot = item;
+                        } else {
+                            panic!(
+                                "Target `@yield(\"{}\")` function not found for `[section: \"{}\"]` directive.",
+                                section_directive.target(),
+                                section_directive.target(),
+                            )
                         }
-                        dbg!(&yield_spots);
                     } else {
-                        panic!("This means there is an unhandled block that would go nowhere?")
+                        panic!(
+                            "All blocks must be assigned to a yield slot. Use `section` directive."
+                        )
                     }
                 }
                 TreeItem::Function(function) => {
