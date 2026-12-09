@@ -1,7 +1,7 @@
 mod tokenizer;
 
 use crate::tokenizer::Tokenizer;
-use crate::tokenizer::token::{Kind, Token};
+use crate::tokenizer::token::Token;
 use std::fs::read_to_string;
 use std::io;
 use std::panic::UnwindSafe;
