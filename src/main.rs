@@ -7,6 +7,8 @@ mod helper;
 mod run;
 mod tokenizer;
 mod tree_builder;
+#[cfg(test)]
+mod test;
 
 use crate::config::Config;
 use crate::generator::Generator;

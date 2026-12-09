@@ -1,5 +1,5 @@
 use crate::tokenizer::Tokenizer;
-use crate::tokenizer::test::{assert_fails, file, match_tokens_to_source};
+use super::{assert_fails, file, match_tokens_to_source};
 
 #[test]
 fn string_0001() {

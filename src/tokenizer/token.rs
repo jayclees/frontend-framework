@@ -40,12 +40,6 @@ impl Token {
     pub fn kind_mut(&mut self) -> &mut Option<Kind> {
         &mut self.kind
     }
-
-    #[cfg(test)]
-    pub fn test(&self, source: &str) -> bool {
-        let source_str = &source[self.start..self.end];
-        source_str == self.kind.as_ref().unwrap().symbol()
-    }
 }
 
 #[derive(Debug)]

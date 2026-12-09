@@ -1,5 +1,5 @@
+use super::{file, match_token, match_tokens_to_source};
 use crate::tokenizer::Tokenizer;
-use crate::tokenizer::test::{file, match_tokens_to_source};
 
 #[test]
 fn event_0001() {
@@ -22,7 +22,7 @@ fn event_0003() {
     let tokens = tokenizer.tokenize();
     for token in tokens {
         // dbg!(token);
-        assert!(token.test(string.as_ref()))
+        assert!(match_token(&token, string.as_ref()))
     }
 }
 
@@ -33,7 +33,7 @@ fn event_0004() {
     let tokens = tokenizer.tokenize();
     for token in tokens {
         // dbg!(token);
-        assert!(token.test(string.as_ref()))
+        assert!(match_token(&token, string.as_ref()))
     }
 }
 

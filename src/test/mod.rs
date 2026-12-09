@@ -5,7 +5,7 @@ mod event;
 mod expression;
 mod token;
 
-use super::Tokenizer;
+use crate::tokenizer::Tokenizer;
 use crate::tokenizer::token::{Kind, Token};
 use std::fs::read_to_string;
 use std::io;
@@ -29,6 +29,11 @@ fn assert_fails<R, F: FnOnce() -> R + UnwindSafe>(f: F, expected_msg: &'static s
     assert_eq!(expected_msg, *msg);
 }
 
+pub fn match_token(token: &Token, source: &str) -> bool {
+    let source_str = &source[token.start()..token.end()];
+    source_str == token.kind().symbol()
+}
+
 /// Loop through tokens and check with source string if token matches original source.
 fn match_tokens_to_source(source: String, tokens: Vec<Token>) {
     // todo ensure there are no overlapping/duplicate tokens
@@ -50,7 +55,7 @@ fn match_tokens_to_source(source: String, tokens: Vec<Token>) {
 
         // dbg!(token.kind(), token.start(), token.end());
         // dbg!(&source[token.start()..token.end()]);
-        assert!(token.test(source.as_ref()));
+        assert!(match_token(&token, source.as_ref()));
 
         start = token.end();
     }
@@ -71,41 +76,56 @@ fn match_tokens_to_source(source: String, tokens: Vec<Token>) {
 #[test]
 fn token_test_method() {
     let string = "Page {}";
-    assert!(Token::new(0, Kind::BlockIdentifier("Page".to_owned())).test(string));
-    assert!(Token::new(5, Kind::BlockOpen).test(string));
-    assert!(Token::new(6, Kind::BlockClose).test(string));
+    assert!(match_token(
+        &Token::new(0, Kind::BlockIdentifier("Page".to_owned())),
+        string
+    ));
+    assert!(match_token(&Token::new(5, Kind::BlockOpen), string));
+    assert!(match_token(&Token::new(6, Kind::BlockClose), string));
 }
 
 #[test]
 fn token_test_method_wrong_token_type_1() {
     let string = "Page {}";
-    assert!(!Token::new(5, Kind::DirectiveOpen).test(string));
-    assert!(!Token::new(6, Kind::DirectiveClose).test(string));
+    assert!(!match_token(&Token::new(5, Kind::DirectiveOpen), string));
+    assert!(!match_token(&Token::new(6, Kind::DirectiveClose), string));
 }
 
 #[test]
 fn token_test_method_wrong_token_type_2() {
     let string = "Page {}";
     // Attempt to match BlockOpen with a } and vice versa
-    assert!(!Token::new(5, Kind::BlockClose).test(string));
-    assert!(!Token::new(6, Kind::BlockOpen).test(string));
+    assert!(!match_token(&Token::new(5, Kind::BlockClose), string));
+    assert!(!match_token(&Token::new(6, Kind::BlockOpen), string));
 }
 
 #[test]
 fn token_test_method_wrong_string_match() {
     let string = "Page {}";
-    assert!(!Token::new(0, Kind::BlockIdentifier("asdf".to_owned())).test(string));
+    assert!(!match_token(
+        &Token::new(0, Kind::BlockIdentifier("asdf".to_owned())),
+        string
+    ));
 }
 
 #[test]
 fn token_test_method_fails_on_shifted_string_match() {
     let string = "Page { body {} }";
     // Test match is good
-    assert!(Token::new(7, Kind::BlockIdentifier("body".to_owned())).test(string));
+    assert!(match_token(
+        &Token::new(7, Kind::BlockIdentifier("body".to_owned())),
+        string
+    ));
 
     // Test shifted matches
-    assert!(!Token::new(6, Kind::BlockIdentifier("body".to_owned())).test(string));
-    assert!(!Token::new(8, Kind::BlockIdentifier("body".to_owned())).test(string));
+    assert!(!match_token(
+        &Token::new(6, Kind::BlockIdentifier("body".to_owned())),
+        string
+    ));
+    assert!(!match_token(
+        &Token::new(8, Kind::BlockIdentifier("body".to_owned())),
+        string
+    ));
 }
 
 #[test]
