@@ -13,31 +13,28 @@ impl Transformer {
     }
 
     pub fn transform(&mut self, mut original: Tree) -> Transformed {
-        let mut transformed = vec![];
         let tree = original.take();
-        let extends = if let Some(TreeItem::Function(Function::Extend(func))) = tree.first() {
-            Some(
+        let extends = match tree.first() {
+            Some(TreeItem::Function(Function::Extend(func))) => Some(
                 TreeBuilder::new()
                     .build(
                         Tokenizer::new(PathBuf::from(format!("test-stubs/{}", func.layout())))
                             .tokenize(),
                     )
                     .take(),
-            )
-        } else {
-            None
+            ),
+            _ => None,
         };
 
-        if let Some(extends) = extends {
-            let mut result = self.replace_yield_spots2(extends, tree);
+        let tree = match extends {
+            Some(extends) => self.replace_yield_spots(extends, tree),
+            None => tree,
+        };
 
-            Transformed::new(std::mem::take(&mut result))
-        } else {
-            Transformed::new(std::mem::take(&mut transformed))
-        }
+        Transformed::new(tree)
     }
 
-    fn replace_yield_spots2(
+    fn replace_yield_spots(
         &self,
         mut extends: Vec<TreeItem>,
         original: Vec<TreeItem>,
@@ -62,7 +59,7 @@ impl Transformer {
 
     fn find_yield_spot<'a>(
         &self,
-        extends: &'a mut Vec<TreeItem>,
+        extends: &'a mut [TreeItem],
         target: &String,
     ) -> Option<&'a mut TreeItem> {
         for item in extends.iter_mut() {
