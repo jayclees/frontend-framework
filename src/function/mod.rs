@@ -1,4 +1,4 @@
-#[derive(Debug)]
+#[derive(Debug, Clone)]
 pub enum Function {
     Text(Option<String>),
     Html(Option<String>),
@@ -21,7 +21,7 @@ impl Function {
     }
 }
 
-#[derive(Debug)]
+#[derive(Debug, Clone)]
 pub(crate) struct Extend {
     layout: Option<String>,
 }
@@ -44,7 +44,7 @@ impl Extend {
     }
 }
 
-#[derive(Debug)]
+#[derive(Debug, Clone)]
 pub(crate) struct Yield {
     name: Option<String>,
 }
@@ -67,7 +67,7 @@ impl Yield {
     }
 }
 
-#[derive(Debug)]
+#[derive(Debug, Clone)]
 pub(crate) struct Slot {
     name: Option<String>,
 }
@@ -90,7 +90,7 @@ impl Slot {
     }
 }
 
-#[derive(Debug)]
+#[derive(Debug, Clone)]
 pub(crate) struct Include {
     source_path: Option<String>,
 }

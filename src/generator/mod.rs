@@ -155,7 +155,12 @@ impl<'config> Generator<'config> {
             self.rendered.push_str(component.before_render(&states).as_str())
         }
         // todo handle custom components
-        self.rendered.push_str(format!("<{}", block.tag()).as_str());
+        let tag = if let Some(component) = block.component(self.config) {
+            component.tag()
+        } else {
+            block.tag()
+        };
+        self.rendered.push_str(format!("<{}", tag).as_str());
 
         let mut content: Vec<String> = vec![];
 
@@ -184,7 +189,7 @@ impl<'config> Generator<'config> {
         // Create a list or enum of html tags that are self closing, check
         // against it, and close it only if the tag requires it.
         if !is_self_closing(block.tag()) {
-            self.rendered.push_str(format!("</{}>", block.tag()).as_str());
+            self.rendered.push_str(format!("</{}>", tag).as_str());
         }
 
         if let Some(component) = block.component(self.config) {

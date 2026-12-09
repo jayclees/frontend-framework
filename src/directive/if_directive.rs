@@ -4,7 +4,7 @@ use crate::tree_builder::infix::Infix;
 use crate::tree_builder::postfix::Postfix;
 use serde_json::Value;
 
-#[derive(Debug)]
+#[derive(Debug, Clone)]
 pub struct IfDirective {
     infix: Infix,
     postfix: Option<Postfix>,

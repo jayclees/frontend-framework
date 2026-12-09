@@ -9,7 +9,7 @@ use crate::tree_builder::infix::Infix;
 use crate::tree_builder::postfix::{Postfix, ValueType};
 use serde_json::Value;
 
-#[derive(Debug)]
+#[derive(Debug, Clone)]
 pub struct Block {
     tag: String,
     attributes: Vec<Attr>,
@@ -40,10 +40,6 @@ impl Block {
     }
 
     pub fn tag(&self) -> &str {
-        // if let Some(component) = &self.component {
-        //     return component.tag();
-        // }
-
         &self.tag
     }
 
@@ -237,7 +233,7 @@ impl BlockBuilder {
     }
 }
 
-#[derive(Debug)]
+#[derive(Debug, Clone)]
 pub struct Attr {
     handle: String,
     postfix: Postfix,

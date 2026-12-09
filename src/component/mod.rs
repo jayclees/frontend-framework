@@ -6,6 +6,7 @@ use crate::tree_builder::postfix::ValueType;
 use serde_json::Value;
 use std::fmt::Debug;
 use std::path::PathBuf;
+use crate::tree_builder::{TreeBuilder, TreeItem};
 
 pub trait ComponentInterface: Debug {
     fn id(&self) -> &str;
@@ -17,6 +18,8 @@ pub trait ComponentInterface: Debug {
     fn default_attributes(&self) -> &Vec<Attr>;
 
     fn consume_attributes(&mut self, attributes: &mut Vec<Attr>);
+    
+    fn tree(&self) -> Vec<TreeItem>;
 
     // Hooks
 
@@ -67,6 +70,10 @@ impl ComponentInterface for AppComponent {
         }
     }
 
+    fn tree(&self) -> Vec<TreeItem> {
+        unreachable!()
+    }
+
     fn before_render(&self, states: &Vec<&Value>) -> String {
         "<!doctype html>".to_owned()
     }
@@ -101,7 +108,7 @@ impl ComponentInterface for AppComponent {
 #[derive(Debug)]
 pub struct CustomComponent {
     tag: String,
-    tokens: Vec<Token>,
+    tree: Vec<TreeItem>,
     default_attributes: Vec<Attr>,
     attributes: Vec<Attr>,
 }
@@ -110,7 +117,7 @@ impl CustomComponent {
     pub(crate) fn new(tag: String, source: PathBuf) -> Self {
         CustomComponent {
             tag,
-            tokens: Tokenizer::new(source).tokenize(),
+            tree: TreeBuilder::new().build(Tokenizer::new(source).tokenize()).take(),
             default_attributes: vec![],
             attributes: vec![],
         }
@@ -140,6 +147,10 @@ impl ComponentInterface for CustomComponent {
                 self.attributes.push(attributes.remove(i))
             }
         }
+    }
+
+    fn tree(&self) -> Vec<TreeItem> {
+        self.tree.clone()
     }
 
     fn before_render(&self, states: &Vec<&Value>) -> String {

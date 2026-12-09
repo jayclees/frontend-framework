@@ -22,7 +22,7 @@ use if_directive::IfDirective;
 use serde_json::Value;
 use std::fmt::Debug;
 
-#[derive(Debug)]
+#[derive(Debug, Clone)]
 pub(crate) enum Directive {
     If(IfDirective),
     ElseIf(ElseIfDirective),

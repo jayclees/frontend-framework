@@ -139,7 +139,7 @@ impl TreeBuilder {
                             .infix
                             .as_mut()
                             .unwrap()
-                            .add(expr_tok.clone());
+                            .add(expr_tok);
                     }
                 }
 
@@ -227,7 +227,7 @@ impl TreeBuilder {
     }
 }
 
-#[derive(Debug)]
+#[derive(Debug, Clone)]
 pub(crate) enum TreeItem {
     Block(Block),
     Function(Function),

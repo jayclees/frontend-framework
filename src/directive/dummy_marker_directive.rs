@@ -1,7 +1,7 @@
 use crate::tokenizer::token::ExprToken;
 
 /// This is for testing
-#[derive(Debug)]
+#[derive(Debug, Clone)]
 pub struct DummyMarkerDirective {}
 
 impl DummyMarkerDirective {

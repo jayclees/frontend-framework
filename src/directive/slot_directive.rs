@@ -1,7 +1,7 @@
 use crate::directive::set_string;
 use crate::tokenizer::token::ExprToken;
 
-#[derive(Debug)]
+#[derive(Debug, Clone)]
 pub struct SlotDirective {
     target: Option<String>,
 }

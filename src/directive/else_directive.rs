@@ -1,6 +1,6 @@
 use crate::tokenizer::token::ExprToken;
 
-#[derive(Debug)]
+#[derive(Debug, Clone)]
 pub struct ElseDirective {}
 
 impl ElseDirective {

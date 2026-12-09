@@ -18,10 +18,8 @@ impl Config {
     }
 
     pub fn get_component(&self, tag: &String) -> Option<&dyn ComponentInterface> {
-        if let Some(component) = self.component_registry
-            .iter()
-            .find(|c| c.tag() == tag) {
-            return Some(component)
+        if let Some(component) = self.component_registry.iter().find(|c| c.id() == tag) {
+            return Some(component);
         }
         None
     }

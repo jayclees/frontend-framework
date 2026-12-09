@@ -5,7 +5,7 @@ use serde_json::{Number, Value};
 /// Read:
 /// - https://runestone.academy/ns/books/published/pythonds/BasicDS/InfixPrefixandPostfixExpressions.html
 /// - https://www.geeksforgeeks.org/dsa/convert-infix-expression-to-postfix-expression/
-#[derive(Debug)]
+#[derive(Debug, Clone)]
 pub struct Postfix {
     postfix: Vec<Part>,
 }
@@ -120,7 +120,7 @@ impl Postfix {
     }
 }
 
-#[derive(Debug)]
+#[derive(Debug, Clone)]
 pub(crate) enum Part {
     Operand(ExprToken),
     VarOperand(Vec<ExprToken>),

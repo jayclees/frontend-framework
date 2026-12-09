@@ -17,8 +17,8 @@ use crate::config::Config;
 
 fn main() {
     let mut config = Config::new();
-    config.register_component("Post", PathBuf::from("test-stubs/basic.app"));
-    let tree = run(PathBuf::from("test-stubs/basic.app"));
+    config.register_component("Post", PathBuf::from("test-stubs/post.app"));
+    let tree = run(PathBuf::from("test-stubs/root.app"), &config);
 
     // todo ensure state is an object
     let state: Value = serde_json::from_str(
