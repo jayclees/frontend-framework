@@ -1,28 +1,28 @@
 #[cfg(test)]
 mod test;
 
+use crate::config::Config;
 use crate::directive::Directive;
 use crate::function::Function;
 use crate::helper::value_as_string;
 use crate::tree_builder::TreeItem;
 use crate::tree_builder::block::{Attr, Block, ControlFlowResult};
 use crate::tree_builder::postfix::ValueType;
+use crate::tree_builder::tree::Transformed;
 use serde_json::Value;
 use std::fs::OpenOptions;
 use std::io::Write;
 use std::path::PathBuf;
-use crate::config::Config;
-use crate::tree_builder::tree::Transformed;
 
 pub struct Generator<'config> {
-    rendered: String,
-    config: &'config Config
+    html: String,
+    config: &'config Config,
 }
 
 impl<'config> Generator<'config> {
     pub fn new(config: &'config Config) -> Self {
         Generator {
-            rendered: String::new(),
+            html: String::new(),
             config,
         }
     }
@@ -30,7 +30,7 @@ impl<'config> Generator<'config> {
     pub fn render(&mut self, tree: Transformed, state: &Value) -> String {
         self.render_blocks(tree.inner(), vec![state]);
 
-        std::mem::take(&mut self.rendered)
+        std::mem::take(&mut self.html)
     }
 
     pub fn generate(&mut self, target_dir: PathBuf, tree: Transformed, state: &Value) {
@@ -44,7 +44,7 @@ impl<'config> Generator<'config> {
             .open(target_dir.clone())
             .unwrap();
 
-        match file.write(self.rendered.as_bytes()) {
+        match file.write(self.html.as_bytes()) {
             Ok(written) => {
                 println!(
                     "{written} bytes written to {}",
@@ -152,15 +152,15 @@ impl<'config> Generator<'config> {
 
     fn render_block_inner(&mut self, block: &Block, states: Vec<&Value>) {
         if let Some(component) = block.component(self.config) {
-            self.rendered.push_str(component.before_render(&states).as_str())
+            self.html
+                .push_str(component.before_render(&states).as_str())
         }
         // todo handle custom components
-        let tag = if let Some(component) = block.component(self.config) {
-            component.tag()
-        } else {
-            block.tag()
+        let tag = match block.component(self.config) {
+            Some(component) => component.tag(),
+            None => block.tag(),
         };
-        self.rendered.push_str(format!("<{}", tag).as_str());
+        self.html.push_str(format!("<{}", tag).as_str());
 
         let mut content: Vec<String> = vec![];
 
@@ -169,40 +169,34 @@ impl<'config> Generator<'config> {
         }
         self.render_attrs(block.attributes(), &states, &mut content);
 
-        self.rendered.push('>');
+        self.html.push('>');
 
         if let Some(component) = block.component(self.config) {
-            self.rendered.push_str(component.before_content(&states).as_str())
+            self.html
+                .push_str(component.before_content(&states).as_str())
         }
 
         for item in content {
-            self.rendered.push_str(item.as_ref());
+            self.html.push_str(item.as_ref());
         }
 
         self.render_blocks(block.children(), states.clone());
 
         if let Some(component) = block.component(self.config) {
-            self.rendered.push_str(component.after_content(&states).as_str())
+            self.html
+                .push_str(component.after_content(&states).as_str())
         }
 
-        // todo:
-        // Create a list or enum of html tags that are self closing, check
-        // against it, and close it only if the tag requires it.
         if !is_self_closing(block.tag()) {
-            self.rendered.push_str(format!("</{}>", tag).as_str());
+            self.html.push_str(format!("</{}>", tag).as_str());
         }
 
         if let Some(component) = block.component(self.config) {
-            self.rendered.push_str(component.after_render(&states).as_str())
+            self.html.push_str(component.after_render(&states).as_str())
         }
     }
 
-    fn render_attrs(
-        &mut self,
-        attrs: &Vec<Attr>,
-        states: &Vec<&Value>,
-        content: &mut Vec<String>,
-    ) {
+    fn render_attrs(&mut self, attrs: &Vec<Attr>, states: &Vec<&Value>, content: &mut Vec<String>) {
         for attr in attrs {
             let value_type = attr.evaluate(states);
             let string = match value_type {
@@ -216,7 +210,7 @@ impl<'config> Generator<'config> {
                 }
                 "html" => content.push(string),
                 handle => {
-                    self.rendered.push_str(
+                    self.html.push_str(
                         format!(
                             r#" {}="{}""#,
                             handle,

@@ -1,10 +1,10 @@
+use crate::config::Config;
 use crate::directive::Directive;
 use crate::function::Function;
 use crate::tokenizer::Tokenizer;
 use crate::tree_builder::tree::{Transformed, Tree};
 use crate::tree_builder::{TreeBuilder, TreeItem};
 use std::path::PathBuf;
-use crate::config::Config;
 
 pub(crate) struct Transformer {}
 
@@ -90,8 +90,32 @@ impl Transformer {
                 TreeItem::Block(block) => {
                     if let Some(component) = block.component(config) {
                         let mut component_tree = component.tree();
-                        // todo handle slot transformations
-                        block.children_mut().append(&mut component_tree)
+
+                        for child in block.children_take() {
+                            if let TreeItem::Block(child) = child {
+                                if let Some(Directive::Slot(directive)) = child.slot_directive() {
+                                    let target = directive.target();
+                                    let slot = self.find_slot_target(
+                                        &mut component_tree,
+                                        &target.to_lowercase(),
+                                    );
+                                    match slot {
+                                        Some(slot) => {
+                                            *slot = TreeItem::Block(child);
+                                        }
+                                        None => {
+                                            panic!("no slot target found?")
+                                        }
+                                    }
+                                } else {
+                                    panic!(
+                                        "root level child blocks in components must have slot target."
+                                    )
+                                }
+                            }
+                        }
+
+                        block.children_mut().append(&mut component_tree);
                     } else {
                         self.transform_components(block.children_mut(), config);
                     }
@@ -99,5 +123,29 @@ impl Transformer {
                 TreeItem::Function(_) => {}
             }
         }
+    }
+
+    fn find_slot_target<'a>(
+        &self,
+        component_tree: &'a mut [TreeItem],
+        target: &String,
+    ) -> Option<&'a mut TreeItem> {
+        for item in component_tree.iter_mut() {
+            match item {
+                TreeItem::Block(block) => {
+                    let result = self.find_slot_target(block.children_mut(), target);
+                    if result.is_some() {
+                        return result;
+                    };
+                }
+                TreeItem::Function(Function::Slot(func)) => {
+                    if &func.name().to_lowercase() == target {
+                        return Some(item);
+                    }
+                }
+                TreeItem::Function(_) => {}
+            }
+        }
+        None
     }
 }

@@ -1,10 +1,8 @@
 article {
     header {
-        //@slot("header")
-        text: "header here..."
+        @slot("header")
     }
     div {
-        //@slot("content")
-        text: "content here..."
+        @slot("content")
     }
 }

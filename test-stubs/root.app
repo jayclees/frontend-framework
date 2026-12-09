@@ -7,7 +7,14 @@ html {
         nav { /*@yield("sidebar")*/ }
         //@yield("content")
         main {
-            Post {}
+            Post {
+                h1 [slot: "header"] {
+                    text: "Article title...",
+                }
+                p [slot: "content"] {
+                    text: "Content here...",
+                }
+            }
         }
     }
 }

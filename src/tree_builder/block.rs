@@ -55,6 +55,10 @@ impl Block {
         &mut self.children
     }
 
+    pub fn children_take(&mut self) -> Vec<TreeItem> {
+        std::mem::take(&mut self.children)
+    }
+
     pub fn child(&mut self, index: usize) -> TreeItem {
         self.children.remove(index)
     }
