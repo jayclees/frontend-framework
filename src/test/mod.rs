@@ -1,4 +1,5 @@
 mod tokenizer;
+mod generator;
 
 use crate::tokenizer::Tokenizer;
 use crate::tokenizer::token::Token;

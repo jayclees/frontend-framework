@@ -1,0 +1,7 @@
+div {
+    class: "foo",
+    p {
+        id: "bar",
+        span {}
+    }
+}

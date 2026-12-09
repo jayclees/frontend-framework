@@ -6,6 +6,7 @@ use crate::tree_builder::tree::{Transformed, Tree};
 use crate::tree_builder::{TreeBuilder, TreeItem};
 use std::path::PathBuf;
 
+#[derive(Debug)]
 pub(crate) struct Transformer {}
 
 impl Transformer {
