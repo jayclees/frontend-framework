@@ -1,5 +1,5 @@
+use crate::test::*;
 use crate::tokenizer::Tokenizer;
-use super::{assert_fails, file, match_tokens_to_source};
 
 #[test]
 fn attribute_0001() {

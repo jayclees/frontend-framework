@@ -1,4 +1,4 @@
-use super::{file, match_token, match_tokens_to_source};
+use crate::test::*;
 use crate::tokenizer::Tokenizer;
 
 #[test]
