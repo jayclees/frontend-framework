@@ -1,0 +1,7 @@
+@extend("generate/extend_nested_layout")
+p [section: "content"] {
+    text: "hello world",
+}
+h1 [section: "header"] {
+    text: "this is the title",
+}

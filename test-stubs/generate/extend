@@ -1,0 +1,4 @@
+@extend("generate/extend_layout")
+p [section: "content"] {
+    text: "hello world",
+}

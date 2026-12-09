@@ -1,0 +1,8 @@
+article {
+    header {
+        @yield("header")
+    }
+    div {
+        @yield("content")
+    }
+}

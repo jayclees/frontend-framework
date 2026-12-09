@@ -1,4 +1,0 @@
-@extend("basic_extend_layout")
-p {
-    text: "hello world",
-}

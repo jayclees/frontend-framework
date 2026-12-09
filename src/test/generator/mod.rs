@@ -23,36 +23,49 @@ fn basic_html() {
 }
 
 #[test]
-fn basic_html_attr() {
+fn html_attr() {
     let config = Config::new();
-    let html = runner("generate/basic_html_attr", &config, &json!({}));
+    let html = runner("generate/html_attr", &config, &json!({}));
     assert_eq!(html, "<div class=\"foo\"></div>")
 }
 
 #[test]
-fn basic_html_nested() {
+fn html_nested() {
     let config = Config::new();
-    let html = runner("generate/basic_html_attr", &config, &json!({}));
+    let html = runner("generate/html_nested", &config, &json!({}));
     assert_eq!(html, "<div class=\"foo\"><p></p></div>")
 }
 
 #[test]
-fn basic_html_nested_attr() {
+fn html_nested_attr() {
     let config = Config::new();
-    let html = runner("generate/basic_html_nested_attr", &config, &json!({}));
+    let html = runner("generate/html_nested_attr", &config, &json!({}));
     assert_eq!(html, r#"<div class="foo"><p id="bar"></p></div>"#)
 }
 
 #[test]
-fn basic_html_nested_attr_deep() {
+fn html_nested_attr_deep() {
     let config = Config::new();
-    let html = runner("generate/basic_html_nested_attr_deep", &config, &json!({}));
-    assert_eq!(html, r#"<div class="foo"><p id="bar"><span></span></p></div>"#)
+    let html = runner("generate/html_nested_attr_deep", &config, &json!({}));
+    assert_eq!(
+        html,
+        r#"<div class="foo"><p id="bar"><span></span></p></div>"#
+    )
 }
 
 #[test]
-fn basic_extend() {
+fn extend() {
     let config = Config::new();
-    let html = runner("generate/basic_extend", &config, &json!({}));
+    let html = runner("generate/extend", &config, &json!({}));
     assert_eq!(html, r#"<div><p>hello world</p></div>"#)
+}
+
+#[test]
+fn extend_nested() {
+    let config = Config::new();
+    let html = runner("generate/extend_nested", &config, &json!({}));
+    assert_eq!(
+        html,
+        r#"<article><header><h1>this is the title</h1></header><div><p>hello world</p></div></article>"#
+    )
 }
