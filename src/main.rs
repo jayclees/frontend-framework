@@ -17,7 +17,7 @@ use crate::config::Config;
 
 fn main() {
     let mut config = Config::new();
-    config.register_component("Post", PathBuf::from("test-stubs/post.app"));
+    config.register_component("Post", PathBuf::from("test-stubs/basic.app"));
     let tree = run(PathBuf::from("test-stubs/basic.app"));
 
     // todo ensure state is an object

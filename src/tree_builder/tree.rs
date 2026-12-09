@@ -13,6 +13,10 @@ impl Tree {
         &self.tree
     }
 
+    pub fn inner_mut(&mut self) -> &mut Vec<TreeItem> {
+        &mut self.tree
+    }
+
     pub fn take(&mut self) -> Vec<TreeItem> {
         std::mem::take(&mut self.tree)
     }
