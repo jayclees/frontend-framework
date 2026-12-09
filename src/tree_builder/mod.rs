@@ -135,7 +135,7 @@ impl TreeBuilder {
                                 };
                             }
                         }
-                    } else if let Some(listener) = self.active_event_listener.as_mut() {
+                    } else if let Some(_listener) = self.active_event_listener.as_mut() {
                         //
                     } else {
                         self.attr_builder

@@ -59,10 +59,6 @@ impl Block {
         std::mem::take(&mut self.children)
     }
 
-    pub fn child(&mut self, index: usize) -> TreeItem {
-        self.children.remove(index)
-    }
-
     pub fn has_control_flow(&self) -> bool {
         for directive in &self.directives {
             match directive {

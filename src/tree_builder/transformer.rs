@@ -5,7 +5,6 @@ use crate::tokenizer::Tokenizer;
 use crate::tree_builder::tree::{Transformed, Tree};
 use crate::tree_builder::{TreeBuilder, TreeItem};
 use std::path::PathBuf;
-use crate::tree_builder::block::Block;
 
 pub(crate) struct Transformer {}
 

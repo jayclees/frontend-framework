@@ -9,14 +9,6 @@ impl Tree {
         Self { tree: vec }
     }
 
-    pub fn inner(&self) -> &Vec<TreeItem> {
-        &self.tree
-    }
-
-    pub fn inner_mut(&mut self) -> &mut Vec<TreeItem> {
-        &mut self.tree
-    }
-
     pub fn take(&mut self) -> Vec<TreeItem> {
         std::mem::take(&mut self.tree)
     }
@@ -33,9 +25,5 @@ impl Transformed {
 
     pub fn inner(&self) -> &Vec<TreeItem> {
         &self.tree
-    }
-
-    pub fn take(&mut self) -> Vec<TreeItem> {
-        std::mem::take(&mut self.tree)
     }
 }

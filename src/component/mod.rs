@@ -1,6 +1,6 @@
 use crate::helper::value_as_string;
 use crate::tokenizer::Tokenizer;
-use crate::tokenizer::token::{ExprToken, Token};
+use crate::tokenizer::token::ExprToken;
 use crate::tree_builder::block::Attr;
 use crate::tree_builder::postfix::ValueType;
 use serde_json::Value;
@@ -74,7 +74,7 @@ impl ComponentInterface for AppComponent {
         unreachable!()
     }
 
-    fn before_render(&self, states: &Vec<&Value>) -> String {
+    fn before_render(&self, _states: &Vec<&Value>) -> String {
         "<!doctype html>".to_owned()
     }
 
@@ -96,11 +96,11 @@ impl ComponentInterface for AppComponent {
         )
     }
 
-    fn after_content(&self, states: &Vec<&Value>) -> String {
+    fn after_content(&self, _states: &Vec<&Value>) -> String {
         "</body>".to_owned()
     }
 
-    fn after_render(&self, states: &Vec<&Value>) -> String {
+    fn after_render(&self, _states: &Vec<&Value>) -> String {
         "".to_owned()
     }
 }
@@ -149,19 +149,19 @@ impl ComponentInterface for CustomComponent {
         self.tree.clone()
     }
 
-    fn before_render(&self, states: &Vec<&Value>) -> String {
+    fn before_render(&self, _states: &Vec<&Value>) -> String {
         "".to_owned()
     }
 
-    fn before_content(&self, states: &Vec<&Value>) -> String {
+    fn before_content(&self, _states: &Vec<&Value>) -> String {
         "".to_owned()
     }
 
-    fn after_content(&self, states: &Vec<&Value>) -> String {
+    fn after_content(&self, _states: &Vec<&Value>) -> String {
         "".to_owned()
     }
 
-    fn after_render(&self, states: &Vec<&Value>) -> String {
+    fn after_render(&self, _states: &Vec<&Value>) -> String {
         "".to_owned()
     }
 }
