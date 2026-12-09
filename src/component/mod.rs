@@ -18,7 +18,7 @@ pub trait ComponentInterface: Debug {
     fn default_attributes(&self) -> &Vec<Attr>;
 
     fn consume_attributes(&mut self, attributes: &mut Vec<Attr>);
-    
+
     fn tree(&self) -> Vec<TreeItem>;
 
     // Hooks
@@ -107,16 +107,16 @@ impl ComponentInterface for AppComponent {
 
 #[derive(Debug)]
 pub struct CustomComponent {
-    tag: String,
+    id: String,
     tree: Vec<TreeItem>,
     default_attributes: Vec<Attr>,
     attributes: Vec<Attr>,
 }
 
 impl CustomComponent {
-    pub(crate) fn new(tag: String, source: PathBuf) -> Self {
+    pub(crate) fn new(id: String, source: PathBuf) -> Self {
         CustomComponent {
-            tag,
+            id,
             tree: TreeBuilder::new().build(Tokenizer::new(source).tokenize()).take(),
             default_attributes: vec![],
             attributes: vec![],
@@ -126,11 +126,7 @@ impl CustomComponent {
 
 impl ComponentInterface for CustomComponent {
     fn id(&self) -> &str {
-        self.tag.as_str()
-    }
-
-    fn tag(&self) -> &str {
-        "div"
+        self.id.as_str()
     }
 
     fn default_attributes(&self) -> &Vec<Attr> {

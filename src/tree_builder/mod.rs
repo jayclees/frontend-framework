@@ -78,10 +78,15 @@ impl TreeBuilder {
                         match directive {
                             Directive::If(dir) => dir.add_expr_token(expr_tok),
                             Directive::ElseIf(dir) => dir.add_expr_token(expr_tok),
-                            Directive::Else(_) => panic!("Cannot add expression to else."),
+                            Directive::Else(_) => {
+                                panic!("Cannot add expression to `else` directive.")
+                            }
                             Directive::For(dir) => dir.add_expr_token(expr_tok),
                             Directive::Section(dir) => dir.add_expr_token(expr_tok),
                             Directive::Slot(dir) => dir.add_expr_token(expr_tok),
+                            Directive::Flat(_) => {
+                                panic!("Cannot add expression to `flat` directive")
+                            }
                             Directive::DummyMarker(dir) => dir.add_expr_token(expr_tok),
                             Directive::DummyString(dir) => dir.add_expr_token(expr_tok),
                         }

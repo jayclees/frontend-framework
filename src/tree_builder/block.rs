@@ -118,6 +118,15 @@ impl Block {
         }
         None
     }
+
+    pub fn flat_directive(&self) -> Option<&Directive> {
+        for directive in self.directives.iter() {
+            if let Directive::Flat(_) = directive {
+                return Some(directive);
+            }
+        }
+        None
+    }
 }
 
 #[derive(Debug)]
@@ -145,17 +154,12 @@ impl TreeItemBuilder {
 
     pub fn add_directive(&mut self, mut directive: Directive) {
         match &mut directive {
-            Directive::If(dir) => {
-                dir.process_postfix();
-            }
-            Directive::ElseIf(dir) => {
-                dir.process_postfix();
-            }
-            Directive::For(dir) => {
-                dir.process_postfix();
-            }
+            Directive::If(dir) => dir.process_postfix(),
+            Directive::ElseIf(dir) => dir.process_postfix(),
+            Directive::For(dir) => dir.process_postfix(),
             Directive::Slot(_) => {}
             Directive::Section(_) => {}
+            Directive::Flat(_) => {}
             _ => todo!(),
         }
 
@@ -206,27 +210,24 @@ impl BlockBuilder {
     pub fn build(&mut self) -> Block {
         let tag = std::mem::take(&mut self.tag);
         let attributes = std::mem::take(&mut self.attributes);
-        // let component: Option<Box<dyn ComponentInterface>> = match tag.as_str() {
-        //     "App" => {
-        //         let mut component = Box::new(AppComponent::new());
-        //         component.consume_attributes(&mut attributes);
-        //         Some(component)
-        //     }
-        //     tag => {
-        //         let found = component_registry
-        //             .iter()
-        //             .find(|(tag2, _)| tag2.to_lowercase() == tag.to_lowercase());
-        //         if let Some((tag, path)) = found {
-        //             let mut component =
-        //                 Box::new(CustomComponent::new(tag.to_owned(), PathBuf::from(path)));
-        //             Some(component)
-        //         } else {
-        //             None
-        //         }
-        //     }
-        // };
 
+        // Validate directives
+        for directive in &self.directives {
+            if let Directive::Flat(_) = directive {
+                let accompanying_directive = self
+                    .directives
+                    .iter()
+                    .find(|dir| matches!(dir, Directive::Section(_) | Directive::Slot(_)));
+                assert!(
+                    accompanying_directive.is_some(),
+                    "`flat` directive must have accompanying `section` or `slot` directive."
+                );
+            }
+        }
+
+        // todo more directive validation
         // todo validate attributes/etc against component
+
         Block::new(
             tag,
             attributes,

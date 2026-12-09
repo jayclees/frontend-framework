@@ -5,6 +5,7 @@ use crate::tokenizer::Tokenizer;
 use crate::tree_builder::tree::{Transformed, Tree};
 use crate::tree_builder::{TreeBuilder, TreeItem};
 use std::path::PathBuf;
+use crate::tree_builder::block::Block;
 
 pub(crate) struct Transformer {}
 
@@ -32,7 +33,7 @@ impl Transformer {
             None => tree,
         };
 
-        self.transform_components(&mut tree, config);
+        self.transmute_components(&mut tree, config);
 
         Transformed::new(tree)
     }
@@ -84,7 +85,7 @@ impl Transformer {
         None
     }
 
-    fn transform_components(&self, tree: &mut [TreeItem], config: &Config) {
+    fn transmute_components(&self, tree: &mut [TreeItem], config: &Config) {
         for item in tree.iter_mut() {
             match item {
                 TreeItem::Block(block) => {
@@ -117,7 +118,7 @@ impl Transformer {
 
                         block.children_mut().append(&mut component_tree);
                     } else {
-                        self.transform_components(block.children_mut(), config);
+                        self.transmute_components(block.children_mut(), config);
                     }
                 }
                 TreeItem::Function(_) => {}

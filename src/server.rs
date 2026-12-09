@@ -28,9 +28,7 @@ async fn main() {
                 None => "{}",
             })
             .unwrap();
-            if !matches!(state, Value::Object(_)) {
-                panic!("Data must be of type object.");
-            }
+            assert_matches!(state, Value::Object(_), "Data must be of type object.");
             Html(Generator::render(tree, &state))
         }),
     );

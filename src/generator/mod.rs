@@ -47,8 +47,8 @@ impl<'config> Generator<'config> {
         match file.write(self.html.as_bytes()) {
             Ok(written) => {
                 println!(
-                    "{written} bytes written to {}",
-                    target_dir.to_str().unwrap()
+                    "{written} bytes written to:\n{}:1:1",
+                    target_dir.canonicalize().unwrap().display()
                 );
             }
             Err(e) => {
@@ -81,21 +81,26 @@ impl<'config> Generator<'config> {
                         self.render_block(&mut control_result_group, block, states.clone());
                     }
                 }
-                TreeItem::Function(func) => {
-                    match func {
-                        Function::Text(_) => {}
-                        Function::Html(_) => {}
-                        Function::Extend(_) => panic!("Unhandled extend function."),
-                        Function::Yield(_) => panic!(
-                            "Unhandled yield function. Must have accompanying `section` directive from child view."
-                        ),
-                        Function::Slot(_) => panic!(
-                            "Unhandled slot function. Must have accompanying `slot` directive from child view."
-                        ),
-                        Function::Include(_) => {}
-                    }
-                    todo!()
-                }
+                TreeItem::Function(func) => match func {
+                    Function::Text(str) => match str {
+                        None => {}
+                        Some(str) => self
+                            .html
+                            .push_str(html_escape::encode_safe(str).to_string().as_str()),
+                    },
+                    Function::Html(str) => match str {
+                        None => {}
+                        Some(str) => self.html.push_str(str),
+                    },
+                    Function::Extend(_) => panic!("Unhandled extend function."),
+                    Function::Yield(_) => panic!(
+                        "Unhandled yield function. Must have accompanying `section` directive from child view."
+                    ),
+                    Function::Slot(_) => panic!(
+                        "Unhandled slot function. Must have accompanying `slot` directive from child view."
+                    ),
+                    Function::Include(_) => todo!(),
+                },
             }
         }
     }
@@ -151,27 +156,29 @@ impl<'config> Generator<'config> {
     }
 
     fn render_block_inner(&mut self, block: &Block, states: Vec<&Value>) {
-        if let Some(component) = block.component(self.config) {
+        let component = block.component(self.config);
+        let tag = block.tag();
+        let mut content: Vec<String> = vec![];
+
+        if let Some(component) = component {
             self.html
                 .push_str(component.before_render(&states).as_str())
         }
-        // todo handle custom components
-        let tag = match block.component(self.config) {
-            Some(component) => component.tag(),
-            None => block.tag(),
-        };
-        self.html.push_str(format!("<{}", tag).as_str());
 
-        let mut content: Vec<String> = vec![];
+        if component.is_none() && block.flat_directive().is_none() {
+            self.html.push_str(format!("<{}", tag).as_str());
 
-        if let Some(component) = block.component(self.config) {
-            self.render_attrs(component.default_attributes(), &states, &mut content);
+            if let Some(component) = component {
+                self.render_attrs(component.default_attributes(), &states, &mut content);
+            }
+            self.render_attrs(block.attributes(), &states, &mut content);
+
+            self.html.push('>');
+        } else {
+            // todo warn of unused attributes if flat directive is used
         }
-        self.render_attrs(block.attributes(), &states, &mut content);
 
-        self.html.push('>');
-
-        if let Some(component) = block.component(self.config) {
+        if let Some(component) = component {
             self.html
                 .push_str(component.before_content(&states).as_str())
         }
@@ -182,16 +189,16 @@ impl<'config> Generator<'config> {
 
         self.render_blocks(block.children(), states.clone());
 
-        if let Some(component) = block.component(self.config) {
+        if let Some(component) = component {
             self.html
                 .push_str(component.after_content(&states).as_str())
         }
 
-        if !is_self_closing(block.tag()) {
+        if component.is_none() && block.flat_directive().is_none() && !is_self_closing(block.tag()) {
             self.html.push_str(format!("</{}>", tag).as_str());
         }
 
-        if let Some(component) = block.component(self.config) {
+        if let Some(component) = component {
             self.html.push_str(component.after_render(&states).as_str())
         }
     }

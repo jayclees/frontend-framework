@@ -2,6 +2,7 @@ pub mod dummy_marker_directive;
 pub mod dummy_string_directive;
 pub mod else_directive;
 pub mod else_if_directive;
+pub mod flat_directive;
 pub mod for_directive;
 pub mod if_directive;
 pub mod section_directive;
@@ -21,6 +22,7 @@ use for_directive::ForDirective;
 use if_directive::IfDirective;
 use serde_json::Value;
 use std::fmt::Debug;
+use crate::directive::flat_directive::FlatDirective;
 
 #[derive(Debug, Clone)]
 pub(crate) enum Directive {
@@ -30,6 +32,7 @@ pub(crate) enum Directive {
     For(ForDirective),
     Section(SectionDirective),
     Slot(SlotDirective),
+    Flat(FlatDirective),
     DummyMarker(DummyMarkerDirective),
     DummyString(DummyStringDirective),
 }
@@ -43,6 +46,7 @@ impl Directive {
             "for" => Self::For(ForDirective::new()),
             "section" => Self::Section(SectionDirective::new()),
             "slot" => Self::Slot(SlotDirective::new()),
+            "flat" => Self::Flat(FlatDirective::new()),
             "dummymarker" => Self::DummyMarker(DummyMarkerDirective::new()),
             "dummystring" => Self::DummyString(DummyStringDirective::new()),
             _ => todo!("Allow custom directives?"),
@@ -59,6 +63,7 @@ impl Directive {
             Directive::Slot(_) => DirectiveValueType::String,
             Directive::DummyMarker(_) => DirectiveValueType::None,
             Directive::DummyString(_) => DirectiveValueType::String,
+            Directive::Flat(_) => DirectiveValueType::None,
         }
     }
 }
