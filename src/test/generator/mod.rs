@@ -5,6 +5,7 @@ use crate::tokenizer::Tokenizer;
 use crate::tree_builder::TreeBuilder;
 use crate::tree_builder::transformer::Transformer;
 use serde_json::{Value, json};
+use std::path::PathBuf;
 
 fn runner(path: &'static str, config: &Config, data: &Value) -> String {
     let string = file(path).unwrap();
@@ -54,9 +55,9 @@ fn html_nested_attr_deep() {
 }
 
 #[test]
-fn extend() {
+fn basic_extend() {
     let config = Config::new();
-    let html = runner("generate/extend", &config, &json!({}));
+    let html = runner("generate/basic_extend", &config, &json!({}));
     assert_eq!(html, r#"<div><p>hello world</p></div>"#)
 }
 
@@ -67,5 +68,19 @@ fn extend_nested() {
     assert_eq!(
         html,
         r#"<article><header><h1>this is the title</h1></header><div><p>hello world</p></div></article>"#
+    )
+}
+
+#[test]
+fn use_profile_card_component() {
+    let mut config = Config::new();
+    config.register_component(
+        "ProfileCard",
+        PathBuf::from("test-stubs/generate/component/profile_card_component"),
+    );
+    let html = runner("generate/use_profile_card_component", &config, &json!({}));
+    assert_eq!(
+        html,
+        r#"<div class="user"><header><h1 class="user-name">John Doe</h1></header><div><p class="bio">is a programmer</p></div></div>"#
     )
 }
