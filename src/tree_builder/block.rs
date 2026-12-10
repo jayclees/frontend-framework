@@ -3,11 +3,14 @@ use crate::config::Config;
 use crate::directive::Directive;
 use crate::function::Function;
 use crate::tokenizer::event_listener::EventListener;
-use crate::tokenizer::token::ExprToken;
-use crate::tree_builder::TreeItem;
-use crate::tree_builder::infix::Infix;
 use crate::tree_builder::postfix::{Postfix, ValueType};
 use serde_json::Value;
+
+#[derive(Debug, Clone)]
+pub(crate) enum TreeItem {
+    Block(Block),
+    Function(Function),
+}
 
 #[derive(Debug, Clone)]
 pub struct Block {
@@ -143,115 +146,6 @@ impl Block {
     }
 }
 
-#[derive(Debug)]
-pub(crate) enum TreeItemBuilder {
-    BlockBuilder(BlockBuilder),
-    Function(Option<Function>),
-}
-
-impl TreeItemBuilder {
-    pub fn add_attr(&mut self, attr: Attr) {
-        match self {
-            TreeItemBuilder::BlockBuilder(builder) => {
-                builder.attributes.push(attr);
-            }
-            TreeItemBuilder::Function(_) => panic!("Cannot add attribute to function."),
-        }
-    }
-
-    pub fn add_child(&mut self, child: TreeItemBuilder) {
-        match self {
-            TreeItemBuilder::BlockBuilder(builder) => builder.children.push(child),
-            TreeItemBuilder::Function(_) => panic!("Cannot add child to function."),
-        }
-    }
-
-    pub fn add_directive(&mut self, mut directive: Directive) {
-        match &mut directive {
-            Directive::If(dir) => dir.process_postfix(),
-            Directive::ElseIf(dir) => dir.process_postfix(),
-            Directive::For(dir) => dir.process_postfix(),
-            Directive::Slot(_) => {}
-            Directive::Section(_) => {}
-            Directive::Flat(_) => {}
-            _ => todo!(),
-        }
-
-        // todo allow certain directives for certain functions.
-        match self {
-            TreeItemBuilder::BlockBuilder(builder) => builder.directives.push(directive),
-            TreeItemBuilder::Function(_) => panic!("Cannot add child to function."),
-        }
-    }
-
-    pub fn add_listener(&mut self, listener: EventListener) {
-        match self {
-            TreeItemBuilder::BlockBuilder(builder) => builder.event_listeners.push(listener),
-            TreeItemBuilder::Function(_) => unreachable!(),
-        }
-    }
-
-    pub fn build(&mut self) -> TreeItem {
-        match self {
-            TreeItemBuilder::BlockBuilder(block_builder) => TreeItem::Block(block_builder.build()),
-            TreeItemBuilder::Function(func_builder) => {
-                TreeItem::Function(func_builder.take().unwrap())
-            }
-        }
-    }
-}
-
-#[derive(Debug)]
-pub struct BlockBuilder {
-    tag: String,
-    attributes: Vec<Attr>,
-    children: Vec<TreeItemBuilder>,
-    directives: Vec<Directive>,
-    event_listeners: Vec<EventListener>,
-}
-
-impl BlockBuilder {
-    pub fn new(tag: String) -> Self {
-        BlockBuilder {
-            tag,
-            attributes: vec![],
-            children: vec![],
-            directives: vec![],
-            event_listeners: vec![],
-        }
-    }
-
-    pub fn build(&mut self) -> Block {
-        let tag = std::mem::take(&mut self.tag);
-        let attributes = std::mem::take(&mut self.attributes);
-
-        // Validate directives
-        for directive in &self.directives {
-            if let Directive::Flat(_) = directive {
-                let accompanying_directive = self
-                    .directives
-                    .iter()
-                    .find(|dir| matches!(dir, Directive::Section(_) | Directive::Slot(_)));
-                assert!(
-                    accompanying_directive.is_some(),
-                    "`flat` directive must have accompanying `section` or `slot` directive."
-                );
-            }
-        }
-
-        // todo more directive validation
-        // todo validate attributes/etc against component
-
-        Block::new(
-            tag,
-            attributes,
-            self.children.iter_mut().map(|i| i.build()).collect(),
-            std::mem::take(&mut self.directives),
-            std::mem::take(&mut self.event_listeners),
-        )
-    }
-}
-
 #[derive(Debug, Clone)]
 pub struct Attr {
     handle: String,
@@ -259,15 +153,8 @@ pub struct Attr {
 }
 
 impl Attr {
-    pub fn new(handle: String, expr: Vec<ExprToken>) -> Attr {
-        let mut infix = Infix::new();
-        for token in expr {
-            infix.add(token);
-        }
-        Attr {
-            handle,
-            postfix: infix.convert(),
-        }
+    pub fn new(handle: String, postfix: Postfix) -> Attr {
+        Attr { handle, postfix }
     }
 
     pub fn handle(&self) -> &String {
@@ -276,28 +163,6 @@ impl Attr {
 
     pub fn evaluate<'state>(&self, states: &Vec<&'state Value>) -> ValueType<'state> {
         self.postfix.evaluate(states)
-    }
-}
-
-#[derive(Debug)]
-pub struct AttrBuilder {
-    handle: String,
-    pub(crate) infix: Option<Infix>,
-}
-
-impl AttrBuilder {
-    pub fn new(handle: String) -> AttrBuilder {
-        AttrBuilder {
-            handle,
-            infix: Some(Infix::new()),
-        }
-    }
-
-    pub fn build(&mut self) -> Attr {
-        Attr {
-            handle: std::mem::take(&mut self.handle),
-            postfix: self.infix.take().unwrap().convert(),
-        }
     }
 }
 

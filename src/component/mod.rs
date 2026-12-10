@@ -1,9 +1,10 @@
 use crate::helper::value_as_string;
 use crate::tokenizer::Tokenizer;
 use crate::tokenizer::token::ExprToken;
-use crate::tree_builder::block::Attr;
+use crate::tree_builder::TreeBuilder;
+use crate::tree_builder::block::{Attr, TreeItem};
+use crate::tree_builder::infix::Infix;
 use crate::tree_builder::postfix::ValueType;
-use crate::tree_builder::{TreeBuilder, TreeItem};
 use serde_json::Value;
 use std::fmt::Debug;
 use std::path::PathBuf;
@@ -37,11 +38,10 @@ pub struct AppComponent {
 
 impl AppComponent {
     pub(crate) fn new() -> Self {
+        let mut infix = Infix::new();
+        infix.add(ExprToken::String("\"en\"".to_owned()));
         AppComponent {
-            default_attributes: vec![Attr::new(
-                "lang".to_owned(),
-                vec![ExprToken::String("\"en\"".to_owned())],
-            )],
+            default_attributes: vec![Attr::new("lang".to_owned(), infix.convert())],
             attributes: vec![],
         }
     }

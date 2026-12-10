@@ -1,5 +1,6 @@
 pub mod block;
 pub(crate) mod infix;
+mod item_builder;
 pub(crate) mod postfix;
 pub(crate) mod transformer;
 pub(crate) mod tree;
@@ -9,9 +10,9 @@ use crate::directive::for_directive::Receiving;
 use crate::function::Function;
 use crate::tokenizer::event_listener::EventListener;
 use crate::tokenizer::token::{ExprToken, Kind, Token};
-use crate::tree_builder::block::{AttrBuilder, TreeItemBuilder};
+use crate::tree_builder::block::TreeItem;
+use crate::tree_builder::item_builder::{AttrBuilder, BlockBuilder, TreeItemBuilder};
 use crate::tree_builder::tree::Tree;
-use block::{Block, BlockBuilder};
 
 pub struct TreeBuilder {
     items: Vec<TreeItem>,
@@ -230,10 +231,4 @@ impl TreeBuilder {
 
         Tree::new(std::mem::take(&mut self.items))
     }
-}
-
-#[derive(Debug, Clone)]
-pub(crate) enum TreeItem {
-    Block(Block),
-    Function(Function),
 }
