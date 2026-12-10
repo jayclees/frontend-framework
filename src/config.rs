@@ -2,12 +2,14 @@ use crate::component::ComponentType;
 use std::path::PathBuf;
 
 pub struct Config {
+    root: PathBuf,
     component_registry: Vec<ComponentType>,
 }
 
 impl Config {
-    pub fn new() -> Self {
+    pub fn new(root: PathBuf) -> Self {
         Self {
+            root,
             component_registry: vec![],
         }
     }

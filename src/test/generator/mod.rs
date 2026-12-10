@@ -47,35 +47,35 @@ fn create_artifact(path: &str, rendered: &String) {
 
 #[test]
 fn basic_html() {
-    let config = Config::new();
+    let config = Config::new(PathBuf::from("test-stubs"));
     let html = runner("generate/basic_html", &config, &json!({}));
     assert_eq!(html, "<div></div>")
 }
 
 #[test]
 fn html_attr() {
-    let config = Config::new();
+    let config = Config::new(PathBuf::from("test-stubs"));
     let html = runner("generate/html_attr", &config, &json!({}));
     assert_eq!(html, "<div class=\"foo\"></div>")
 }
 
 #[test]
 fn html_nested() {
-    let config = Config::new();
+    let config = Config::new(PathBuf::from("test-stubs"));
     let html = runner("generate/html_nested", &config, &json!({}));
     assert_eq!(html, "<div class=\"foo\"><p></p></div>")
 }
 
 #[test]
 fn html_nested_attr() {
-    let config = Config::new();
+    let config = Config::new(PathBuf::from("test-stubs"));
     let html = runner("generate/html_nested_attr", &config, &json!({}));
     assert_eq!(html, r#"<div class="foo"><p id="bar"></p></div>"#)
 }
 
 #[test]
 fn html_nested_attr_deep() {
-    let config = Config::new();
+    let config = Config::new(PathBuf::from("test-stubs"));
     let html = runner("generate/html_nested_attr_deep", &config, &json!({}));
     assert_eq!(
         html,
@@ -85,14 +85,14 @@ fn html_nested_attr_deep() {
 
 #[test]
 fn basic_extend() {
-    let config = Config::new();
+    let config = Config::new(PathBuf::from("test-stubs"));
     let html = runner("generate/basic_extend", &config, &json!({}));
     assert_eq!(html, r#"<div><p>hello world</p></div>"#)
 }
 
 #[test]
 fn extend_nested() {
-    let config = Config::new();
+    let config = Config::new(PathBuf::from("test-stubs"));
     let html = runner("generate/extend_nested", &config, &json!({}));
     assert_eq!(
         html,
@@ -102,7 +102,7 @@ fn extend_nested() {
 
 #[test]
 fn use_plain_component() {
-    let mut config = Config::new();
+    let mut config = Config::new(PathBuf::from("test-stubs"));
     config.register_component(
         "Plain",
         PathBuf::from("test-stubs/generate/component/plain_component"),
@@ -113,7 +113,7 @@ fn use_plain_component() {
 
 #[test]
 fn use_profile_card_component() {
-    let mut config = Config::new();
+    let mut config = Config::new(PathBuf::from("test-stubs"));
     config.register_component(
         "ProfileCard",
         PathBuf::from("test-stubs/generate/component/profile_card_component"),
@@ -127,7 +127,7 @@ fn use_profile_card_component() {
 
 #[test]
 fn use_profile_card_component_in_page() {
-    let mut config = Config::new();
+    let mut config = Config::new(PathBuf::from("test-stubs"));
     config.register_component(
         "Page",
         PathBuf::from("test-stubs/generate/component/page_component"),
