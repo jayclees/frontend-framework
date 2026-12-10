@@ -1,0 +1,6 @@
+Page {
+    ProfileCard [slot: "content"] {
+        h1 [slot: "name"] { class: "user-name", text: "John Doe" }
+        p [slot: "info"] { class: "bio", text: "is a programmer" }
+    }
+}

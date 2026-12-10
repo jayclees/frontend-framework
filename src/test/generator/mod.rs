@@ -5,15 +5,44 @@ use crate::tokenizer::Tokenizer;
 use crate::tree_builder::TreeBuilder;
 use crate::tree_builder::transformer::Transformer;
 use serde_json::{Value, json};
+use std::fs::{OpenOptions, create_dir_all};
+use std::io::Write;
 use std::path::PathBuf;
 
 fn runner(path: &'static str, config: &Config, data: &Value) -> String {
-    let string = file(path).unwrap();
-    let mut tokenizer = Tokenizer::from_string(string.clone());
-    let tokens = tokenizer.tokenize();
-    let tree = TreeBuilder::new().build(tokens);
+    let tree = TreeBuilder::new().build(Tokenizer::from_string(file(path).unwrap()).tokenize());
     let transformed = Transformer::new().transform(tree, config);
-    Generator::new(config).render(transformed, data)
+    let rendered = Generator::new(config).render(transformed, data);
+    create_artifact(path, &rendered);
+    rendered
+}
+
+fn create_artifact(path: &str, rendered: &String) {
+    let filename = path.split("/").last().unwrap();
+    let target_file = PathBuf::from(format!("test-stubs/artifacts/{}.html", path));
+    let target_dir = PathBuf::from(format!(
+        "test-stubs/artifacts/{}",
+        path.replace(filename, "")
+    ));
+    create_dir_all(target_dir).unwrap();
+    let mut file = OpenOptions::new()
+        .create(true)
+        .truncate(true)
+        .write(true)
+        .open(target_file.clone())
+        .unwrap();
+
+    match file.write(rendered.as_bytes()) {
+        Ok(written) => {
+            println!(
+                "{written} bytes written to:\n{}:1:1",
+                target_file.canonicalize().unwrap().display()
+            );
+        }
+        Err(e) => {
+            eprintln!("{e}");
+        }
+    }
 }
 
 #[test]
@@ -72,6 +101,17 @@ fn extend_nested() {
 }
 
 #[test]
+fn use_plain_component() {
+    let mut config = Config::new();
+    config.register_component(
+        "Plain",
+        PathBuf::from("test-stubs/generate/component/plain_component"),
+    );
+    let html = runner("generate/use_plain_component", &config, &json!({}));
+    assert_eq!(html, r#"<b>foo</b>"#)
+}
+
+#[test]
 fn use_profile_card_component() {
     let mut config = Config::new();
     config.register_component(
@@ -81,6 +121,28 @@ fn use_profile_card_component() {
     let html = runner("generate/use_profile_card_component", &config, &json!({}));
     assert_eq!(
         html,
-        r#"<div class="user"><header><h1 class="user-name">John Doe</h1></header><div><p class="bio">is a programmer</p></div></div>"#
+        r#"<article class="user"><header><h1 class="user-name">John Doe</h1></header><div><p class="bio">is a programmer</p></div></article>"#,
+    )
+}
+
+#[test]
+fn use_profile_card_component_in_page() {
+    let mut config = Config::new();
+    config.register_component(
+        "Page",
+        PathBuf::from("test-stubs/generate/component/page_component"),
+    );
+    config.register_component(
+        "ProfileCard",
+        PathBuf::from("test-stubs/generate/component/profile_card_component"),
+    );
+    let html = runner(
+        "generate/use_profile_card_component_in_page",
+        &config,
+        &json!({}),
+    );
+    assert_eq!(
+        html,
+        r#"<main class="page"><article class="user"><header><h1 class="user-name">John Doe</h1></header><div><p class="bio">is a programmer</p></div></article></main>"#
     )
 }

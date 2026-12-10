@@ -1,0 +1,3 @@
+Plain {
+    b [slot: "main"] { text: "foo" }
+}

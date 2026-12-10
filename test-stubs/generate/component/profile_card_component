@@ -1,4 +1,4 @@
-div {
+article {
     class: "user",
     header { @slot("name") }
     div { @slot("info") }
