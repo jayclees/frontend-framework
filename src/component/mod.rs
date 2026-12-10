@@ -3,10 +3,10 @@ use crate::tokenizer::Tokenizer;
 use crate::tokenizer::token::ExprToken;
 use crate::tree_builder::block::Attr;
 use crate::tree_builder::postfix::ValueType;
+use crate::tree_builder::{TreeBuilder, TreeItem};
 use serde_json::Value;
 use std::fmt::Debug;
 use std::path::PathBuf;
-use crate::tree_builder::{TreeBuilder, TreeItem};
 
 pub trait ComponentInterface: Debug {
     fn id(&self) -> &str;
@@ -117,7 +117,9 @@ impl CustomComponent {
     pub(crate) fn new(id: String, source: PathBuf) -> Self {
         CustomComponent {
             id,
-            tree: TreeBuilder::new().build(Tokenizer::new(source).tokenize()).take(),
+            tree: TreeBuilder::new()
+                .build(Tokenizer::new(source).tokenize())
+                .take(),
             default_attributes: vec![],
             attributes: vec![],
         }
@@ -127,6 +129,15 @@ impl CustomComponent {
 impl ComponentInterface for CustomComponent {
     fn id(&self) -> &str {
         self.id.as_str()
+    }
+
+    fn tag(&self) -> &str {
+        for item in &self.tree {
+            if let TreeItem::Block(block) = item {
+                return block.tag();
+            }
+        }
+        "div"
     }
 
     fn default_attributes(&self) -> &Vec<Attr> {

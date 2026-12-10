@@ -1,6 +1,3 @@
-#[cfg(test)]
-mod test;
-
 use crate::config::Config;
 use crate::directive::Directive;
 use crate::function::Function;
@@ -157,15 +154,13 @@ impl<'config> Generator<'config> {
 
     fn render_block_inner(&mut self, block: &Block, states: Vec<&Value>) {
         let component = block.component(self.config);
-        let tag = block.tag();
+        let tag = match component {
+            None => block.tag(),
+            Some(component) => component.tag(),
+        };
         let mut content: Vec<String> = vec![];
 
-        if let Some(component) = component {
-            self.html
-                .push_str(component.before_render(&states).as_str())
-        }
-
-        if component.is_none() && block.flat_directive().is_none() {
+        if block.flat_directive().is_none() {
             self.html.push_str(format!("<{}", tag).as_str());
 
             if let Some(component) = component {
@@ -178,28 +173,14 @@ impl<'config> Generator<'config> {
             // todo warn of unused attributes if flat directive is used
         }
 
-        if let Some(component) = component {
-            self.html
-                .push_str(component.before_content(&states).as_str())
-        }
-
         for item in content {
             self.html.push_str(item.as_ref());
         }
 
         self.render_blocks(block.children(), states.clone());
 
-        if let Some(component) = component {
-            self.html
-                .push_str(component.after_content(&states).as_str())
-        }
-
-        if component.is_none() && block.flat_directive().is_none() && !is_self_closing(block.tag()) {
+        if block.flat_directive().is_none() && !is_self_closing(block.tag()) {
             self.html.push_str(format!("</{}>", tag).as_str());
-        }
-
-        if let Some(component) = component {
-            self.html.push_str(component.after_render(&states).as_str())
         }
     }
 

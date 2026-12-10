@@ -87,41 +87,50 @@ impl Transformer {
 
     fn transmute_components(&self, tree: &mut [TreeItem], config: &Config) {
         for item in tree.iter_mut() {
-            match item {
-                TreeItem::Block(block) => {
-                    if let Some(component) = block.component(config) {
-                        let mut component_tree = component.tree();
+            self.transmute_component(config, item);
+            if let TreeItem::Block(block) = item {
+                for child in block.children_mut() {
+                    self.transmute_component(config, child);
+                }
+            }
+        }
+    }
 
-                        for child in block.children_take() {
-                            if let TreeItem::Block(child) = child {
-                                if let Some(Directive::Slot(directive)) = child.slot_directive() {
-                                    let target = directive.target();
-                                    let slot = self.find_slot_target(
-                                        &mut component_tree,
-                                        &target.to_lowercase(),
-                                    );
-                                    match slot {
-                                        Some(slot) => {
-                                            *slot = TreeItem::Block(child);
-                                        }
-                                        None => {
-                                            panic!("no slot target found?")
-                                        }
-                                    }
-                                } else {
-                                    panic!(
-                                        "root level child blocks in components must have slot target."
-                                    )
-                                }
-                            }
+    fn transmute_component(&self, config: &Config, item: &mut TreeItem) {
+        if let TreeItem::Block(block) = item
+            && let Some(component) = block.component(config)
+        {
+            let mut component_tree = component.tree();
+
+            for child in block.children_take() {
+                if let TreeItem::Block(mut child) = child {
+                    if let Some(Directive::Slot(directive)) = child.slot_directive() {
+                        let target = directive.target();
+                        let slot =
+                            self.find_slot_target(&mut component_tree, &target.to_lowercase());
+                        match slot {
+                            Some(slot) => {
+                                *slot = TreeItem::Block(child)
+                            },
+                            None => panic!("no slot target found?"),
                         }
-
-                        block.children_mut().append(&mut component_tree);
                     } else {
-                        self.transmute_components(block.children_mut(), config);
+                        // dbg!(block, child);
+                        panic!("root level child blocks in components must have slot target.")
                     }
                 }
-                TreeItem::Function(_) => {}
+            }
+
+            if component_tree.len() == 1 {
+                let mut item1 = component_tree.pop().unwrap();
+                // if let TreeItem::Block(root_block) = &mut item1 {
+                //     root_block.take_from(block);
+                // }
+                *item = item1;
+            } else {
+                // todo:
+                // create "phantom" block that will be removed during
+                // render and add component tree items to it.
             }
         }
     }
