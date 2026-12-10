@@ -103,30 +103,23 @@ impl Transformer {
             let mut component_tree = component.tree();
 
             for child in block.children_take() {
-                if let TreeItem::Block(mut child) = child {
+                if let TreeItem::Block(child) = child {
                     if let Some(Directive::Slot(directive)) = child.slot_directive() {
                         let target = directive.target();
                         let slot =
                             self.find_slot_target(&mut component_tree, &target.to_lowercase());
                         match slot {
-                            Some(slot) => {
-                                *slot = TreeItem::Block(child)
-                            },
+                            Some(slot) => *slot = TreeItem::Block(child),
                             None => panic!("no slot target found?"),
                         }
                     } else {
-                        // dbg!(block, child);
                         panic!("root level child blocks in components must have slot target.")
                     }
                 }
             }
 
             if component_tree.len() == 1 {
-                let mut item1 = component_tree.pop().unwrap();
-                // if let TreeItem::Block(root_block) = &mut item1 {
-                //     root_block.take_from(block);
-                // }
-                *item = item1;
+                *item = component_tree.pop().unwrap();
             } else {
                 // todo:
                 // create "phantom" block that will be removed during
