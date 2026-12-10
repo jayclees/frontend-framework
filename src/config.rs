@@ -14,6 +14,10 @@ impl Config {
         }
     }
 
+    pub fn root(&self) -> &PathBuf {
+        &self.root
+    }
+
     pub fn register_component(&mut self, id: &'static str, source: PathBuf) {
         // todo disallow using standard html5 tags for component names
         self.component_registry

@@ -4,7 +4,6 @@ use crate::function::Function;
 use crate::tokenizer::Tokenizer;
 use crate::tree_builder::tree::{Transformed, Tree};
 use crate::tree_builder::{TreeBuilder, TreeItem};
-use std::path::PathBuf;
 
 #[derive(Debug)]
 pub(crate) struct Transformer {}
@@ -17,14 +16,15 @@ impl Transformer {
     pub fn transform(&mut self, mut original: Tree, config: &Config) -> Transformed {
         let tree = original.take();
         let extends = match tree.first() {
-            Some(TreeItem::Function(Function::Extend(func))) => Some(
-                TreeBuilder::new()
-                    .build(
-                        Tokenizer::new(PathBuf::from(format!("test-stubs/{}", func.layout())))
-                            .tokenize(),
-                    )
-                    .take(),
-            ),
+            Some(TreeItem::Function(Function::Extend(func))) => {
+                let tokens = Tokenizer::new({
+                    let mut path = config.root().clone();
+                    path.push(func.layout());
+                    path
+                })
+                .tokenize();
+                Some(TreeBuilder::new().build(tokens).take())
+            }
             _ => None,
         };
 

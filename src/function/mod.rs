@@ -17,7 +17,7 @@ impl Function {
             "yield" => Function::Yield(Yield::empty()),
             "include" => Function::Include(Include::empty()),
             "slot" => Function::Slot(Slot::empty()),
-            _ => panic!("Unknown function identifier."),
+            _ => panic!("Unknown function identifier \"@{str}(..)\"."),
         }
     }
 }
