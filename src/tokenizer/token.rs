@@ -43,6 +43,7 @@ impl Token {
 }
 
 #[derive(Debug)]
+#[allow(unused)]
 pub enum Kind {
     // Keyword(KeywordEnum),
     BlockIdentifier(String),
@@ -162,6 +163,7 @@ impl Display for Kind {
 }
 
 #[derive(Debug, PartialEq, Clone)]
+#[allow(unused)]
 pub enum ExprToken {
     String(String),
     Number(String),
@@ -241,6 +243,7 @@ impl Display for ExprToken {
 }
 
 #[derive(Debug, Clone, PartialEq)]
+#[allow(unused)]
 pub enum Operator {
     // Arithmetic
     Plus,

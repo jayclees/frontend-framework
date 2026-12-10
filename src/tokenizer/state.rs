@@ -1,6 +1,7 @@
 use std::fmt::{Display, Formatter};
 
 #[derive(Debug, PartialEq)]
+#[allow(unused)]
 pub enum State {
     Start,
     ResolvingCommentType,
@@ -137,6 +138,7 @@ impl Display for State {
     }
 }
 
+#[allow(unused)]
 pub(crate) enum Pipe {
     // Dummy pipe that will trigger "unimplemented" to mark unhandled tokenizer states
     #[allow(clippy::upper_case_acronyms)]
