@@ -1,8 +1,8 @@
-use crate::component::{ComponentInterface, CustomComponent};
+use crate::component::ComponentType;
 use std::path::PathBuf;
 
 pub struct Config {
-    component_registry: Vec<Box<dyn ComponentInterface>>,
+    component_registry: Vec<ComponentType>,
 }
 
 impl Config {
@@ -15,13 +15,12 @@ impl Config {
     pub fn register_component(&mut self, id: &'static str, source: PathBuf) {
         // todo disallow using standard html5 tags for component names
         self.component_registry
-            .push(Box::new(CustomComponent::new(id.to_owned(), source)))
+            .push(ComponentType::new(id.to_owned(), source))
     }
 
-    pub fn get_component(&self, id: &String) -> Option<&dyn ComponentInterface> {
-        if let Some(component) = self.component_registry.iter().find(|c| c.id() == id) {
-            return Some(component.as_ref());
-        }
-        None
+    pub fn get_component_type(&self, id: &String) -> Option<&ComponentType> {
+        self.component_registry
+            .iter()
+            .find(|&component| component.id() == id)
     }
 }

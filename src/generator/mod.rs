@@ -152,18 +152,18 @@ impl<'config> Generator<'config> {
     }
 
     fn render_block_inner(&mut self, block: &Block, states: Vec<&Value>) {
-        let component = block.component(self.config);
-        let tag = match component {
+        let component_type = block.component_type(self.config);
+        let tag = match component_type {
             None => block.tag(),
-            Some(component) => component.tag(),
+            Some(component_type) => component_type.tag(),
         };
         let mut content: Vec<String> = vec![];
 
         if block.flat_directive().is_none() {
             self.html.push_str(format!("<{}", tag).as_str());
 
-            if let Some(component) = component {
-                self.render_attrs(component.default_attributes(), &states, &mut content);
+            if let Some(component_type) = component_type {
+                self.render_attrs(component_type.default_attributes(), &states, &mut content);
             }
             self.render_attrs(block.attributes(), &states, &mut content);
 

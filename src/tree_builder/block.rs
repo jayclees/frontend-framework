@@ -1,4 +1,4 @@
-use crate::component::ComponentInterface;
+use crate::component::ComponentType;
 use crate::config::Config;
 use crate::directive::Directive;
 use crate::function::Function;
@@ -38,8 +38,8 @@ impl Block {
         }
     }
 
-    pub fn component<'a>(&self, config: &'a Config) -> Option<&'a dyn ComponentInterface> {
-        config.get_component(&self.tag)
+    pub fn component_type<'a>(&self, config: &'a Config) -> Option<&'a ComponentType> {
+        config.get_component_type(&self.tag)
     }
 
     pub fn tag(&self) -> &str {

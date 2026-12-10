@@ -98,7 +98,7 @@ impl Transformer {
 
     fn transmute_component(&self, config: &Config, item: &mut TreeItem) {
         if let TreeItem::Block(block) = item
-            && let Some(component) = block.component(config)
+            && let Some(component) = block.component_type(config)
         {
             let mut component_tree = component.tree();
 
