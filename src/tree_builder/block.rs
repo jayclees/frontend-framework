@@ -126,24 +126,6 @@ impl Block {
         }
         None
     }
-
-    pub(crate) fn take_from(&mut self, other: &mut Block) {
-        self.attributes = other.attributes_take();
-        self.directives = other.directives_take();
-        self.event_listeners = other.event_listeners_take();
-    }
-
-    fn attributes_take(&mut self) -> Vec<Attr> {
-        std::mem::take(&mut self.attributes)
-    }
-
-    fn directives_take(&mut self) -> Vec<Directive> {
-        std::mem::take(&mut self.directives)
-    }
-
-    fn event_listeners_take(&mut self) -> Vec<EventListener> {
-        std::mem::take(&mut self.event_listeners)
-    }
 }
 
 #[derive(Debug, Clone)]
