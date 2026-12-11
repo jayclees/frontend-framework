@@ -1,26 +1,27 @@
-use std::path::PathBuf;
 use crate::config::Config;
 use crate::directive::Directive;
 use crate::function::Function;
 use crate::run::run;
 use crate::tokenizer::Tokenizer;
+use crate::tree_builder::block::Block;
 use crate::tree_builder::tree::{Transformed, Tree};
 use crate::tree_builder::{TreeBuilder, TreeItem};
+use std::path::PathBuf;
 
 #[derive(Debug)]
-pub(crate) struct Transformer {
-    needs_rerun: bool
-}
+pub(crate) struct Transformer;
 
 impl Transformer {
     pub fn new() -> Transformer {
-        Transformer {
-            needs_rerun: false
-        }
+        Transformer
     }
 
     pub fn transform(&mut self, mut original: Tree, config: &Config) -> Transformed {
-        let tree = original.take();
+        let transformed_tree = self.transform_inner(original.take(), config);
+        Transformed::new(transformed_tree)
+    }
+
+    fn transform_inner(&mut self, tree: Vec<TreeItem>, config: &Config) -> Vec<TreeItem> {
         let extends = match tree.first() {
             Some(TreeItem::Function(Function::Extend(func))) => {
                 let tokens = Tokenizer::new({
@@ -45,11 +46,11 @@ impl Transformer {
 
         // todo handle include function
         // may need to run self.transform() recursively until no transformations are needed.
-        // if self.needs_rerun(&tree, config) {
-        //     //
-        // }
+        if self.needs_rerun(&tree, config) {
+            tree = self.transform_inner(tree, config);
+        }
 
-        Transformed::new(tree)
+        tree
     }
 
     fn replace_yield_spots(
@@ -117,17 +118,14 @@ impl Transformer {
             let mut component_tree = component.tree();
 
             for child in block.children_take() {
-                if let TreeItem::Block(child) = child {
-                    if let Some(Directive::Slot(directive)) = child.slot_directive() {
-                        let target = directive.target();
-                        let slot =
-                            self.find_slot_target(&mut component_tree, &target.to_lowercase());
-                        match slot {
-                            Some(slot) => *slot = TreeItem::Block(child),
-                            None => panic!("no slot target found?"),
-                        }
-                    } else {
-                        panic!("root level child blocks in components must have slot target.")
+                if let TreeItem::Block(child) = child
+                    && let Some(Directive::Slot(directive)) = child.slot_directive()
+                {
+                    let target = directive.target();
+                    let slot = self.find_slot_target(&mut component_tree, &target.to_lowercase());
+                    match slot {
+                        Some(slot) => *slot = TreeItem::Block(child),
+                        None => panic!("no slot target found?"),
                     }
                 }
             }
@@ -135,12 +133,14 @@ impl Transformer {
             if component_tree.len() == 1 {
                 *item = component_tree.pop().unwrap();
                 if let TreeItem::Block(block) = item {
-                    dbg!(block.component_type(config));
-                    block.transmuted(true);
+                    block.set_transmuted(true);
                 }
+            } else if component_tree.is_empty() {
+                block.set_phantom(true);
             } else {
-                todo!("create \"phantom\" block that will be removed \
-                during render and add component tree items to it.")
+                block.set_transmuted(true);
+                block.set_phantom(true);
+                block.set_children(component_tree);
             }
         }
     }
@@ -179,9 +179,13 @@ impl Transformer {
 
                     if include_tree.len() == 1 {
                         *item = include_tree.pop().unwrap();
-                    } else {
-                        todo!("create \"phantom\" block that will be removed \
-                    during render and add component tree items to it.")
+                    } else if include_tree.is_empty() {
+                        *item = TreeItem::Block(Block::phantom(None))
+                    } else if !include_tree.is_empty() {
+                        todo!(
+                            "create \"phantom\" block that will be removed \
+                            during render and add component tree items to it."
+                        )
                     }
                 }
                 TreeItem::Block(block) => {
@@ -192,45 +196,23 @@ impl Transformer {
         }
     }
 
-    fn needs_rerun(&self, tree: &[TreeItem], config: &Config) -> bool {
+    fn needs_rerun(&mut self, tree: &[TreeItem], config: &Config) -> bool {
         for item in tree {
             match item {
                 TreeItem::Block(block) => {
-                    if block.component_type(config).is_some() {
-
+                    if block.component_type(config).is_some() && !block.is_transmuted() {
+                        return true;
+                    }
+                    if self.needs_rerun(block.children(), config) {
+                        return true;
                     }
                 }
-                TreeItem::Function(func) => {}
+                TreeItem::Function(func) => match func {
+                    Function::Extend(_) | Function::Include(_) => return true,
+                    _ => {}
+                },
             }
         }
         false
     }
 }
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-

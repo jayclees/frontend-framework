@@ -9,7 +9,6 @@ use serde_json::Value;
 use std::fs::OpenOptions;
 use std::io::Write;
 use std::path::PathBuf;
-use crate::run::run;
 
 pub struct Generator<'config> {
     html: String,
@@ -100,7 +99,7 @@ impl<'config> Generator<'config> {
                         panic!("Unhandled include function.")
                         // let transformed = run(PathBuf::from(func.source().unwrap()), self.config);
                         // self.render_blocks(transformed.inner());
-                    },
+                    }
                 },
             }
         }
@@ -164,7 +163,7 @@ impl<'config> Generator<'config> {
         };
         let mut content: Vec<String> = vec![];
 
-        if block.flat_directive().is_none() {
+        if block.flat_directive().is_none() && !block.is_phantom() {
             self.html.push_str(format!("<{}", tag).as_str());
 
             if let Some(component_type) = component_type {
@@ -183,7 +182,8 @@ impl<'config> Generator<'config> {
 
         self.render_blocks(block.children(), states.clone());
 
-        if block.flat_directive().is_none() && !is_self_closing(block.tag()) {
+        if block.flat_directive().is_none() && !block.is_phantom() && !is_self_closing(block.tag())
+        {
             self.html.push_str(format!("</{}>", tag).as_str());
         }
     }

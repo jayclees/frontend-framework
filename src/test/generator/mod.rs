@@ -101,13 +101,13 @@ fn extend_nested() {
 }
 
 #[test]
-fn use_plain_component() {
+fn basic_slot_component() {
     let mut config = Config::new(PathBuf::from("test-stubs"));
     config.register_component(
-        "Plain",
-        PathBuf::from("test-stubs/generate/component/plain_component"),
+        "BasicWithSlot",
+        PathBuf::from("test-stubs/generate/component/basic_with_slot_component"),
     );
-    let html = runner("generate/use_plain_component", &config, &json!({}));
+    let html = runner("generate/use_basic_with_slot_component", &config, &json!({}));
     assert_eq!(html, r#"<b>foo</b>"#)
 }
 
@@ -159,4 +159,32 @@ fn nested_include() {
     let config = Config::new(PathBuf::from("test-stubs"));
     let html = runner("generate/nested_include", &config, &json!({}));
     assert_eq!(html, r#"<div><p>foo</p><header><h1>bar</h1></header></div>"#)
+}
+
+#[test]
+fn use_component_with_include() {
+    let mut config = Config::new(PathBuf::from("test-stubs"));
+    config.register_component(
+        "ComponentWithInclude",
+        PathBuf::from("test-stubs/generate/component/component_with_include"),
+    );
+    let html = runner("generate/use_component_with_include", &config, &json!({}));
+    assert_eq!(
+        html,
+        r#"<main><section><p>foo</p></section></main>"#,
+    )
+}
+
+#[test]
+fn use_include_with_component() {
+    let mut config = Config::new(PathBuf::from("test-stubs"));
+    config.register_component(
+        "Foobar",
+        PathBuf::from("test-stubs/generate/component/foobar_component"),
+    );
+    let html = runner("generate/use_include_with_component", &config, &json!({}));
+    assert_eq!(
+        html,
+        r#"<section><p>foobar1</p><p>foobar2</p></section>"#,
+    )
 }

@@ -19,7 +19,8 @@ pub struct Block {
     children: Vec<TreeItem>,
     directives: Vec<Directive>,
     event_listeners: Vec<EventListener>,
-    component_transmuted: bool
+    component_transmuted: bool,
+    is_phantom: bool
 }
 
 impl Block {
@@ -36,7 +37,20 @@ impl Block {
             children,
             directives,
             event_listeners,
-            component_transmuted: false
+            component_transmuted: false,
+            is_phantom: false,
+        }
+    }
+
+    pub fn phantom(tag: Option<String>) -> Block {
+        Block {
+            tag: tag.unwrap_or("".to_owned()),
+            attributes: vec![],
+            children: vec![],
+            directives: vec![],
+            event_listeners: vec![],
+            component_transmuted: false,
+            is_phantom: true,
         }
     }
 
@@ -62,6 +76,10 @@ impl Block {
 
     pub fn children_take(&mut self) -> Vec<TreeItem> {
         std::mem::take(&mut self.children)
+    }
+
+    pub fn set_children(&mut self, children: Vec<TreeItem>) {
+        self.children = children
     }
 
     pub fn has_control_flow(&self) -> bool {
@@ -129,8 +147,20 @@ impl Block {
         None
     }
 
-    pub fn transmuted(&mut self, bool: bool) {
+    pub fn is_transmuted(&self) -> bool {
+        self.component_transmuted
+    }
+
+    pub fn set_transmuted(&mut self, bool: bool) {
         self.component_transmuted = bool
+    }
+
+    pub fn is_phantom(&self) -> bool {
+        self.is_phantom
+    }
+
+    pub fn set_phantom(&mut self, bool: bool) {
+        self.is_phantom = bool
     }
 }
 
