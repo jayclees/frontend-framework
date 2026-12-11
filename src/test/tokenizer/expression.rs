@@ -1,285 +1,319 @@
+use crate::error::ErrorType;
 use crate::test::*;
 use crate::tokenizer::Tokenizer;
 
 #[test]
-fn string_0001() {
+fn string_0001() -> Result<(), ErrorType> {
     let string = file("expression/string_0001").unwrap();
     let mut tokenizer = Tokenizer::from_string(string.clone());
-    match_tokens_to_source(string, tokenizer.tokenize());
+    match_tokens_to_source(string, tokenizer.tokenize()?);
+    Ok(())
 }
 
 #[test]
-fn string_0002() {
+fn string_0002() -> Result<(), ErrorType> {
     let string = file("expression/string_0002").unwrap();
     let mut tokenizer = Tokenizer::from_string(string.clone());
-    match_tokens_to_source(string, tokenizer.tokenize());
+    match_tokens_to_source(string, tokenizer.tokenize()?);
+    Ok(())
 }
 
 #[test]
-fn string_0003() {
+fn string_0003() -> Result<(), ErrorType> {
     let string = file("expression/string_0003").unwrap();
     let mut tokenizer = Tokenizer::from_string(string.clone());
-    match_tokens_to_source(string, tokenizer.tokenize());
+    match_tokens_to_source(string, tokenizer.tokenize()?);
+    Ok(())
 }
 
 #[test]
-fn string_0004() {
+fn string_0004() -> Result<(), ErrorType> {
     let string = file("expression/string_0004").unwrap();
     let mut tokenizer = Tokenizer::from_string(string.clone());
-    match_tokens_to_source(string, tokenizer.tokenize());
+    match_tokens_to_source(string, tokenizer.tokenize()?);
+    Ok(())
 }
 
 #[test]
-fn string_0005() {
+fn string_0005() -> Result<(), ErrorType> {
     let string = file("expression/string_0005").unwrap();
     let mut tokenizer = Tokenizer::from_string(string.clone());
-    match_tokens_to_source(string, tokenizer.tokenize());
+    match_tokens_to_source(string, tokenizer.tokenize()?);
+    Ok(())
 }
 
 #[test]
-fn string_0006() {
+fn string_0006() -> Result<(), ErrorType> {
     let string = file("expression/string_0006").unwrap();
     let mut tokenizer = Tokenizer::from_string(string.clone());
-    match_tokens_to_source(string, tokenizer.tokenize());
+    match_tokens_to_source(string, tokenizer.tokenize()?);
+    Ok(())
 }
 
 #[test]
-fn number_0001() {
+fn number_0001() -> Result<(), ErrorType> {
     let string = file("expression/number_0001").unwrap();
     let mut tokenizer = Tokenizer::from_string(string.clone());
-    match_tokens_to_source(string, tokenizer.tokenize());
+    match_tokens_to_source(string, tokenizer.tokenize()?);
+    Ok(())
 }
 
 #[test]
-fn number_0002() {
+fn number_0002() -> Result<(), ErrorType> {
     let string = file("expression/number_0002").unwrap();
     let mut tokenizer = Tokenizer::from_string(string.clone());
-    match_tokens_to_source(string, tokenizer.tokenize());
+    match_tokens_to_source(string, tokenizer.tokenize()?);
+    Ok(())
 }
 
 #[test]
-fn number_0003() {
+fn number_0003() -> Result<(), ErrorType> {
     let string = file("expression/number_0003").unwrap();
     let mut tokenizer = Tokenizer::from_string(string.clone());
-    match_tokens_to_source(string, tokenizer.tokenize());
+    match_tokens_to_source(string, tokenizer.tokenize()?);
+    Ok(())
 }
 
 #[test]
-fn number_0004() {
+fn number_0004() -> Result<(), ErrorType> {
     let string = file("expression/number_0004").unwrap();
     let mut tokenizer = Tokenizer::from_string(string.clone());
-    match_tokens_to_source(string, tokenizer.tokenize());
+    match_tokens_to_source(string, tokenizer.tokenize()?);
+    Ok(())
 }
 
 #[test]
-fn number_0005() {
+fn number_0005() -> Result<(), ErrorType> {
     let string = file("expression/number_0005").unwrap();
     let mut tokenizer = Tokenizer::from_string(string.clone());
-    match_tokens_to_source(string, tokenizer.tokenize());
+    match_tokens_to_source(string, tokenizer.tokenize()?);
+    Ok(())
 }
 
 #[test]
-fn number_0006() {
+fn number_0006() -> Result<(), ErrorType> {
     let string = file("expression/number_0006").unwrap();
     let mut tokenizer = Tokenizer::from_string(string.clone());
-    match_tokens_to_source(string, tokenizer.tokenize());
+    match_tokens_to_source(string, tokenizer.tokenize()?);
+    Ok(())
 }
 
 #[test]
-fn neg_number_0001() {
+fn neg_number_0001() -> Result<(), ErrorType> {
     let string = file("expression/neg_number_0001").unwrap();
     let mut tokenizer = Tokenizer::from_string(string.clone());
-    match_tokens_to_source(string, tokenizer.tokenize());
+    match_tokens_to_source(string, tokenizer.tokenize()?);
+    Ok(())
 }
 
 #[test]
-fn neg_number_0002() {
+fn neg_number_0002() -> Result<(), ErrorType> {
     let string = file("expression/neg_number_0002").unwrap();
     let mut tokenizer = Tokenizer::from_string(string.clone());
-    match_tokens_to_source(string, tokenizer.tokenize());
+    match_tokens_to_source(string, tokenizer.tokenize()?);
+    Ok(())
 }
 
 #[test]
-fn neg_number_0003() {
+fn neg_number_0003() -> Result<(), ErrorType> {
     let string = file("expression/neg_number_0003").unwrap();
     let mut tokenizer = Tokenizer::from_string(string.clone());
-    match_tokens_to_source(string, tokenizer.tokenize());
+    match_tokens_to_source(string, tokenizer.tokenize()?);
+    Ok(())
 }
 
 #[test]
-fn neg_number_0004() {
+fn neg_number_0004() -> Result<(), ErrorType> {
     let string = file("expression/neg_number_0004").unwrap();
     let mut tokenizer = Tokenizer::from_string(string.clone());
-    match_tokens_to_source(string, tokenizer.tokenize());
+    match_tokens_to_source(string, tokenizer.tokenize()?);
+    Ok(())
 }
 
 #[test]
-fn neg_number_0005() {
+fn neg_number_0005() -> Result<(), ErrorType> {
     let string = file("expression/neg_number_0005").unwrap();
     let mut tokenizer = Tokenizer::from_string(string.clone());
-    match_tokens_to_source(string, tokenizer.tokenize());
+    match_tokens_to_source(string, tokenizer.tokenize()?);
+    Ok(())
 }
 
 #[test]
-fn neg_number_0006() {
+fn neg_number_0006() -> Result<(), ErrorType> {
     let string = file("expression/neg_number_0006").unwrap();
     let mut tokenizer = Tokenizer::from_string(string.clone());
-    match_tokens_to_source(string, tokenizer.tokenize());
+    match_tokens_to_source(string, tokenizer.tokenize()?);
+    Ok(())
 }
 
 #[test]
-fn neg_number_0007() {
+fn neg_number_0007() -> Result<(), ErrorType> {
     let string = file("expression/neg_number_0007").unwrap();
     let mut tokenizer = Tokenizer::from_string(string.clone());
-    match_tokens_to_source(string, tokenizer.tokenize());
+    match_tokens_to_source(string, tokenizer.tokenize()?);
+    Ok(())
 }
 
 #[test]
-fn decimal_0001() {
+fn decimal_0001() -> Result<(), ErrorType> {
     let string = file("expression/decimal_0001").unwrap();
     let mut tokenizer = Tokenizer::from_string(string.clone());
-    match_tokens_to_source(string, tokenizer.tokenize());
+    match_tokens_to_source(string, tokenizer.tokenize()?);
+    Ok(())
 }
 
 #[test]
-fn decimal_0002() {
+fn decimal_0002() -> Result<(), ErrorType> {
     let string = file("expression/decimal_0002").unwrap();
     let mut tokenizer = Tokenizer::from_string(string.clone());
-    match_tokens_to_source(string, tokenizer.tokenize());
+    match_tokens_to_source(string, tokenizer.tokenize()?);
+    Ok(())
 }
 
 #[test]
-fn decimal_0003() {
+fn decimal_0003() -> Result<(), ErrorType> {
     let string = file("expression/decimal_0003").unwrap();
     let mut tokenizer = Tokenizer::from_string(string.clone());
-    match_tokens_to_source(string, tokenizer.tokenize());
+    match_tokens_to_source(string, tokenizer.tokenize()?);
+    Ok(())
 }
 
 #[test]
-fn decimal_0004() {
+fn decimal_0004() -> Result<(), ErrorType> {
     let string = file("expression/decimal_0004").unwrap();
     let mut tokenizer = Tokenizer::from_string(string.clone());
-    match_tokens_to_source(string, tokenizer.tokenize());
+    match_tokens_to_source(string, tokenizer.tokenize()?);
+    Ok(())
 }
 
 #[test]
-fn decimal_0005() {
+fn decimal_0005() -> Result<(), ErrorType> {
     let string = file("expression/decimal_0005").unwrap();
     let mut tokenizer = Tokenizer::from_string(string.clone());
-    match_tokens_to_source(string, tokenizer.tokenize());
+    match_tokens_to_source(string, tokenizer.tokenize()?);
+    Ok(())
 }
 
 #[test]
-fn decimal_0006() {
+fn decimal_0006() -> Result<(), ErrorType> {
     let string = file("expression/decimal_0006").unwrap();
     let mut tokenizer = Tokenizer::from_string(string.clone());
-    match_tokens_to_source(string, tokenizer.tokenize());
+    match_tokens_to_source(string, tokenizer.tokenize()?);
+    Ok(())
 }
 
 #[test]
-fn decimal_0007() {
+fn decimal_0007() -> Result<(), ErrorType> {
     let string = file("expression/decimal_0007").unwrap();
     let mut tokenizer = Tokenizer::from_string(string.clone());
-    match_tokens_to_source(string, tokenizer.tokenize());
+    match_tokens_to_source(string, tokenizer.tokenize()?);
+    Ok(())
 }
 
 #[test]
-fn decimal_0008() {
+fn decimal_0008() -> Result<(), ErrorType> {
     let string = file("expression/decimal_0008").unwrap();
     let mut tokenizer = Tokenizer::from_string(string.clone());
-    match_tokens_to_source(string, tokenizer.tokenize());
+    match_tokens_to_source(string, tokenizer.tokenize()?);
+    Ok(())
 }
 
 #[test]
-fn decimal_0009() {
+fn decimal_0009() -> Result<(), ErrorType> {
     let string = file("expression/decimal_0009").unwrap();
     let mut tokenizer = Tokenizer::from_string(string.clone());
-    match_tokens_to_source(string, tokenizer.tokenize());
+    match_tokens_to_source(string, tokenizer.tokenize()?);
+    Ok(())
 }
 
 #[test]
-fn decimal_0010_fail() {
-    assert_fails(
-        || {
-            let string = file("expression/decimal_0010_fail").unwrap();
-            let mut tokenizer = Tokenizer::from_string(string.clone());
-            tokenizer.tokenize();
-        },
-        "Pipeline finished unhandled. Unexpected token \".\", State: \"ExprParsedNumber\".\n(inline string):2:14",
-    );
+fn decimal_0010_fail() -> Result<(), ErrorType> {
+    let string = file("expression/decimal_0010_fail").unwrap();
+    let mut tokenizer = Tokenizer::from_string(string.clone());
+    let result = tokenizer.tokenize();
+    assert!(result.is_err());
+    assert_eq!(result.err().unwrap().msg(), "Pipeline finished unhandled. Unexpected token \".\".\nState history: \"Start, ParsingBlock, ParsedAttrColon, ExprParsedNumber\".\n(inline string):2:14");
+    Ok(())
 }
 
 #[test]
-fn neg_decimal_0001() {
+fn neg_decimal_0001() -> Result<(), ErrorType> {
     let string = file("expression/neg_decimal_0001").unwrap();
     let mut tokenizer = Tokenizer::from_string(string.clone());
-    match_tokens_to_source(string, tokenizer.tokenize());
+    match_tokens_to_source(string, tokenizer.tokenize()?);
+    Ok(())
 }
 
 #[test]
-fn neg_decimal_0002() {
+fn neg_decimal_0002() -> Result<(), ErrorType> {
     let string = file("expression/neg_decimal_0002").unwrap();
     let mut tokenizer = Tokenizer::from_string(string.clone());
-    match_tokens_to_source(string, tokenizer.tokenize());
+    match_tokens_to_source(string, tokenizer.tokenize()?);
+    Ok(())
 }
 
 #[test]
-fn neg_decimal_0003() {
+fn neg_decimal_0003() -> Result<(), ErrorType> {
     let string = file("expression/neg_decimal_0003").unwrap();
     let mut tokenizer = Tokenizer::from_string(string.clone());
-    match_tokens_to_source(string, tokenizer.tokenize());
+    match_tokens_to_source(string, tokenizer.tokenize()?);
+    Ok(())
 }
 
 #[test]
-fn neg_decimal_0004() {
+fn neg_decimal_0004() -> Result<(), ErrorType> {
     let string = file("expression/neg_decimal_0004").unwrap();
     let mut tokenizer = Tokenizer::from_string(string.clone());
-    match_tokens_to_source(string, tokenizer.tokenize());
+    match_tokens_to_source(string, tokenizer.tokenize()?);
+    Ok(())
 }
 
 #[test]
-fn neg_decimal_0005() {
+fn neg_decimal_0005() -> Result<(), ErrorType> {
     let string = file("expression/neg_decimal_0005").unwrap();
     let mut tokenizer = Tokenizer::from_string(string.clone());
-    match_tokens_to_source(string, tokenizer.tokenize());
+    match_tokens_to_source(string, tokenizer.tokenize()?);
+    Ok(())
 }
 
 #[test]
-fn neg_decimal_0006() {
+fn neg_decimal_0006() -> Result<(), ErrorType> {
     let string = file("expression/neg_decimal_0006").unwrap();
     let mut tokenizer = Tokenizer::from_string(string.clone());
-    match_tokens_to_source(string, tokenizer.tokenize());
+    match_tokens_to_source(string, tokenizer.tokenize()?);
+    Ok(())
 }
 
 #[test]
-fn neg_decimal_0007() {
+fn neg_decimal_0007() -> Result<(), ErrorType> {
     let string = file("expression/neg_decimal_0007").unwrap();
     let mut tokenizer = Tokenizer::from_string(string.clone());
-    match_tokens_to_source(string, tokenizer.tokenize());
+    match_tokens_to_source(string, tokenizer.tokenize()?);
+    Ok(())
 }
 
 #[test]
-fn neg_decimal_0008() {
+fn neg_decimal_0008() -> Result<(), ErrorType> {
     let string = file("expression/neg_decimal_0008").unwrap();
     let mut tokenizer = Tokenizer::from_string(string.clone());
-    match_tokens_to_source(string, tokenizer.tokenize());
+    match_tokens_to_source(string, tokenizer.tokenize()?);
+    Ok(())
 }
 
 #[test]
-fn neg_decimal_0009() {
+fn neg_decimal_0009() -> Result<(), ErrorType> {
     let string = file("expression/neg_decimal_0009").unwrap();
     let mut tokenizer = Tokenizer::from_string(string.clone());
-    match_tokens_to_source(string, tokenizer.tokenize());
+    match_tokens_to_source(string, tokenizer.tokenize()?);
+    Ok(())
 }
 
 #[test]
-fn neg_decimal_0010_fail() {
-    assert_fails(
-        || {
-            let string = file("expression/neg_decimal_0010_fail").unwrap();
-            let mut tokenizer = Tokenizer::from_string(string.clone());
-            tokenizer.tokenize();
-        },
-        "Pipeline finished unhandled. Unexpected token \".\", State: \"ExprParsedNumber\".\n(inline string):2:15",
-    );
+fn neg_decimal_0010_fail() -> Result<(), ErrorType> {
+    let string = file("expression/neg_decimal_0010_fail").unwrap();
+    let mut tokenizer = Tokenizer::from_string(string.clone());
+    let result = tokenizer.tokenize();
+    assert!(result.is_err());
+    assert_eq!(result.err().unwrap().msg(), "Pipeline finished unhandled. Unexpected token \".\".\nState history: \"Start, ParsingBlock, ParsedAttrColon, ExprParsedNumber\".\n(inline string):2:15");
+    Ok(())
 }

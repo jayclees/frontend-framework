@@ -6,6 +6,7 @@ mod function;
 mod generator;
 mod helper;
 mod run;
+#[cfg(test)]
 mod test;
 mod tokenizer;
 mod tree_builder;

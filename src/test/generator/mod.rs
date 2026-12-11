@@ -8,13 +8,14 @@ use serde_json::{Value, json};
 use std::fs::{OpenOptions, create_dir_all};
 use std::io::Write;
 use std::path::PathBuf;
+use crate::error::ErrorType;
 
-fn runner(path: &'static str, config: &Config, data: &Value) -> String {
-    let tree = TreeBuilder::new().build(Tokenizer::from_string(file(path).unwrap()).tokenize());
-    let transformed = Transformer::new().transform(tree, config);
+fn runner(path: &'static str, config: &Config, data: &Value) -> Result<String, ErrorType> {
+    let tree = TreeBuilder::new().build(Tokenizer::from_string(file(path).unwrap()).tokenize()?)?;
+    let transformed = Transformer::new().transform(tree, config)?;
     let rendered = Generator::new(config).render(transformed, data);
     create_artifact(path, &rendered);
-    rendered
+    Ok(rendered)
 }
 
 fn create_artifact(path: &str, rendered: &String) {
@@ -46,87 +47,96 @@ fn create_artifact(path: &str, rendered: &String) {
 }
 
 #[test]
-fn basic_html() {
+fn basic_html() -> Result<(), ErrorType> {
     let config = Config::new(PathBuf::from("test-stubs"));
-    let html = runner("generate/basic_html", &config, &json!({}));
-    assert_eq!(html, "<div></div>")
+    let html = runner("generate/basic_html", &config, &json!({}))?;
+    assert_eq!(html, "<div></div>");
+    Ok(())
 }
 
 #[test]
-fn html_attr() {
+fn html_attr() -> Result<(), ErrorType> {
     let config = Config::new(PathBuf::from("test-stubs"));
-    let html = runner("generate/html_attr", &config, &json!({}));
-    assert_eq!(html, "<div class=\"foo\"></div>")
+    let html = runner("generate/html_attr", &config, &json!({}))?;
+    assert_eq!(html, "<div class=\"foo\"></div>");
+    Ok(())
 }
 
 #[test]
-fn html_nested() {
+fn html_nested() -> Result<(), ErrorType> {
     let config = Config::new(PathBuf::from("test-stubs"));
-    let html = runner("generate/html_nested", &config, &json!({}));
-    assert_eq!(html, "<div class=\"foo\"><p></p></div>")
+    let html = runner("generate/html_nested", &config, &json!({}))?;
+    assert_eq!(html, "<div class=\"foo\"><p></p></div>");
+    Ok(())
 }
 
 #[test]
-fn html_nested_attr() {
+fn html_nested_attr() -> Result<(), ErrorType> {
     let config = Config::new(PathBuf::from("test-stubs"));
-    let html = runner("generate/html_nested_attr", &config, &json!({}));
-    assert_eq!(html, r#"<div class="foo"><p id="bar"></p></div>"#)
+    let html = runner("generate/html_nested_attr", &config, &json!({}))?;
+    assert_eq!(html, r#"<div class="foo"><p id="bar"></p></div>"#);
+    Ok(())
 }
 
 #[test]
-fn html_nested_attr_deep() {
+fn html_nested_attr_deep() -> Result<(), ErrorType> {
     let config = Config::new(PathBuf::from("test-stubs"));
-    let html = runner("generate/html_nested_attr_deep", &config, &json!({}));
+    let html = runner("generate/html_nested_attr_deep", &config, &json!({}))?;
     assert_eq!(
         html,
         r#"<div class="foo"><p id="bar"><span></span></p></div>"#
-    )
+    );
+    Ok(())
 }
 
 #[test]
-fn basic_extend() {
+fn basic_extend() -> Result<(), ErrorType> {
     let config = Config::new(PathBuf::from("test-stubs"));
-    let html = runner("generate/basic_extend", &config, &json!({}));
-    assert_eq!(html, r#"<div><p>hello world</p></div>"#)
+    let html = runner("generate/basic_extend", &config, &json!({}))?;
+    assert_eq!(html, r#"<div><p>hello world</p></div>"#);
+    Ok(())
 }
 
 #[test]
-fn extend_nested() {
+fn extend_nested() -> Result<(), ErrorType> {
     let config = Config::new(PathBuf::from("test-stubs"));
-    let html = runner("generate/extend_nested", &config, &json!({}));
+    let html = runner("generate/extend_nested", &config, &json!({}))?;
     assert_eq!(
         html,
         r#"<article><header><h1>this is the title</h1></header><div><p>hello world</p></div></article>"#
-    )
+    );
+    Ok(())
 }
 
 #[test]
-fn basic_slot_component() {
+fn basic_slot_component() -> Result<(), ErrorType> {
     let mut config = Config::new(PathBuf::from("test-stubs"));
     config.register_component(
         "BasicWithSlot",
         PathBuf::from("test-stubs/generate/component/basic_with_slot_component"),
     );
-    let html = runner("generate/use_basic_with_slot_component", &config, &json!({}));
-    assert_eq!(html, r#"<b>foo</b>"#)
+    let html = runner("generate/use_basic_with_slot_component", &config, &json!({}))?;
+    assert_eq!(html, r#"<b>foo</b>"#);
+    Ok(())
 }
 
 #[test]
-fn use_profile_card_component() {
+fn use_profile_card_component() -> Result<(), ErrorType> {
     let mut config = Config::new(PathBuf::from("test-stubs"));
     config.register_component(
         "ProfileCard",
         PathBuf::from("test-stubs/generate/component/profile_card_component"),
     );
-    let html = runner("generate/use_profile_card_component", &config, &json!({}));
+    let html = runner("generate/use_profile_card_component", &config, &json!({}))?;
     assert_eq!(
         html,
         r#"<article class="user"><header><h1 class="user-name">John Doe</h1></header><div><p class="bio">is a programmer</p></div></article>"#,
-    )
+    );
+    Ok(())
 }
 
 #[test]
-fn use_profile_card_component_in_page() {
+fn use_profile_card_component_in_page() -> Result<(), ErrorType> {
     let mut config = Config::new(PathBuf::from("test-stubs"));
     config.register_component(
         "Page",
@@ -140,51 +150,56 @@ fn use_profile_card_component_in_page() {
         "generate/use_profile_card_component_in_page",
         &config,
         &json!({}),
-    );
+    )?;
     assert_eq!(
         html,
         r#"<main class="page"><article class="user"><header><h1 class="user-name">John Doe</h1></header><div><p class="bio">is a programmer</p></div></article></main>"#
-    )
+    );
+    Ok(())
 }
 
 #[test]
-fn plain_include() {
+fn plain_include() -> Result<(), ErrorType> {
     let config = Config::new(PathBuf::from("test-stubs"));
-    let html = runner("generate/plain_include", &config, &json!({}));
-    assert_eq!(html, r#"<p>foo</p>"#)
+    let html = runner("generate/plain_include", &config, &json!({}))?;
+    assert_eq!(html, r#"<p>foo</p>"#);
+    Ok(())
 }
 
 #[test]
-fn nested_include() {
+fn nested_include() -> Result<(), ErrorType> {
     let config = Config::new(PathBuf::from("test-stubs"));
-    let html = runner("generate/nested_include", &config, &json!({}));
-    assert_eq!(html, r#"<div><p>foo</p><header><h1>bar</h1></header></div>"#)
+    let html = runner("generate/nested_include", &config, &json!({}))?;
+    assert_eq!(html, r#"<div><p>foo</p><header><h1>bar</h1></header></div>"#);
+    Ok(())
 }
 
 #[test]
-fn use_component_with_include() {
+fn use_component_with_include() -> Result<(), ErrorType> {
     let mut config = Config::new(PathBuf::from("test-stubs"));
     config.register_component(
         "ComponentWithInclude",
         PathBuf::from("test-stubs/generate/component/component_with_include"),
     );
-    let html = runner("generate/use_component_with_include", &config, &json!({}));
+    let html = runner("generate/use_component_with_include", &config, &json!({}))?;
     assert_eq!(
         html,
         r#"<main><section><p>foo</p></section></main>"#,
-    )
+    );
+    Ok(())
 }
 
 #[test]
-fn use_include_with_component() {
+fn use_include_with_component() -> Result<(), ErrorType> {
     let mut config = Config::new(PathBuf::from("test-stubs"));
     config.register_component(
         "Foobar",
         PathBuf::from("test-stubs/generate/component/foobar_component"),
     );
-    let html = runner("generate/use_include_with_component", &config, &json!({}));
+    let html = runner("generate/use_include_with_component", &config, &json!({}))?;
     assert_eq!(
         html,
         r#"<section><p>foobar1</p><p>foobar2</p></section>"#,
-    )
+    );
+    Ok(())
 }

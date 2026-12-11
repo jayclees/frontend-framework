@@ -1,5 +1,5 @@
 mod tokenizer;
-// mod generator;
+mod generator;
 
 use crate::tokenizer::Tokenizer;
 use crate::tokenizer::token::Token;
@@ -16,14 +16,14 @@ fn file(path: &'static str) -> io::Result<String> {
     read_to_string(base_path(path))
 }
 
-fn assert_fails<R, F: FnOnce() -> R + UnwindSafe>(f: F, expected_msg: &'static str) {
-    let r = std::panic::catch_unwind(f);
-
-    assert!(r.is_err(), "panic! was expected, but no panic! occurred.");
-    let err = r.err().unwrap();
-    let msg = err.as_ref().downcast_ref::<String>().unwrap();
-    assert_eq!(expected_msg, *msg);
-}
+// fn assert_fails<R, F: FnOnce() -> R + UnwindSafe>(f: F, expected_msg: &'static str) {
+//     let r = std::panic::catch_unwind(f);
+// 
+//     assert!(r.is_err(), "panic! was expected, but no panic! occurred.");
+//     let err = r.err().unwrap();
+//     let msg = err.as_ref().downcast_ref::<String>().unwrap();
+//     assert_eq!(expected_msg, *msg);
+// }
 
 pub fn match_token(token: &Token, source: &str) -> bool {
     let source_str = &source[token.start()..token.end()];

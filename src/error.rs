@@ -1,4 +1,5 @@
 use crate::tokenizer::token::Token;
+use std::fmt::Formatter;
 
 #[derive(Debug)]
 pub(crate) enum ErrorType {
@@ -23,12 +24,17 @@ impl ErrorType {
 
     pub fn msg(&self) -> String {
         match self {
-            ErrorType::TokenizerError(err) => {}
-            ErrorType::TreeBuilderError(err) => {}
-            ErrorType::TransformerError(err) => {}
-            ErrorType::GeneratorError => {}
+            ErrorType::TokenizerError(err) => err.msg.to_owned(),
+            ErrorType::TreeBuilderError(err) => err.msg.to_owned(),
+            ErrorType::TransformerError(err) => err.msg.to_owned(),
+            ErrorType::GeneratorError => "Generator error.".to_owned(),
         }
-        "Hello".to_owned()
+    }
+}
+
+impl std::fmt::Display for ErrorType {
+    fn fmt(&self, f: &mut Formatter<'_>) -> std::fmt::Result {
+        write!(f, "{}", self.msg())
     }
 }
 

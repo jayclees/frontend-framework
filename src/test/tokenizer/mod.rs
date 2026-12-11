@@ -3,11 +3,11 @@ use crate::tokenizer::Tokenizer;
 use crate::tokenizer::token::{Kind, Token};
 
 mod attribute;
-// mod basic;
-// mod directive;
-// mod event;
-// mod expression;
-// mod token;
+mod basic;
+mod directive;
+mod event;
+mod expression;
+mod token;
 
 fn token(start: usize, kind: Kind) -> Token {
     // For these tests, ignore line/column.
@@ -91,6 +91,7 @@ fn test_match_tokens_to_source() {
 }
 
 #[test]
+#[should_panic = r#"Not tokenized: "P" at 0..1"#]
 fn test_untokenized_non_whitespace_chars_are_caught_1() {
     let source = r#"Page [hello: "world"] @[click: do_thing()] {}"#.to_owned();
     let tokens = vec![
@@ -108,13 +109,11 @@ fn test_untokenized_non_whitespace_chars_are_caught_1() {
         token(43, Kind::BlockOpen),
         token(44, Kind::BlockClose),
     ];
-    assert_fails(
-        || match_tokens_to_source(source, tokens),
-        r#"Not tokenized: "P" at 0..1"#,
-    );
+    match_tokens_to_source(source, tokens);
 }
 
 #[test]
+#[should_panic = r#"Not tokenized: "P" at 0..1"#]
 fn test_untokenized_non_whitespace_chars_are_caught_2() {
     let source = r#"Page [hello: "world"] @[click: do_thing()] {}"#.to_owned();
     let tokens = vec![
@@ -133,13 +132,11 @@ fn test_untokenized_non_whitespace_chars_are_caught_2() {
         token(43, Kind::BlockOpen),
         token(44, Kind::BlockClose),
     ];
-    assert_fails(
-        || match_tokens_to_source(source, tokens),
-        r#"Not tokenized: "P" at 0..1"#,
-    );
+    match_tokens_to_source(source, tokens);
 }
 
 #[test]
+#[should_panic = r#"Not tokenized: "}" at 44..45"#]
 fn test_untokenized_non_whitespace_chars_are_caught_3() {
     let source = r#"Page [hello: "world"] @[click: do_thing()] {}"#.to_owned();
     let tokens = vec![
@@ -157,13 +154,11 @@ fn test_untokenized_non_whitespace_chars_are_caught_3() {
         token(43, Kind::BlockOpen),
         // Token::new(44, BlockClose),
     ];
-    assert_fails(
-        || match_tokens_to_source(source, tokens),
-        r#"Not tokenized: "}" at 44..45"#,
-    );
+    match_tokens_to_source(source, tokens);
 }
 
 #[test]
+#[should_panic = r#"Not tokenized: ":" at 11..12"#]
 fn test_untokenized_non_whitespace_chars_are_caught_4() {
     let source = r#"Page [hello: "world"] @[click: do_thing()] {}"#.to_owned();
     let tokens = vec![
@@ -181,13 +176,11 @@ fn test_untokenized_non_whitespace_chars_are_caught_4() {
         token(43, Kind::BlockOpen),
         token(44, Kind::BlockClose),
     ];
-    assert_fails(
-        || match_tokens_to_source(source, tokens),
-        r#"Not tokenized: ":" at 11..12"#,
-    );
+    match_tokens_to_source(source, tokens);
 }
 
 #[test]
+#[should_panic = r#"Not tokenized: """ at 13..14"#]
 fn test_untokenized_non_whitespace_chars_are_caught_5() {
     let source = r#"Page [hello: "world"] @[click: do_thing()] {}"#.to_owned();
     let tokens = vec![
@@ -205,34 +198,5 @@ fn test_untokenized_non_whitespace_chars_are_caught_5() {
         token(43, Kind::BlockOpen),
         token(44, Kind::BlockClose),
     ];
-    assert_fails(
-        || match_tokens_to_source(source, tokens),
-        r#"Not tokenized: """ at 13..14"#,
-    );
-}
-
-#[test]
-fn test_assert_fn_passes_when_panic_occurs() {
-    assert_fails(
-        || {
-            let string = "Page[{}".to_owned();
-            let mut tokenizer = Tokenizer::from_string(string);
-            tokenizer.tokenize();
-        },
-        "Pipeline finished unhandled. Unexpected token \"{\", State: \"ParsingDirective\".\n(inline string):1:6",
-    );
-}
-
-#[test]
-#[should_panic = "panic! was expected, but no panic! occurred."]
-fn test_assert_fails_fn_fails_when_no_panic_occurs() {
-    assert_fails(
-        || {
-            // This is properly formatted string that will throw no errors
-            let string = "Page {}".to_owned();
-            let mut tokenizer = Tokenizer::from_string(string);
-            tokenizer.tokenize();
-        },
-        "",
-    );
+    match_tokens_to_source(source, tokens);
 }
