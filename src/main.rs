@@ -12,16 +12,22 @@ mod tree_builder;
 use crate::config::Config;
 use crate::generator::Generator;
 use crate::run::run;
-use axum::extract::Query;
 use axum::response::Html;
-use axum::{Router, routing::get};
+use axum::routing::post;
+use axum::{Json, Router};
 use clap::Parser;
+use serde::Deserialize;
 use serde_json::Value;
 use std::assert_matches;
-use std::collections::HashMap;
 use std::path::PathBuf;
 use std::sync::Arc;
 use tokio::net::TcpListener;
+
+#[derive(Deserialize)]
+struct RenderPayload {
+    view: String,
+    data: Value,
+}
 
 #[tokio::main]
 async fn main() {
@@ -33,21 +39,19 @@ async fn main() {
 
     let app = Router::new().route(
         "/",
-        get(|Query(params): Query<HashMap<String, String>>| async move {
-            let view = params.get("view").unwrap();
-
+        post(|Json(payload): Json<RenderPayload>| async move {
             // todo if error occurs at any path along the process, send error information to client
             let tree = run(
                 {
                     let mut path = config.root().clone();
-                    path.push(view);
+                    path.push(payload.view);
                     path
                 },
                 &config,
             );
-            let state: Value = serde_json::from_str("{}").unwrap();
-            assert_matches!(state, Value::Object(_), "Data must be of type object.");
-            Html(Generator::new(&config).render(tree, &state))
+            // let state: Value = serde_json::from_value(payload.data).unwrap();
+            assert_matches!(&payload.data, Value::Object(_), "Data must be of type object.");
+            Html(Generator::new(&config).render(tree, &payload.data))
         }),
     );
 

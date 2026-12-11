@@ -10,6 +10,7 @@ clap = { version = "4.6.10", features = ["derive"] }
 html-escape = "0.3.0"
 serde_json = "1.0.154"
 tokio = { version = "1.54.1", features = ["rt-multi-thread"] }
+serde = { version = "1.0.229", features = ["derive"] }
 
 [dev-dependencies]
 fake = { version = "5", features = ["derive"] }
