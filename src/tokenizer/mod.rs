@@ -16,7 +16,7 @@ use std::fs::{OpenOptions, read_to_string};
 use std::io::Write;
 use std::path::PathBuf;
 use token::{Kind, Token};
-
+use crate::error::ErrorType;
 // todo: implement Action struct (for things like event handlers)
 // todo: implement Expression struct (for directives like [if: $expr]
 
@@ -67,7 +67,7 @@ impl Tokenizer {
         }
     }
 
-    pub fn tokenize(&mut self) -> Vec<Token> {
+    pub fn tokenize(&mut self) -> Result<Vec<Token>, ErrorType> {
         let string = if let Some(source) = &self.source {
             match read_to_string(source.to_str().unwrap()) {
                 Ok(str) => str,
@@ -366,7 +366,7 @@ impl Tokenizer {
                     self.pipeline(vec![Pipe::ParseJavaScriptSeparator])
                 }
                 State::GatheringJavaScript => self.pipeline(vec![Pipe::GatherJavaScript]),
-            }
+            }?
         }
 
         match self.state() {
@@ -383,15 +383,15 @@ impl Tokenizer {
 
         // All states should have been popped, and we should be back to start
         if self.state_history.len() != 1 && self.state() != &State::Start {
-            self.err_eof();
+            return Err(self.err_eof());
         }
 
         // self.match_with_source();
 
-        std::mem::take(&mut self.tokens)
+        Ok(std::mem::take(&mut self.tokens))
     }
 
-    fn pipeline(&mut self, pipes: Vec<Pipe>) {
+    fn pipeline(&mut self, pipes: Vec<Pipe>) -> Result<(), ErrorType> {
         for pipe in pipes {
             let result = match pipe {
                 Pipe::UNIMPLEMENTED => unimplemented!(),
@@ -471,30 +471,31 @@ impl Tokenizer {
             };
 
             match result {
-                PipelineResult::Handled => return,
+                PipelineResult::Handled => return Ok(()),
                 PipelineResult::Continue => { /* Continue to next pipe or finish loop. */ }
-                PipelineResult::Err(msg) => self.err_msg(msg),
-                PipelineResult::ErrUnexpected => self.err_unexpected(None),
+                PipelineResult::Err(msg) => return Err(self.err_msg(msg)),
+                PipelineResult::ErrUnexpected => return Err(self.err_unexpected()),
             };
         }
 
-        // todo WARNING: ignoring all whitespace here may cause problems down the line?
         if !self.char.is_ascii_whitespace() {
-            dbg!(&self.tokens);
-            dbg!(&self.state_history);
-            panic!(
-                r#"Pipeline finished unhandled. Unexpected token "{}", State: "{}".
+            let source = match &self.source {
+                Some(src) => src.canonicalize().unwrap().display().to_string(),
+                None => "(inline string)".to_owned(),
+            };
+            return Err(ErrorType::tokenizer(format!(
+                r#"Pipeline finished unhandled. Unexpected token "{}".
+State history: "{}".
 {}:{}:{}"#,
                 self.char,
-                self.state(),
-                match &self.source {
-                    Some(src) => src.canonicalize().unwrap().display().to_string(),
-                    None => "(inline string)".to_owned(),
-                },
+                self.state_history_stringified(),
+                source,
                 self.line,
                 self.column,
-            )
+            )));
         }
+
+        Ok(())
     }
 
     fn _dump_tokens(&self) {
@@ -559,8 +560,12 @@ Current State: "{}", Line: {}, Column: {}, Char: "{}""#,
     }
 
     fn push_token(&mut self, kind: Kind) {
-        self.tokens
-            .push(Token::new(self.buf_start.expect("Should be set."), kind));
+        self.tokens.push(Token::new(
+            self.buf_start.expect("Should be set."),
+            kind,
+            self.line,
+            self.column,
+        ));
 
         self.reset_buffer();
     }
@@ -570,41 +575,49 @@ Current State: "{}", Line: {}, Column: {}, Char: "{}""#,
         self.buf_start.replace(self.cursor);
     }
 
-    fn err_msg(&self, msg: String) {
-        let msg = msg.trim_end_matches(".");
-        panic!(
+    fn err_msg(&self, msg: String) -> ErrorType {
+        ErrorType::tokenizer(format!(
             r#"{}. At line: {}, column: {}. State: "{}""#,
-            msg,
+            msg.trim_end_matches("."),
             self.line,
             self.column,
             self.state()
-        );
+        ))
     }
 
-    fn err_unexpected(&self, msg: Option<String>) {
+    fn err_unexpected(&self) -> ErrorType {
         // todo provide expected tokens based on current tokenizer state
-        // dbg!(&self.tokens);
-        // dbg!(&self.state_history);
-        panic!(
-            r#"Unexpected token "{}" at line: {}, column: {}. State: "{}"{}"#,
+        ErrorType::tokenizer(format!(
+            r#"Unexpected token "{}" at line: {}, column: {}. State: "{}""#,
             self.char,
             self.line,
             self.column,
             self.state(),
-            match msg {
-                Some(msg) => {
-                    format!(". {msg}")
-                }
-                None => "".to_owned(),
-            }
-        );
+        ))
     }
 
-    fn err_eof(&self) {
-        eprintln!("Unexpected end of file. State history:");
-        dbg!(&self.tokens);
-        dbg!(&self.state_history);
-        panic!("Unexpected end of file.");
+    fn err_eof(&self) -> ErrorType {
+        ErrorType::tokenizer(format!(
+            "Unexpected end of file.\nTokens: {},\nState history: {}",
+            self.tokens_stringified(),
+            self.state_history_stringified(),
+        ))
+    }
+
+    fn tokens_stringified(&self) -> String {
+        self.tokens
+            .iter()
+            .map(|state| state.kind().to_string())
+            .collect::<Vec<String>>()
+            .join(", ")
+    }
+
+    fn state_history_stringified(&self) -> String {
+        self.state_history
+            .iter()
+            .map(|state| state.to_string())
+            .collect::<Vec<String>>()
+            .join(", ")
     }
 
     fn _match_with_source(&self) {
@@ -1664,6 +1677,8 @@ Current State: "{}", Line: {}, Column: {}, Char: "{}""#,
                 self.tokens.push(Token::new(
                     prev.start(),
                     Kind::ExprToken(ExprToken::Number(num)),
+                    prev.line(),
+                    prev.column(),
                 ));
                 self.pop_state_type(State::ExprResolvingDot);
                 return if char.is_ascii_digit() {
@@ -1716,6 +1731,8 @@ Current State: "{}", Line: {}, Column: {}, Char: "{}""#,
             self.tokens.push(Token::new(
                 num_tok.start(),
                 Kind::ExprToken(ExprToken::Number(format!("{}{}", num, self.buf))),
+                num_tok.line(),
+                num_tok.column(),
             ));
             self.pop_state_type(State::ExprParsingFractionalNumber);
         }

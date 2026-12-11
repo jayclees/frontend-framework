@@ -1,5 +1,6 @@
 use crate::config::Config;
 use crate::directive::Directive;
+use crate::error::ErrorType;
 use crate::function::Function;
 use crate::run::run;
 use crate::tokenizer::Tokenizer;
@@ -16,12 +17,20 @@ impl Transformer {
         Transformer
     }
 
-    pub fn transform(&mut self, mut original: Tree, config: &Config) -> Transformed {
-        let transformed_tree = self.transform_inner(original.take(), config);
-        Transformed::new(transformed_tree)
+    pub fn transform(
+        &mut self,
+        mut original: Tree,
+        config: &Config,
+    ) -> Result<Transformed, ErrorType> {
+        let transformed_tree = self.transform_inner(original.take(), config)?;
+        Ok(Transformed::new(transformed_tree))
     }
 
-    fn transform_inner(&mut self, tree: Vec<TreeItem>, config: &Config) -> Vec<TreeItem> {
+    fn transform_inner(
+        &mut self,
+        tree: Vec<TreeItem>,
+        config: &Config,
+    ) -> Result<Vec<TreeItem>, ErrorType> {
         let extends = match tree.first() {
             Some(TreeItem::Function(Function::Extend(func))) => {
                 let tokens = Tokenizer::new({
@@ -29,8 +38,8 @@ impl Transformer {
                     path.push(func.layout());
                     path
                 })
-                .tokenize();
-                Some(TreeBuilder::new().build(tokens).take())
+                .tokenize()?;
+                Some(TreeBuilder::new().build(tokens)?.take())
             }
             _ => None,
         };
@@ -42,15 +51,15 @@ impl Transformer {
 
         self.transmute_components(&mut tree, config);
 
-        self.parse_includes(&mut tree, config);
+        self.parse_includes(&mut tree, config)?;
 
         // todo handle include function
         // may need to run self.transform() recursively until no transformations are needed.
         if self.needs_rerun(&tree, config) {
-            tree = self.transform_inner(tree, config);
+            tree = self.transform_inner(tree, config)?;
         }
 
-        tree
+        Ok(tree)
     }
 
     fn replace_yield_spots(
@@ -169,13 +178,13 @@ impl Transformer {
         None
     }
 
-    fn parse_includes(&mut self, tree: &mut [TreeItem], config: &Config) {
+    fn parse_includes(&mut self, tree: &mut [TreeItem], config: &Config) -> Result<(), ErrorType> {
         for item in tree {
             match item {
                 TreeItem::Function(Function::Include(func)) => {
                     let mut path = config.root().clone();
                     path.push(PathBuf::from(func.source().unwrap()));
-                    let mut include_tree = run(path, config).take();
+                    let mut include_tree = run(path, config)?.take();
 
                     if include_tree.len() == 1 {
                         *item = include_tree.pop().unwrap();
@@ -186,14 +195,16 @@ impl Transformer {
                             "create \"phantom\" block that will be removed \
                             during render and add component tree items to it."
                         )
+                        // todo also create test for include file with multiple root children
                     }
                 }
                 TreeItem::Block(block) => {
-                    self.parse_includes(block.children_mut(), config);
+                    self.parse_includes(block.children_mut(), config)?;
                 }
                 _ => {}
             }
         }
+        Ok(())
     }
 
     fn needs_rerun(&mut self, tree: &[TreeItem], config: &Config) -> bool {

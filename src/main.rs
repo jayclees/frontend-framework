@@ -1,6 +1,7 @@
 mod component;
 mod config;
 mod directive;
+mod error;
 mod function;
 mod generator;
 mod helper;
@@ -21,7 +22,6 @@ use serde_json::Value;
 use std::assert_matches;
 use std::path::PathBuf;
 use std::sync::Arc;
-use axum::http::StatusCode;
 use tokio::net::TcpListener;
 
 #[derive(Deserialize, Debug)]
@@ -42,7 +42,7 @@ async fn main() {
         "/",
         post(|Json(payload): Json<RenderPayload>| async move {
             // todo if error occurs at any path along the process, send error information to client
-            let tree = run(
+            let result = run(
                 {
                     let mut path = config.root().clone();
                     path.push(payload.view);
@@ -50,9 +50,16 @@ async fn main() {
                 },
                 &config,
             );
-            // let state: Value = serde_json::from_value(payload.data).unwrap();
-            assert_matches!(&payload.data, Value::Object(_), "Data must be of type object.");
-            Html(Generator::new(&config).render(tree, &payload.data))
+            assert_matches!(
+                &payload.data,
+                Value::Object(_),
+                "Data must be of type object."
+            );
+            let response: Result<Html<String>, String> = match result {
+                Ok(tree) => Ok(Html(Generator::new(&config).render(tree, &payload.data))),
+                Err(err) => Err("whoops".to_owned()),
+            };
+            response
         }),
     );
 

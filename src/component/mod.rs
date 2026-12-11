@@ -3,6 +3,7 @@ use crate::tree_builder::TreeBuilder;
 use crate::tree_builder::block::{Attr, TreeItem};
 use std::fmt::Debug;
 use std::path::PathBuf;
+use crate::error::ErrorType;
 
 #[derive(Debug)]
 pub struct ComponentType {
@@ -12,14 +13,14 @@ pub struct ComponentType {
 }
 
 impl ComponentType {
-    pub(crate) fn new(id: String, source: PathBuf) -> Self {
-        ComponentType {
+    pub(crate) fn new(id: String, source: PathBuf) -> Result<ComponentType, ErrorType> {
+        let tokens = Tokenizer::new(source).tokenize()?;
+        let tree = TreeBuilder::new().build(tokens)?.take();
+        Ok(ComponentType {
             id,
-            tree: TreeBuilder::new()
-                .build(Tokenizer::new(source).tokenize())
-                .take(),
+            tree,
             default_attributes: vec![],
-        }
+        })
     }
 
     pub fn id(&self) -> &str {

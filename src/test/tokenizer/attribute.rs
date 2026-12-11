@@ -1,152 +1,171 @@
+use crate::error::ErrorType;
 use crate::test::*;
 use crate::tokenizer::Tokenizer;
 
 #[test]
-fn attribute_0001() {
+fn attribute_0001() -> Result<(), ErrorType> {
     let string = file("attribute/attribute_0001").unwrap();
     let mut tokenizer = Tokenizer::from_string(string.clone());
-    match_tokens_to_source(string, tokenizer.tokenize());
+    match_tokens_to_source(string, tokenizer.tokenize()?);
+    Ok(())
 }
 
 #[test]
-fn attribute_0002() {
+fn attribute_0002() -> Result<(), ErrorType> {
     let string = file("attribute/attribute_0002").unwrap();
     let mut tokenizer = Tokenizer::from_string(string.clone());
-    match_tokens_to_source(string, tokenizer.tokenize());
+    match_tokens_to_source(string, tokenizer.tokenize()?);
+    Ok(())
 }
 
 #[test]
-fn attribute_0003() {
+fn attribute_0003() -> Result<(), ErrorType> {
     let string = file("attribute/attribute_0003").unwrap();
     let mut tokenizer = Tokenizer::from_string(string.clone());
-    match_tokens_to_source(string, tokenizer.tokenize());
+    match_tokens_to_source(string, tokenizer.tokenize()?);
+    Ok(())
 }
 
 #[test]
-fn attribute_0004() {
+fn attribute_0004() -> Result<(), ErrorType> {
     let string = file("attribute/attribute_0004").unwrap();
     let mut tokenizer = Tokenizer::from_string(string.clone());
-    match_tokens_to_source(string, tokenizer.tokenize());
+    match_tokens_to_source(string, tokenizer.tokenize()?);
+    Ok(())
 }
 
 #[test]
-fn attribute_0005() {
+fn attribute_0005() -> Result<(), ErrorType> {
     let string = file("attribute/attribute_0005").unwrap();
     let mut tokenizer = Tokenizer::from_string(string.clone());
-    match_tokens_to_source(string, tokenizer.tokenize());
+    match_tokens_to_source(string, tokenizer.tokenize()?);
+    Ok(())
 }
 
 #[test]
-fn attribute_0006() {
+fn attribute_0006() -> Result<(), ErrorType> {
     let string = file("attribute/attribute_0006").unwrap();
     let mut tokenizer = Tokenizer::from_string(string.clone());
-    match_tokens_to_source(string, tokenizer.tokenize());
+    match_tokens_to_source(string, tokenizer.tokenize()?);
+    Ok(())
 }
 
 #[test]
-fn attribute_0007() {
+fn attribute_0007() -> Result<(), ErrorType> {
     let string = file("attribute/attribute_0007").unwrap();
     let mut tokenizer = Tokenizer::from_string(string.clone());
-    match_tokens_to_source(string, tokenizer.tokenize());
+    match_tokens_to_source(string, tokenizer.tokenize()?);
+    Ok(())
 }
 
 #[test]
-fn attribute_0008() {
+fn attribute_0008() -> Result<(), ErrorType> {
     let string = file("attribute/attribute_0008").unwrap();
     let mut tokenizer = Tokenizer::from_string(string.clone());
-    match_tokens_to_source(string, tokenizer.tokenize());
+    match_tokens_to_source(string, tokenizer.tokenize()?);
+    Ok(())
 }
 
 #[test]
-fn attribute_0009() {
+fn attribute_0009() -> Result<(), ErrorType> {
     let string = file("attribute/attribute_0009").unwrap();
     let mut tokenizer = Tokenizer::from_string(string.clone());
-    match_tokens_to_source(string, tokenizer.tokenize());
+    match_tokens_to_source(string, tokenizer.tokenize()?);
+    Ok(())
 }
 
 #[test]
-fn attribute_0010() {
+fn attribute_0010() -> Result<(), ErrorType> {
     let string = file("attribute/attribute_0010").unwrap();
     let mut tokenizer = Tokenizer::from_string(string.clone());
-    match_tokens_to_source(string, tokenizer.tokenize());
+    match_tokens_to_source(string, tokenizer.tokenize()?);
+    Ok(())
 }
 
 #[test]
-fn attribute_0011() {
+fn attribute_0011() -> Result<(), ErrorType> {
     let string = file("attribute/attribute_0011").unwrap();
     let mut tokenizer = Tokenizer::from_string(string.clone());
-    match_tokens_to_source(string, tokenizer.tokenize());
+    match_tokens_to_source(string, tokenizer.tokenize()?);
+    Ok(())
 }
 
 #[test]
-fn attribute_0011_fail() {
-    assert_fails(
-        || {
-            let string = file("attribute/attribute_0011_fail").unwrap();
-            let mut tokenizer = Tokenizer::from_string(string);
-            tokenizer.tokenize();
-        },
-        "Pipeline finished unhandled. Unexpected token \"c\", State: \"ExprParsedString\".\n(inline string):3:5",
+fn attribute_0011_fail() -> Result<(), ErrorType> {
+    let string = file("attribute/attribute_0011_fail").unwrap();
+    let result = Tokenizer::from_string(string).tokenize();
+    assert!(result.is_err());
+    assert_eq!(
+        result.err().unwrap().msg(),
+        "Pipeline finished unhandled. Unexpected token \"c\", State: \"ExprParsedString\".\n(inline string):3:5"
     );
+    Ok(())
 }
 
 #[test]
-fn attribute_0012() {
+fn attribute_0012() -> Result<(), ErrorType> {
     let string = file("attribute/attribute_0012").unwrap();
     let mut tokenizer = Tokenizer::from_string(string.clone());
-    match_tokens_to_source(string, tokenizer.tokenize());
+    match_tokens_to_source(string, tokenizer.tokenize()?);
+    Ok(())
 }
 
 #[test]
-fn attribute_0013() {
+fn attribute_0013() -> Result<(), ErrorType> {
     let string = file("attribute/attribute_0013").unwrap();
     let mut tokenizer = Tokenizer::from_string(string.clone());
-    match_tokens_to_source(string, tokenizer.tokenize());
+    match_tokens_to_source(string, tokenizer.tokenize()?);
+    Ok(())
 }
 
 #[test]
-fn attribute_0014() {
+fn attribute_0014() -> Result<(), ErrorType> {
     let string = file("attribute/attribute_0014").unwrap();
     let mut tokenizer = Tokenizer::from_string(string.clone());
-    match_tokens_to_source(string, tokenizer.tokenize());
+    match_tokens_to_source(string, tokenizer.tokenize()?);
+    Ok(())
 }
 
 #[test]
-fn attribute_0015() {
+fn attribute_0015() -> Result<(), ErrorType> {
     let string = file("attribute/attribute_0015").unwrap();
     let mut tokenizer = Tokenizer::from_string(string.clone());
-    match_tokens_to_source(string, tokenizer.tokenize());
+    match_tokens_to_source(string, tokenizer.tokenize()?);
+    Ok(())
 }
 
 #[test]
-fn attribute_0016() {
+fn attribute_0016() -> Result<(), ErrorType> {
     let string = file("attribute/attribute_0016").unwrap();
     let mut tokenizer = Tokenizer::from_string(string.clone());
-    match_tokens_to_source(string, tokenizer.tokenize());
+    match_tokens_to_source(string, tokenizer.tokenize()?);
+    Ok(())
 }
 
 #[test]
-fn attribute_0017() {
+fn attribute_0017() -> Result<(), ErrorType> {
     let string = file("attribute/attribute_0017").unwrap();
     let mut tokenizer = Tokenizer::from_string(string.clone());
-    match_tokens_to_source(string, tokenizer.tokenize());
+    match_tokens_to_source(string, tokenizer.tokenize()?);
+    Ok(())
 }
 
 #[test]
-fn attribute_0018() {
+fn attribute_0018() -> Result<(), ErrorType> {
     let string = file("attribute/attribute_0018").unwrap();
     let mut tokenizer = Tokenizer::from_string(string.clone());
-    match_tokens_to_source(string, tokenizer.tokenize());
+    match_tokens_to_source(string, tokenizer.tokenize()?);
+    Ok(())
 }
 
 #[test]
-fn attribute_0019_fail() {
-    assert_fails(
-        || {
-            let string = file("attribute/attribute_0019_fail").unwrap();
-            let mut tokenizer = Tokenizer::from_string(string);
-            tokenizer.tokenize();
-        },
-        r#"Unexpected token ":" at line: 1, column: 5. State: "ResolvingIdentifier""#,
+fn attribute_0019_fail() -> Result<(), ErrorType> {
+    let string = file("attribute/attribute_0019_fail").unwrap();
+    let result = Tokenizer::from_string(string).tokenize();
+    assert!(result.is_err());
+    assert_eq!(
+        result.err().unwrap().msg(),
+        r#"Unexpected token ":" at line: 1, column: 5. State: "ResolvingIdentifier""#
     );
+    Ok(())
 }

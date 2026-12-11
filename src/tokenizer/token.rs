@@ -4,11 +4,13 @@ use std::fmt::{Display, Formatter};
 pub struct Token {
     start: usize,
     end: usize,
+    line: usize,
+    column: usize,
     kind: Option<Kind>,
 }
 
 impl Token {
-    pub fn new(start: usize, kind: Kind) -> Token {
+    pub fn new(start: usize, kind: Kind, line: usize, column: usize) -> Token {
         // match and validate start/end with token len
 
         if kind.len() == 0 {
@@ -21,6 +23,8 @@ impl Token {
         Token {
             start,
             end: start + kind.len(),
+            line,
+            column,
             kind: Some(kind),
         }
     }
@@ -31,6 +35,14 @@ impl Token {
 
     pub fn end(&self) -> usize {
         self.end
+    }
+
+    pub fn line(&self) -> usize {
+        self.line
+    }
+
+    pub fn column(&self) -> usize {
+        self.column
     }
 
     pub fn kind(&self) -> &Kind {

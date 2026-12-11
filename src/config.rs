@@ -20,8 +20,10 @@ impl Config {
 
     pub fn register_component(&mut self, id: &'static str, source: PathBuf) {
         // todo disallow using standard html5 tags for component names
-        self.component_registry
-            .push(ComponentType::new(id.to_owned(), source))
+        match ComponentType::new(id.to_owned(), source) {
+            Ok(component_type) => self.component_registry.push(component_type),
+            Err(err) => panic!("{}", err.msg()),
+        }
     }
 
     pub fn get_component_type(&self, id: &String) -> Option<&ComponentType> {
