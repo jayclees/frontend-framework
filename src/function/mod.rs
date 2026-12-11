@@ -108,4 +108,8 @@ impl Include {
 
         self.source_path = Some(path);
     }
+
+    pub(crate) fn source(&self) -> Option<&String> {
+        self.source_path.as_ref()
+    }
 }

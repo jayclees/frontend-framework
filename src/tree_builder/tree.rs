@@ -26,4 +26,8 @@ impl Transformed {
     pub fn inner(&self) -> &Vec<TreeItem> {
         &self.tree
     }
+
+    pub fn take(&mut self) -> Vec<TreeItem> {
+        std::mem::take(&mut self.tree)
+    }
 }

@@ -1,0 +1,4 @@
+div {
+    @include("generate/include/foo")
+    @include("generate/include/item")
+}

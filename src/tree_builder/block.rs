@@ -19,6 +19,7 @@ pub struct Block {
     children: Vec<TreeItem>,
     directives: Vec<Directive>,
     event_listeners: Vec<EventListener>,
+    component_transmuted: bool
 }
 
 impl Block {
@@ -35,6 +36,7 @@ impl Block {
             children,
             directives,
             event_listeners,
+            component_transmuted: false
         }
     }
 
@@ -125,6 +127,10 @@ impl Block {
             }
         }
         None
+    }
+
+    pub fn transmuted(&mut self, bool: bool) {
+        self.component_transmuted = bool
     }
 }
 

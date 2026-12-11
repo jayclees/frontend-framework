@@ -1,16 +1,22 @@
+use std::path::PathBuf;
 use crate::config::Config;
 use crate::directive::Directive;
 use crate::function::Function;
+use crate::run::run;
 use crate::tokenizer::Tokenizer;
 use crate::tree_builder::tree::{Transformed, Tree};
 use crate::tree_builder::{TreeBuilder, TreeItem};
 
 #[derive(Debug)]
-pub(crate) struct Transformer {}
+pub(crate) struct Transformer {
+    needs_rerun: bool
+}
 
 impl Transformer {
     pub fn new() -> Transformer {
-        Transformer {}
+        Transformer {
+            needs_rerun: false
+        }
     }
 
     pub fn transform(&mut self, mut original: Tree, config: &Config) -> Transformed {
@@ -34,6 +40,14 @@ impl Transformer {
         };
 
         self.transmute_components(&mut tree, config);
+
+        self.parse_includes(&mut tree, config);
+
+        // todo handle include function
+        // may need to run self.transform() recursively until no transformations are needed.
+        // if self.needs_rerun(&tree, config) {
+        //     //
+        // }
 
         Transformed::new(tree)
     }
@@ -87,16 +101,16 @@ impl Transformer {
 
     fn transmute_components(&self, tree: &mut [TreeItem], config: &Config) {
         for item in tree.iter_mut() {
-            self.transmute_component(config, item);
+            self.transmute_component(item, config);
             if let TreeItem::Block(block) = item {
                 for child in block.children_mut() {
-                    self.transmute_component(config, child);
+                    self.transmute_component(child, config);
                 }
             }
         }
     }
 
-    fn transmute_component(&self, config: &Config, item: &mut TreeItem) {
+    fn transmute_component(&self, item: &mut TreeItem, config: &Config) {
         if let TreeItem::Block(block) = item
             && let Some(component) = block.component_type(config)
         {
@@ -120,10 +134,13 @@ impl Transformer {
 
             if component_tree.len() == 1 {
                 *item = component_tree.pop().unwrap();
+                if let TreeItem::Block(block) = item {
+                    dbg!(block.component_type(config));
+                    block.transmuted(true);
+                }
             } else {
-                // todo:
-                // create "phantom" block that will be removed during
-                // render and add component tree items to it.
+                todo!("create \"phantom\" block that will be removed \
+                during render and add component tree items to it.")
             }
         }
     }
@@ -151,4 +168,69 @@ impl Transformer {
         }
         None
     }
+
+    fn parse_includes(&mut self, tree: &mut [TreeItem], config: &Config) {
+        for item in tree {
+            match item {
+                TreeItem::Function(Function::Include(func)) => {
+                    let mut path = config.root().clone();
+                    path.push(PathBuf::from(func.source().unwrap()));
+                    let mut include_tree = run(path, config).take();
+
+                    if include_tree.len() == 1 {
+                        *item = include_tree.pop().unwrap();
+                    } else {
+                        todo!("create \"phantom\" block that will be removed \
+                    during render and add component tree items to it.")
+                    }
+                }
+                TreeItem::Block(block) => {
+                    self.parse_includes(block.children_mut(), config);
+                }
+                _ => {}
+            }
+        }
+    }
+
+    fn needs_rerun(&self, tree: &[TreeItem], config: &Config) -> bool {
+        for item in tree {
+            match item {
+                TreeItem::Block(block) => {
+                    if block.component_type(config).is_some() {
+
+                    }
+                }
+                TreeItem::Function(func) => {}
+            }
+        }
+        false
+    }
 }
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+

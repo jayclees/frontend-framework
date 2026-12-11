@@ -21,9 +21,10 @@ use serde_json::Value;
 use std::assert_matches;
 use std::path::PathBuf;
 use std::sync::Arc;
+use axum::http::StatusCode;
 use tokio::net::TcpListener;
 
-#[derive(Deserialize)]
+#[derive(Deserialize, Debug)]
 struct RenderPayload {
     view: String,
     data: Value,
@@ -34,7 +35,7 @@ async fn main() {
     let args = Args::parse();
     let root = args.source_root;
     let config = Config::new(PathBuf::from(root));
-    // todo parse wf.config.json file to register components etc.
+    // todo parse view.config.json file to register components etc.
     let config = Arc::new(config);
 
     let app = Router::new().route(

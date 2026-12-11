@@ -146,3 +146,17 @@ fn use_profile_card_component_in_page() {
         r#"<main class="page"><article class="user"><header><h1 class="user-name">John Doe</h1></header><div><p class="bio">is a programmer</p></div></article></main>"#
     )
 }
+
+#[test]
+fn plain_include() {
+    let config = Config::new(PathBuf::from("test-stubs"));
+    let html = runner("generate/plain_include", &config, &json!({}));
+    assert_eq!(html, r#"<p>foo</p>"#)
+}
+
+#[test]
+fn nested_include() {
+    let config = Config::new(PathBuf::from("test-stubs"));
+    let html = runner("generate/nested_include", &config, &json!({}));
+    assert_eq!(html, r#"<div><p>foo</p><header><h1>bar</h1></header></div>"#)
+}

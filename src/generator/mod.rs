@@ -9,6 +9,7 @@ use serde_json::Value;
 use std::fs::OpenOptions;
 use std::io::Write;
 use std::path::PathBuf;
+use crate::run::run;
 
 pub struct Generator<'config> {
     html: String,
@@ -95,7 +96,11 @@ impl<'config> Generator<'config> {
                     Function::Slot(_) => panic!(
                         "Unhandled slot function. Must have accompanying `slot` directive from child view."
                     ),
-                    Function::Include(_) => todo!(),
+                    Function::Include(func) => {
+                        panic!("Unhandled include function.")
+                        // let transformed = run(PathBuf::from(func.source().unwrap()), self.config);
+                        // self.render_blocks(transformed.inner());
+                    },
                 },
             }
         }
