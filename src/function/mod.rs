@@ -1,7 +1,7 @@
 #[derive(Debug, Clone)]
 pub enum Function {
     Text(Option<String>),
-    Html(Option<String>),
+    Raw(Option<String>),
     Extend(Extend),
     Yield(Yield),
     Slot(Slot),
@@ -9,15 +9,15 @@ pub enum Function {
 }
 
 impl Function {
-    pub fn from(str: String) -> Function {
+    pub fn from(str: &str) -> Option<Function> {
         match str.as_ref() {
-            "text" => Function::Text(None),
-            "html" => Function::Html(None),
-            "extend" => Function::Extend(Extend::empty()),
-            "yield" => Function::Yield(Yield::empty()),
-            "include" => Function::Include(Include::empty()),
-            "slot" => Function::Slot(Slot::empty()),
-            _ => panic!("Unknown function identifier \"@{str}(..)\"."),
+            "text" => Some(Function::Text(None)),
+            "raw" => Some(Function::Raw(None)),
+            "extend" => Some(Function::Extend(Extend::empty())),
+            "yield" => Some(Function::Yield(Yield::empty())),
+            "include" => Some(Function::Include(Include::empty())),
+            "slot" => Some(Function::Slot(Slot::empty())),
+            _ => None,
         }
     }
 }

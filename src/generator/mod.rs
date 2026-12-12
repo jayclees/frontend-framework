@@ -12,6 +12,8 @@ use std::path::PathBuf;
 
 pub struct Generator<'config> {
     html: String,
+    _js: String,
+    _css: String,
     config: &'config Config,
 }
 
@@ -19,6 +21,8 @@ impl<'config> Generator<'config> {
     pub fn new(config: &'config Config) -> Self {
         Generator {
             html: String::new(),
+            _js: String::new(),
+            _css: String::new(),
             config,
         }
     }
@@ -84,7 +88,7 @@ impl<'config> Generator<'config> {
                             .html
                             .push_str(html_escape::encode_safe(str).to_string().as_str()),
                     },
-                    Function::Html(str) => match str {
+                    Function::Raw(str) => match str {
                         None => {}
                         Some(str) => self.html.push_str(str),
                     },

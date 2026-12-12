@@ -222,6 +222,7 @@ impl ExprToken {
         match self {
             ExprToken::String(string) => {
                 let mut string = string.clone();
+                // todo process escape slashes
                 string.pop();
                 string.remove(0);
                 string

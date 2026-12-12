@@ -114,7 +114,7 @@ impl TreeBuilder {
                                     ));
                                 };
                             }
-                            Function::Html(html) => {
+                            Function::Raw(html) => {
                                 if let ExprToken::String(_) = expr_tok {
                                     html.replace(expr_tok.string_trimmed())
                                 } else {
@@ -180,7 +180,16 @@ impl TreeBuilder {
 
                 // Functions...
                 Kind::FunctionIdentifierSymbol => {}
-                Kind::FunctionIdentifier(id) => self.active_function = Some(Function::from(id)),
+                Kind::FunctionIdentifier(id) => {
+                    if let Some(func) = Function::from(&id) {
+                        self.active_function = Some(func)
+                    } else {
+                        return Err(ErrorType::tree_builder(
+                            format!("Unknown function identifier \"@{id}(..)\"."),
+                            token
+                        ));
+                    }
+                }
                 Kind::FunctionParenthesisOpen => {}
                 Kind::FunctionParenthesisClose => {
                     if let Some(builder) = self.item_builders.last_mut() {
