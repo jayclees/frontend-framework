@@ -58,7 +58,7 @@ async fn main() {
             );
             let response: Result<Html<String>, String> = match result {
                 Ok(tree) => Ok(Html(Generator::new(&config).render(tree, &payload.data))),
-                Err(err) => Err("whoops".to_owned()),
+                Err(err) => Err(err.msg()),
             };
             response
         }),

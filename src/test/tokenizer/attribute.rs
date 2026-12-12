@@ -97,7 +97,7 @@ fn attribute_0011_fail() -> Result<(), ErrorType> {
     assert!(result.is_err());
     assert_eq!(
         result.err().unwrap().msg(),
-        "Pipeline finished unhandled. Unexpected token \"c\".\nState history: \"Start, ParsingBlock, ParsedAttrColon, ExprParsedString\".\n(inline string):3:5"
+        "Pipeline finished unhandled. Unexpected token \"c\".\nState history: [Start, ParsingBlock, ParsedAttrColon, ExprParsedString].\n(inline string):3:5"
     );
     Ok(())
 }

@@ -485,10 +485,10 @@ impl Tokenizer {
             };
             return Err(ErrorType::tokenizer(format!(
                 r#"Pipeline finished unhandled. Unexpected token "{}".
-State history: "{}".
+State history: {:?}.
 {}:{}:{}"#,
                 self.char,
-                self.state_history_stringified(),
+                self.state_history,
                 source,
                 self.line,
                 self.column,
@@ -598,26 +598,10 @@ Current State: "{}", Line: {}, Column: {}, Char: "{}""#,
 
     fn err_eof(&self) -> ErrorType {
         ErrorType::tokenizer(format!(
-            "Unexpected end of file.\nTokens: {},\nState history: {}",
-            self.tokens_stringified(),
-            self.state_history_stringified(),
+            "Unexpected end of file.\nTokens: {:?},\nState history: {:?}",
+            self.tokens,
+            self.state_history,
         ))
-    }
-
-    fn tokens_stringified(&self) -> String {
-        self.tokens
-            .iter()
-            .map(|state| state.kind().to_string())
-            .collect::<Vec<String>>()
-            .join(", ")
-    }
-
-    fn state_history_stringified(&self) -> String {
-        self.state_history
-            .iter()
-            .map(|state| state.to_string())
-            .collect::<Vec<String>>()
-            .join(", ")
     }
 
     fn _match_with_source(&self) {
