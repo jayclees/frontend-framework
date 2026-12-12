@@ -43,7 +43,7 @@ impl Transformer {
             None => tree,
         };
 
-        self.transmute_components(&mut tree, config);
+        self.transmute_components(&mut tree, config)?;
 
         self.parse_includes(&mut tree, config)?;
 
@@ -103,18 +103,24 @@ impl Transformer {
         None
     }
 
-    fn transmute_components(&self, tree: &mut [TreeItem], config: &Config) {
+    fn transmute_components(
+        &self,
+        tree: &mut [TreeItem],
+        config: &Config,
+    ) -> Result<(), ErrorType> {
         for item in tree.iter_mut() {
-            self.transmute_component(item, config);
+            self.transmute_component(item, config)?;
             if let TreeItem::Block(block) = item {
                 for child in block.children_mut() {
-                    self.transmute_component(child, config);
+                    self.transmute_component(child, config)?;
                 }
             }
         }
+
+        Ok(())
     }
 
-    fn transmute_component(&self, item: &mut TreeItem, config: &Config) {
+    fn transmute_component(&self, item: &mut TreeItem, config: &Config) -> Result<(), ErrorType> {
         if let TreeItem::Block(block) = item
             && let Some(component) = block.component_type(config)
         {
@@ -128,7 +134,11 @@ impl Transformer {
                     let slot = self.find_slot_target(&mut component_tree, &target.to_lowercase());
                     match slot {
                         Some(slot) => *slot = TreeItem::Block(child),
-                        None => panic!("no slot target found?"),
+                        None => {
+                            return Err(ErrorType::transformer(format!(
+                                "No slot target \"{target}\" found."
+                            )));
+                        }
                     }
                 }
             }
@@ -146,6 +156,8 @@ impl Transformer {
                 block.set_children(component_tree);
             }
         }
+
+        Ok(())
     }
 
     fn find_slot_target<'a>(

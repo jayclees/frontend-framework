@@ -3,30 +3,30 @@ use std::fmt::Formatter;
 
 #[derive(Debug)]
 pub(crate) enum ErrorType {
-    TokenizerError(TokenizerError),
-    TreeBuilderError(TreeBuilderError),
-    TransformerError(TransformerError),
+    Tokenizer(TokenizerError),
+    TreeBuilder(TreeBuilderError),
+    Transformer(TransformerError),
     GeneratorError,
 }
 
 impl ErrorType {
     pub fn tokenizer(msg: String) -> ErrorType {
-        Self::TokenizerError(TokenizerError::new(msg))
+        Self::Tokenizer(TokenizerError::new(msg))
     }
 
     pub fn tree_builder(msg: String, token: Token) -> ErrorType {
-        Self::TreeBuilderError(TreeBuilderError::new(msg, token))
+        Self::TreeBuilder(TreeBuilderError::new(msg, token))
     }
 
     pub fn transformer(msg: String) -> ErrorType {
-        Self::TransformerError(TransformerError::new(msg))
+        Self::Transformer(TransformerError::new(msg))
     }
 
     pub fn msg(&self) -> String {
         match self {
-            ErrorType::TokenizerError(err) => err.msg.to_owned(),
-            ErrorType::TreeBuilderError(err) => err.msg.to_owned(),
-            ErrorType::TransformerError(err) => err.msg.to_owned(),
+            ErrorType::Tokenizer(err) => err.msg.to_owned(),
+            ErrorType::TreeBuilder(err) => err.msg.to_owned(),
+            ErrorType::Transformer(err) => err.msg.to_owned(),
             ErrorType::GeneratorError => "Generator error.".to_owned(),
         }
     }
