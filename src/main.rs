@@ -57,8 +57,8 @@ async fn main() {
         }),
     );
 
-    let addr = "0.0.0.0:3333";
-    let listener = TcpListener::bind(addr).await.unwrap();
+    let addr = format!("{}:{}", args.host, args.port);
+    let listener = TcpListener::bind(&addr).await.unwrap();
     println!("Starting server at http://{addr}...");
     axum::serve(listener, app).await.unwrap();
 }
@@ -66,6 +66,12 @@ async fn main() {
 #[derive(Parser, Debug)]
 #[command(version, about, long_about = None)]
 struct Args {
+    #[arg(short, long, default_value = "0.0.0.0")]
+    host: String,
+
+    #[arg(short, long, default_value = "3131")]
+    port: u16,
+
     #[arg(short, long)]
     source_root: String,
 
