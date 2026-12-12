@@ -43,14 +43,7 @@ async fn main() {
         "/",
         post(|Json(payload): Json<RenderPayload>| async move {
             // todo if error occurs at any path along the process, send error information to client
-            let result = run(
-                {
-                    let mut path = config.root().clone();
-                    path.push(payload.view);
-                    path
-                },
-                &config,
-            );
+            let result = run(config.root().join(payload.view), &config);
             assert_matches!(
                 &payload.data,
                 Value::Object(_),

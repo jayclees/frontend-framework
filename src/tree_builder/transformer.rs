@@ -7,7 +7,6 @@ use crate::tokenizer::Tokenizer;
 use crate::tree_builder::block::Block;
 use crate::tree_builder::tree::{Transformed, Tree};
 use crate::tree_builder::{TreeBuilder, TreeItem};
-use std::path::PathBuf;
 
 #[derive(Debug)]
 pub(crate) struct Transformer;
@@ -33,12 +32,7 @@ impl Transformer {
     ) -> Result<Vec<TreeItem>, ErrorType> {
         let extends = match tree.first() {
             Some(TreeItem::Function(Function::Extend(func))) => {
-                let tokens = Tokenizer::new({
-                    let mut path = config.root().clone();
-                    path.push(func.layout());
-                    path
-                })
-                .tokenize()?;
+                let tokens = Tokenizer::new(config.root().join(func.layout())).tokenize()?;
                 Some(TreeBuilder::new().build(tokens)?.take())
             }
             _ => None,
@@ -182,9 +176,8 @@ impl Transformer {
         for item in tree {
             match item {
                 TreeItem::Function(Function::Include(func)) => {
-                    let mut path = config.root().clone();
-                    path.push(PathBuf::from(func.source().unwrap()));
-                    let mut include_tree = run(path, config)?.take();
+                    let mut include_tree =
+                        run(config.root().join(func.source().unwrap()), config)?.take();
 
                     if include_tree.len() == 1 {
                         *item = include_tree.pop().unwrap();
