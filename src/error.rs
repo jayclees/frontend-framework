@@ -6,7 +6,7 @@ pub(crate) enum ErrorType {
     Tokenizer(TokenizerError),
     TreeBuilder(TreeBuilderError),
     Transformer(TransformerError),
-    GeneratorError,
+    Generator(GeneratorError),
 }
 
 impl ErrorType {
@@ -22,12 +22,16 @@ impl ErrorType {
         Self::Transformer(TransformerError::new(msg))
     }
 
+    pub fn generator(msg: String) -> ErrorType {
+        Self::Generator(GeneratorError::new(msg))
+    }
+
     pub fn msg(&self) -> String {
         match self {
             ErrorType::Tokenizer(err) => err.msg.to_owned(),
             ErrorType::TreeBuilder(err) => err.msg.to_owned(),
             ErrorType::Transformer(err) => err.msg.to_owned(),
-            ErrorType::GeneratorError => "Generator error.".to_owned(),
+            ErrorType::Generator(err) => err.msg.to_owned(),
         }
     }
 }
@@ -49,12 +53,6 @@ impl TokenizerError {
     }
 }
 
-impl std::fmt::Display for TokenizerError {
-    fn fmt(&self, f: &mut std::fmt::Formatter) -> std::fmt::Result {
-        write!(f, "invalid first item to double")
-    }
-}
-
 #[derive(Debug)]
 pub struct TreeBuilderError {
     msg: String,
@@ -64,12 +62,6 @@ pub struct TreeBuilderError {
 impl TreeBuilderError {
     pub fn new(msg: String, token: Token) -> TreeBuilderError {
         TreeBuilderError { msg, token }
-    }
-}
-
-impl std::fmt::Display for TreeBuilderError {
-    fn fmt(&self, f: &mut std::fmt::Formatter) -> std::fmt::Result {
-        write!(f, "invalid first item to double")
     }
 }
 
@@ -84,8 +76,13 @@ impl TransformerError {
     }
 }
 
-impl std::fmt::Display for TransformerError {
-    fn fmt(&self, f: &mut std::fmt::Formatter) -> std::fmt::Result {
-        write!(f, "invalid first item to double")
+#[derive(Debug)]
+pub struct GeneratorError {
+    msg: String,
+}
+
+impl GeneratorError {
+    pub fn new(msg: String) -> GeneratorError {
+        GeneratorError { msg }
     }
 }

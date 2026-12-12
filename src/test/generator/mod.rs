@@ -13,7 +13,7 @@ use crate::error::ErrorType;
 fn runner(path: &'static str, config: &Config, data: &Value) -> Result<String, ErrorType> {
     let tree = TreeBuilder::new().build(Tokenizer::from_string(file(path).unwrap()).tokenize()?)?;
     let transformed = Transformer::new().transform(tree, config)?;
-    let rendered = Generator::new(config).render(transformed, data);
+    let rendered = Generator::new(config).render(transformed, data)?;
     create_artifact(path, &rendered);
     Ok(rendered)
 }

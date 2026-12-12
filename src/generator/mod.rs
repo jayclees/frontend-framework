@@ -1,5 +1,6 @@
 use crate::config::Config;
 use crate::directive::Directive;
+use crate::error::ErrorType;
 use crate::function::Function;
 use crate::helper::value_as_string;
 use crate::tree_builder::block::{Attr, Block, ControlFlowResult, TreeItem};
@@ -27,14 +28,19 @@ impl<'config> Generator<'config> {
         }
     }
 
-    pub fn render(&mut self, tree: Transformed, state: &Value) -> String {
-        self.render_blocks(tree.inner(), vec![state]);
+    pub fn render(&mut self, tree: Transformed, state: &Value) -> Result<String, ErrorType> {
+        self.render_blocks(tree.inner(), vec![state])?;
 
-        std::mem::take(&mut self.html)
+        Ok(std::mem::take(&mut self.html))
     }
 
-    pub fn generate(&mut self, target_dir: PathBuf, tree: Transformed, state: &Value) {
-        self.render_blocks(tree.inner(), vec![state]);
+    pub fn generate(
+        &mut self,
+        target_dir: PathBuf,
+        tree: Transformed,
+        state: &Value,
+    ) -> Result<(), ErrorType> {
+        self.render_blocks(tree.inner(), vec![state])?;
 
         // todo use rayon for certain tasks?
         let mut file = OpenOptions::new()
@@ -50,14 +56,13 @@ impl<'config> Generator<'config> {
                     "{written} bytes written to:\n{}:1:1",
                     target_dir.canonicalize().unwrap().display()
                 );
+                Ok(())
             }
-            Err(e) => {
-                eprintln!("{e}");
-            }
+            Err(e) => Err(ErrorType::generator(e.to_string())),
         }
     }
 
-    fn render_blocks(&mut self, tree: &[TreeItem], states: Vec<&Value>) {
+    fn render_blocks(&mut self, tree: &[TreeItem], states: Vec<&Value>) -> Result<(), ErrorType> {
         // This will be used to ensure only one of the control
         // flows were called in an if/elseif/else group.
         let mut control_result_group: Vec<ControlFlowResult> = vec![];
@@ -72,13 +77,13 @@ impl<'config> Generator<'config> {
                                     let mut states = states.clone();
                                     let for_item = for_directive.item(i, item);
                                     states.append(&mut vec![&for_item]);
-                                    self.render_block(&mut control_result_group, block, states);
+                                    self.render_block(&mut control_result_group, block, states)?;
                                 }
                             }
                             _ => unreachable!(),
                         }
                     } else {
-                        self.render_block(&mut control_result_group, block, states.clone());
+                        self.render_block(&mut control_result_group, block, states.clone())?;
                     }
                 }
                 TreeItem::Function(func) => match func {
@@ -92,21 +97,43 @@ impl<'config> Generator<'config> {
                         None => {}
                         Some(str) => self.html.push_str(str),
                     },
-                    Function::Extend(_) => panic!("Unhandled extend function."),
-                    Function::Yield(_) => panic!(
-                        "Unhandled yield function. Must have accompanying `section` directive from child view."
-                    ),
-                    Function::Slot(_) => panic!(
-                        "Unhandled slot function. Must have accompanying `slot` directive from child view."
-                    ),
-                    Function::Include(func) => {
-                        panic!("Unhandled include function.")
-                        // let transformed = run(PathBuf::from(func.source().unwrap()), self.config);
-                        // self.render_blocks(transformed.inner());
+                    Function::Extend(_) => {
+                        // todo add extend name and line/column info to message
+                        // Should this be a panic? Since this would mean there is
+                        // something wrong with parser rather than user input.
+                        // Potentially create ErrorType::Internal instead.
+                        return Err(ErrorType::generator(
+                            "Unhandled extend function.".to_owned(),
+                        ));
+                    }
+                    Function::Yield(_) => {
+                        // todo add yield name and line/column info to message
+                        return Err(ErrorType::generator(
+                            "Unhandled yield function. Must have accompanying `section` directive from child view."
+                                .to_owned()
+                        ));
+                    }
+                    Function::Slot(_) => {
+                        // todo add slot name and line/column info to message
+                        return Err(ErrorType::generator(
+                            "Unhandled slot function. Must have accompanying `slot` directive from child view."
+                                .to_owned()
+                        ));
+                    }
+                    Function::Include(_) => {
+                        // todo add include name and line/column info to message
+                        // Should this be a panic? Since this would mean there is
+                        // something wrong with parser rather than user input.
+                        // Potentially create ErrorType::Internal instead.
+                        return Err(ErrorType::generator(
+                            "Unhandled include function.".to_owned(),
+                        ));
                     }
                 },
             }
         }
+
+        Ok(())
     }
 
     fn render_block(
@@ -114,52 +141,53 @@ impl<'config> Generator<'config> {
         control_result_group: &mut Vec<ControlFlowResult>,
         block: &Block,
         states: Vec<&Value>,
-    ) {
+    ) -> Result<(), ErrorType> {
         let last = control_result_group.last();
 
         if !block.has_control_flow() {
             control_result_group.clear();
-            self.render_block_inner(block, states);
+            self.render_block_inner(block, states)?;
         } else {
             let result = block.evaluate_if_directive(&states);
 
-            ensure_else_has_predecessor(last, &result);
+            ensure_else_has_predecessor(last, &result)?;
 
             match result {
                 ControlFlowResult::NoControl => {
                     control_result_group.clear();
-                    self.render_block_inner(block, states);
+                    self.render_block_inner(block, states)?;
                 }
                 ControlFlowResult::If(bool) => {
                     control_result_group.clear();
                     control_result_group.push(result);
                     if bool {
-                        self.render_block_inner(block, states);
+                        self.render_block_inner(block, states)?;
                     }
                 }
                 ControlFlowResult::Elseif(bool) => {
                     if true_in_group(control_result_group) {
-                        return;
+                        return Ok(());
                     }
 
                     control_result_group.push(result);
                     if bool {
-                        self.render_block_inner(block, states);
+                        self.render_block_inner(block, states)?;
                     }
                 }
                 ControlFlowResult::Else => {
                     if true_in_group(control_result_group) {
-                        return;
+                        return Ok(());
                     }
 
-                    self.render_block_inner(block, states);
+                    self.render_block_inner(block, states)?;
                     control_result_group.clear();
                 }
             }
         }
+        Ok(())
     }
 
-    fn render_block_inner(&mut self, block: &Block, states: Vec<&Value>) {
+    fn render_block_inner(&mut self, block: &Block, states: Vec<&Value>) -> Result<(), ErrorType> {
         let component_type = block.component_type(self.config);
         let tag = match component_type {
             None => block.tag(),
@@ -184,12 +212,14 @@ impl<'config> Generator<'config> {
             self.html.push_str(item.as_ref());
         }
 
-        self.render_blocks(block.children(), states.clone());
+        self.render_blocks(block.children(), states.clone())?;
 
         if block.flat_directive().is_none() && !block.is_phantom() && !is_self_closing(block.tag())
         {
             self.html.push_str(format!("</{}>", tag).as_str());
         }
+
+        Ok(())
     }
 
     fn render_attrs(&mut self, attrs: &Vec<Attr>, states: &Vec<&Value>, content: &mut Vec<String>) {
@@ -220,17 +250,23 @@ impl<'config> Generator<'config> {
     }
 }
 
-fn ensure_else_has_predecessor(last: Option<&ControlFlowResult>, result: &ControlFlowResult) {
+fn ensure_else_has_predecessor(
+    last: Option<&ControlFlowResult>,
+    result: &ControlFlowResult,
+) -> Result<(), ErrorType> {
     match result {
         ControlFlowResult::Elseif(_) | ControlFlowResult::Else => {
             if last.is_none() {
-                panic!(
+                Err(ErrorType::generator(
                     "`elseif` directive must have preceding block with `if` or `elseif` directive."
-                )
+                        .to_owned(),
+                ))
+            } else {
+                Ok(())
             }
         }
-        ControlFlowResult::If(_) => {}
-        ControlFlowResult::NoControl => {}
+        ControlFlowResult::If(_) => Ok(()),
+        ControlFlowResult::NoControl => Ok(()),
     }
 }
 

@@ -42,15 +42,21 @@ async fn main() {
     let app = Router::new().route(
         "/",
         post(|Json(payload): Json<RenderPayload>| async move {
-            // todo if error occurs at any path along the process, send error information to client
-            let result = run(config.root().join(payload.view), &config);
             assert_matches!(
                 &payload.data,
                 Value::Object(_),
                 "Data must be of type object."
             );
+
+            let result = run(config.root().join(payload.view), &config);
             let response: Result<Html<String>, String> = match result {
-                Ok(tree) => Ok(Html(Generator::new(&config).render(tree, &payload.data))),
+                Ok(tree) => {
+                    let html = Generator::new(&config).render(tree, &payload.data);
+                    match html {
+                        Ok(html) => Ok(Html(html)),
+                        Err(err) => Err(err.msg()),
+                    }
+                }
                 Err(err) => Err(err.msg()),
             };
             response
