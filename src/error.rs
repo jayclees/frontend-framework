@@ -27,6 +27,7 @@ impl ErrorType {
     }
 
     pub fn msg(&self) -> String {
+        // todo give more detailed error messages
         match self {
             ErrorType::Tokenizer(err) => err.msg.to_owned(),
             ErrorType::TreeBuilder(err) => err.msg.to_owned(),

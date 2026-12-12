@@ -56,9 +56,11 @@ impl TreeItemBuilder {
     pub fn build(&mut self) -> TreeItem {
         match self {
             TreeItemBuilder::BlockBuilder(block_builder) => TreeItem::Block(block_builder.build()),
-            TreeItemBuilder::Function(func_builder) => {
-                TreeItem::Function(func_builder.take().unwrap())
-            }
+            TreeItemBuilder::Function(func_builder) => TreeItem::Function({
+                let mut func = func_builder.take().unwrap();
+                func.build();
+                func
+            }),
         }
     }
 }

@@ -555,7 +555,6 @@ Current State: "{}", Line: {}, Column: {}, Char: "{}""#,
             }
         }
 
-        dbg!(&self.state_history);
         panic!("Failed to pop any of {}.", display.join(", "))
     }
 
@@ -1603,6 +1602,7 @@ Current State: "{}", Line: {}, Column: {}, Char: "{}""#,
                     self.pop_state_any(vec![
                         State::ExprParsedString,
                         State::ExprParsedNumber,
+                        State::ExprParsedVarOrKeyword,
                         State::ExprParsedParenthesisClose,
                     ]);
                     self.pop_state_type(State::ParsingFunctionArgs);

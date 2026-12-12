@@ -104,26 +104,8 @@ impl TreeBuilder {
                         }
                     } else if let Some(function) = self.active_function.as_mut() {
                         match function {
-                            Function::Text(text) => {
-                                if let ExprToken::String(_) = expr_tok {
-                                    text.replace(expr_tok.string_trimmed())
-                                } else {
-                                    return Err(ErrorType::tree_builder(
-                                        "Arg must be string.".to_owned(),
-                                        token,
-                                    ));
-                                };
-                            }
-                            Function::Raw(html) => {
-                                if let ExprToken::String(_) = expr_tok {
-                                    html.replace(expr_tok.string_trimmed())
-                                } else {
-                                    return Err(ErrorType::tree_builder(
-                                        "Arg must be string.".to_owned(),
-                                        token,
-                                    ));
-                                };
-                            }
+                            Function::Text { infix, .. } => infix.add(expr_tok),
+                            Function::Raw { infix, .. } => infix.add(expr_tok),
                             Function::Extend(func) => {
                                 if let ExprToken::String(_) = expr_tok {
                                     func.set_layout(expr_tok.string_trimmed());
@@ -186,7 +168,7 @@ impl TreeBuilder {
                     } else {
                         return Err(ErrorType::tree_builder(
                             format!("Unknown function identifier \"@{id}(..)\"."),
-                            token
+                            token,
                         ));
                     }
                 }
@@ -197,9 +179,11 @@ impl TreeBuilder {
                             self.active_function.take().expect("Should be set."),
                         )));
                     } else {
-                        self.items.push(TreeItem::Function(
-                            self.active_function.take().expect("Should be set."),
-                        ))
+                        self.items.push(TreeItem::Function({
+                            let mut function = self.active_function.take().expect("Should be set.");
+                            function.build();
+                            function
+                        }))
                     }
                 }
                 Kind::FunctionArgComma => {}

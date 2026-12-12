@@ -1,7 +1,16 @@
+use crate::tree_builder::infix::Infix;
+use crate::tree_builder::postfix::Postfix;
+
 #[derive(Debug, Clone)]
 pub enum Function {
-    Text(Option<String>),
-    Raw(Option<String>),
+    Text {
+        infix: Infix,
+        postfix: Option<Postfix>,
+    },
+    Raw {
+        infix: Infix,
+        postfix: Option<Postfix>,
+    },
     Extend(Extend),
     Yield(Yield),
     Slot(Slot),
@@ -11,13 +20,34 @@ pub enum Function {
 impl Function {
     pub fn from(str: &str) -> Option<Function> {
         match str.as_ref() {
-            "text" => Some(Function::Text(None)),
-            "raw" => Some(Function::Raw(None)),
+            "text" => Some(Function::Text {
+                infix: Infix::new(),
+                postfix: None,
+            }),
+            "raw" => Some(Function::Raw {
+                infix: Infix::new(),
+                postfix: None,
+            }),
             "extend" => Some(Function::Extend(Extend::empty())),
             "yield" => Some(Function::Yield(Yield::empty())),
             "include" => Some(Function::Include(Include::empty())),
             "slot" => Some(Function::Slot(Slot::empty())),
             _ => None,
+        }
+    }
+
+    pub fn build(&mut self) {
+        match self {
+            Function::Text { infix, postfix } => {
+                postfix.replace(infix.convert());
+            }
+            Function::Raw { infix, postfix } => {
+                postfix.replace(infix.convert());
+            }
+            Function::Extend(_) => {}
+            Function::Yield(_) => {}
+            Function::Slot(_) => {}
+            Function::Include(_) => {}
         }
     }
 }

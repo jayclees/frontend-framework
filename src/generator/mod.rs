@@ -87,16 +87,21 @@ impl<'config> Generator<'config> {
                     }
                 }
                 TreeItem::Function(func) => match func {
-                    Function::Text(str) => match str {
-                        None => {}
-                        Some(str) => self
-                            .html
-                            .push_str(html_escape::encode_safe(str).to_string().as_str()),
-                    },
-                    Function::Raw(str) => match str {
-                        None => {}
-                        Some(str) => self.html.push_str(str),
-                    },
+                    Function::Text { postfix, .. } => {
+                        let val = match postfix.as_ref().unwrap().evaluate(&states) {
+                            ValueType::Reference(val) => &value_as_string(val),
+                            ValueType::New(val) => &value_as_string(&val),
+                        };
+                        self.html
+                            .push_str(html_escape::encode_safe(val).to_string().as_str())
+                    }
+                    Function::Raw { postfix, .. } => {
+                        let val = match postfix.as_ref().unwrap().evaluate(&states) {
+                            ValueType::Reference(val) => value_as_string(val),
+                            ValueType::New(val) => value_as_string(&val),
+                        };
+                        self.html.push_str(val.as_str())
+                    }
                     Function::Extend(_) => {
                         // todo add extend name and line/column info to message
                         // Should this be a panic? Since this would mean there is
