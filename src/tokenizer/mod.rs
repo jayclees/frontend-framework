@@ -1162,11 +1162,10 @@ State history: {:?}
 
         if is_valid_var_start(char) {
             self.reset_buffer();
-            if self.state() == &State::ExpectForItemVarStart {
-                self.pop_state_type(State::ExpectForItemVarStart);
-            } else if self.state() == &State::ExpectForItemVarParenthesisOpenOrVarStart {
-                self.pop_state_type(State::ExpectForItemVarParenthesisOpenOrVarStart);
-            }
+            self.pop_state_any(vec![
+                State::ExpectForItemVarStart,
+                State::ExpectForItemVarParenthesisOpenOrVarStart,
+            ]);
             self.push_state(State::ParsingForItemVar, Some(char));
             return PipelineResult::Handled;
         }
@@ -1599,11 +1598,10 @@ State history: {:?}
         if Operator::is_operator_char(char) {
             self.reset_buffer();
             self.buf.push(char);
-            if self.state() == &State::ExprParsedNumber {
-                self.pop_state_type(State::ExprParsedNumber);
-            } else if self.state() == &State::ExprParsedVarOrKeyword {
-                self.pop_state_type(State::ExprParsedVarOrKeyword);
-            }
+            self.pop_state_any(vec![
+                State::ExprParsedNumber,
+                State::ExprParsedVarOrKeyword,
+            ]);
 
             return match Operator::get_match(&self.buf) {
                 OperatorMatchResult::Matched(op) => {
