@@ -216,3 +216,16 @@ fn use_include_with_component() -> Result<(), ErrorType> {
     assert_eq!(html, r#"<section><p>foobar1</p><p>foobar2</p></section>"#,);
     Ok(())
 }
+
+#[test]
+fn use_internal_component() -> Result<(), ErrorType> {
+    let mut config = Config::new(PathBuf::from("test-stubs"));
+    config.register_component_internal("RouterLink", "a { href: \"/about\", @text(\"about page\") }");
+    let html = runner(
+        "generate/use_internal_component",
+        &mut config,
+        &json!({}),
+    )?;
+    assert_eq!(html, r#"<a href="/about">about page</a>"#,);
+    Ok(())
+}

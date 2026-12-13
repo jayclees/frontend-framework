@@ -37,7 +37,7 @@ async fn main() {
     let args = Args::parse();
     let root = args.source_root;
     let mut config = Config::new(PathBuf::from(root));
-    config.register_component_internal("RouterLink", "");
+    // config.register_component_internal("RouterLink", "a { @text(\"link\") }}");
     // todo parse view.config.json file to register components etc.
     let config = Arc::new(Mutex::new(config));
 
