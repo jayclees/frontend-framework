@@ -1,3 +1,5 @@
+use crate::error::ErrorType;
+
 #[derive(Debug, Clone)]
 pub(crate) struct EventListener {
     id: String,
@@ -9,11 +11,11 @@ impl EventListener {
         EventListener { id, handler: None }
     }
 
-    pub fn set_handler(&mut self, id: String) {
+    pub fn set_handler(&mut self, id: String) -> Result<(), &str> {
         if self.handler.is_some() {
-            panic!("Can only set handler once.")
+            return Err("Can only set handler once.")
         }
-
-        self.handler = Some(id)
+        self.handler = Some(id);
+        Ok(())
     }
 }

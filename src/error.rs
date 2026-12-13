@@ -1,8 +1,8 @@
 use crate::tokenizer::token::Token;
 use std::fmt::Formatter;
 
-#[derive(Debug)]
 pub(crate) enum ErrorType {
+    Generic(GenericError),
     Tokenizer(TokenizerError),
     TreeBuilder(TreeBuilderError),
     Transformer(TransformerError),
@@ -12,6 +12,10 @@ pub(crate) enum ErrorType {
 impl ErrorType {
     pub fn tokenizer(msg: String) -> ErrorType {
         Self::Tokenizer(TokenizerError::new(msg))
+    }
+
+    pub(crate) fn generic(msg: String) -> ErrorType {
+        Self::Generic(GenericError::new(msg))
     }
 
     pub fn tree_builder(msg: String, token: Token) -> ErrorType {
@@ -29,10 +33,11 @@ impl ErrorType {
     pub fn msg(&self) -> String {
         // todo give more detailed error messages
         match self {
-            ErrorType::Tokenizer(err) => err.msg.to_owned(),
-            ErrorType::TreeBuilder(err) => err.msg.to_owned(),
-            ErrorType::Transformer(err) => err.msg.to_owned(),
-            ErrorType::Generator(err) => err.msg.to_owned(),
+            ErrorType::Generic(err) => format!("ErrorType::Generic\n{}", err.msg.to_owned()),
+            ErrorType::Tokenizer(err) => format!("ErrorType::Tokenizer\n{}", err.msg.to_owned()),
+            ErrorType::TreeBuilder(err) => format!("ErrorType::TreeBuilder\n{}", err.msg.to_owned()),
+            ErrorType::Transformer(err) => format!("ErrorType::Transformer\n{}", err.msg.to_owned()),
+            ErrorType::Generator(err) => format!("ErrorType::Generator\n{}", err.msg.to_owned()),
         }
     }
 }
@@ -40,6 +45,34 @@ impl ErrorType {
 impl std::fmt::Display for ErrorType {
     fn fmt(&self, f: &mut Formatter<'_>) -> std::fmt::Result {
         write!(f, "{}", self.msg())
+    }
+}
+
+impl std::fmt::Debug for ErrorType {
+    fn fmt(&self, f: &mut Formatter<'_>) -> std::fmt::Result {
+        write!(f, "{}", self.msg())
+    }
+}
+
+#[derive(Debug)]
+pub struct InternalError {
+    msg: String,
+}
+
+impl InternalError {
+    pub fn new(msg: String) -> InternalError {
+        InternalError { msg }
+    }
+}
+
+#[derive(Debug)]
+pub struct GenericError {
+    msg: String,
+}
+
+impl GenericError {
+    pub fn new(msg: String) -> GenericError {
+        GenericError { msg }
     }
 }
 

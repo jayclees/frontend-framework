@@ -102,38 +102,24 @@ impl<'config> Generator<'config> {
                         };
                         self.html.push_str(val.as_str())
                     }
-                    Function::Extend(_) => {
-                        // todo add extend name and line/column info to message
-                        // Should this be a panic? Since this would mean there is
-                        // something wrong with parser rather than user input.
-                        // Potentially create ErrorType::Internal instead.
-                        return Err(ErrorType::generator(
-                            "Unhandled extend function.".to_owned(),
-                        ));
-                    }
+                    Function::Extend(_) => panic!("Unhandled extend function."),
                     Function::Yield(_) => {
-                        // todo add yield name and line/column info to message
+                        // todo add more info
+                        // add yield name, line/column, child/parent info to message
                         return Err(ErrorType::generator(
                             "Unhandled yield function. Must have accompanying `section` directive from child view."
                                 .to_owned()
                         ));
                     }
                     Function::Slot(_) => {
-                        // todo add slot name and line/column info to message
+                        // todo add more info
+                        // add slot name, line/column, child/parent info to message
                         return Err(ErrorType::generator(
                             "Unhandled slot function. Must have accompanying `slot` directive from child view."
                                 .to_owned()
                         ));
                     }
-                    Function::Include(_) => {
-                        // todo add include name and line/column info to message
-                        // Should this be a panic? Since this would mean there is
-                        // something wrong with parser rather than user input.
-                        // Potentially create ErrorType::Internal instead.
-                        return Err(ErrorType::generator(
-                            "Unhandled include function.".to_owned(),
-                        ));
-                    }
+                    Function::Include(_) => panic!("Unhandled include function."),
                 },
             }
         }

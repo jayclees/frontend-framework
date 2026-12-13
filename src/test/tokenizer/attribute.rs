@@ -97,7 +97,9 @@ fn attribute_0011_fail() -> Result<(), ErrorType> {
     assert!(result.is_err());
     assert_eq!(
         result.err().unwrap().msg(),
-        "Pipeline finished unhandled. Unexpected token \"c\".\nState history: [Start, ParsingBlock, ParsedAttrColon, ExprParsedString].\n(inline string):3:5"
+        "ErrorType::Tokenizer\nPipeline finished unhandled. Unexpected token \"c\".\n\
+        State history: [Start, ParsingBlock, ParsedAttrColon, ExprParsedString].\n\
+        (inline string):3:5"
     );
     Ok(())
 }
@@ -165,7 +167,7 @@ fn attribute_0019_fail() -> Result<(), ErrorType> {
     assert!(result.is_err());
     assert_eq!(
         result.err().unwrap().msg(),
-        r#"Unexpected token ":" at line: 1, column: 5. State: "ResolvingIdentifier""#
+        "ErrorType::Tokenizer\nUnexpected token \":\" at line: 1, column: 5. State: \"ResolvingIdentifier\""
     );
     Ok(())
 }
