@@ -1,6 +1,7 @@
 use crate::component::ComponentType;
 use crate::config::Config;
 use crate::directive::Directive;
+use crate::error::ErrorType;
 use crate::function::Function;
 use crate::tokenizer::event_listener::EventListener;
 use crate::tree_builder::postfix::{Postfix, ValueType};
@@ -20,7 +21,7 @@ pub struct Block {
     directives: Vec<Directive>,
     event_listeners: Vec<EventListener>,
     component_transmuted: bool,
-    is_phantom: bool
+    is_phantom: bool,
 }
 
 impl Block {
@@ -54,8 +55,11 @@ impl Block {
         }
     }
 
-    pub fn component_type<'a>(&self, config: &'a Config) -> Option<&'a ComponentType> {
-        config.get_component_type(&self.tag)
+    pub fn component_type<'a>(
+        &self,
+        config: &'a mut Config,
+    ) -> Result<Option<&'a ComponentType>, ErrorType> {
+        Ok(config.get_component_type(&self.tag))?
     }
 
     pub fn tag(&self) -> &str {

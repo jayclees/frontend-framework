@@ -14,6 +14,7 @@ mod tree_builder;
 use crate::config::Config;
 use crate::generator::Generator;
 use crate::run::run;
+use axum::http::StatusCode;
 use axum::response::Html;
 use axum::routing::post;
 use axum::{Json, Router};
@@ -22,7 +23,7 @@ use serde::Deserialize;
 use serde_json::Value;
 use std::assert_matches;
 use std::path::PathBuf;
-use std::sync::Arc;
+use std::sync::{Arc, Mutex};
 use tokio::net::TcpListener;
 
 #[derive(Deserialize, Debug)]
@@ -35,9 +36,10 @@ struct RenderPayload {
 async fn main() {
     let args = Args::parse();
     let root = args.source_root;
-    let config = Config::new(PathBuf::from(root));
+    let mut config = Config::new(PathBuf::from(root));
+    config.register_component_internal("RouterLink", "");
     // todo parse view.config.json file to register components etc.
-    let config = Arc::new(config);
+    let config = Arc::new(Mutex::new(config));
 
     let app = Router::new().route(
         "/",
@@ -48,17 +50,20 @@ async fn main() {
                 "Data must be of type object."
             );
 
-            let result = run(config.root().join(payload.view), &config);
-            let response: Result<Html<String>, String> = match result {
+            let mut lock = config.lock();
+            let config = lock.as_mut().unwrap();
+            let result = run(config.root().join(payload.view), config);
+            let response: Result<Html<String>, (StatusCode, String)> = match result {
                 Ok(tree) => {
-                    let html = Generator::new(&config).render(tree, &payload.data);
+                    let html = Generator::new().render(tree, &payload.data, config);
                     match html {
                         Ok(html) => Ok(Html(html)),
-                        Err(err) => Err(err.msg()),
+                        Err(err) => Err((StatusCode::INTERNAL_SERVER_ERROR, err.msg())),
                     }
                 }
-                Err(err) => Err(err.msg()),
+                Err(err) => Err((StatusCode::INTERNAL_SERVER_ERROR, err.msg())),
             };
+            dbg!(&response);
             response
         }),
     );

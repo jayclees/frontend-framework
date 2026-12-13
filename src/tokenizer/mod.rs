@@ -21,8 +21,9 @@ use token::{Kind, Token};
 // todo: implement Expression struct (for directives like [if: $expr]
 
 pub struct Tokenizer {
-    source: Option<PathBuf>,
-    source_str: Option<String>,
+    source_path: Option<PathBuf>,
+    source_string: Option<String>,
+    source_static: Option<&'static str>,
     state_history: Vec<State>,
     char: char,
     cursor: usize,
@@ -37,8 +38,9 @@ pub struct Tokenizer {
 impl Tokenizer {
     pub fn new(source: PathBuf) -> Tokenizer {
         Tokenizer {
-            source: Some(source),
-            source_str: None,
+            source_path: Some(source),
+            source_string: None,
+            source_static: None,
             state_history: vec![State::Start],
             char: 'a', // dummy char
             cursor: 0,
@@ -51,10 +53,11 @@ impl Tokenizer {
         }
     }
 
-    pub fn from_string(str: String) -> Tokenizer {
+    pub fn from_static(str: &'static str) -> Tokenizer {
         Tokenizer {
-            source: None,
-            source_str: Some(str),
+            source_path: None,
+            source_string: None,
+            source_static: Some(str),
             state_history: vec![State::Start],
             char: 'a', // dummy char
             cursor: 0,
@@ -65,28 +68,57 @@ impl Tokenizer {
             tokens: vec![],
             active_directive: None,
         }
+    }
+
+    /// We will only ever need to receive an owned string for testing. Otherwise &'static str
+    /// for default/internal components or a PathBuf for everything else.
+    #[cfg(test)]
+    pub fn from_string(string: String) -> Tokenizer {
+        Tokenizer {
+            source_path: None,
+            source_string: Some(string),
+            source_static: None,
+            state_history: vec![State::Start],
+            char: 'a', // dummy char
+            cursor: 0,
+            line: 1,
+            column: 0,
+            buf: String::new(),
+            buf_start: None,
+            tokens: vec![],
+            active_directive: None,
+        }
+    }
+
+    fn resolve_source(&self) -> Result<String, ErrorType> {
+        if let Some(source) = &self.source_path {
+            return match read_to_string(source.to_str().unwrap()) {
+                Ok(str) => Ok(str),
+                Err(err) => Err(ErrorType::generic(format!(
+                    "Failed to open {}.\n{}",
+                    source.display(),
+                    err
+                ))),
+            };
+        }
+
+        // self.source_string will only ever be needed for testing.
+        #[cfg(test)]
+        if let Some(str) = self.source_string.clone() {
+            return Ok(str);
+        }
+
+        if let Some(str) = self.source_static {
+            return Ok(str.to_owned());
+        }
+
+        Err(ErrorType::generic(
+            "Failed to get source string for tokenizer.".to_owned(),
+        ))
     }
 
     pub fn tokenize(&mut self) -> Result<Vec<Token>, ErrorType> {
-        let string = if let Some(source) = &self.source {
-            match read_to_string(source.to_str().unwrap()) {
-                Ok(str) => str,
-                Err(err) => {
-                    return Err(ErrorType::generic(format!(
-                        "Failed to open {}.\n{}",
-                        source.display(),
-                        err
-                    )));
-                }
-            }
-        } else if let Some(str) = self.source_str.take() {
-            str
-        } else {
-            return Err(ErrorType::generic(
-                "Failed to get source string.".to_owned(),
-            ));
-        };
-
+        let string = self.resolve_source()?;
         // todo:
         // Create method to attempt to recover from unexpected token and keep going? Recovery
         // method will depend on what state it is currently in and the state history.
@@ -513,15 +545,15 @@ impl Tokenizer {
         }
 
         if !self.char.is_ascii_whitespace() {
-            let source = match &self.source {
-                Some(src) => src.canonicalize().unwrap().display().to_string(),
-                None => "(inline string)".to_owned(),
-            };
             return Err(ErrorType::tokenizer(format!(
                 r#"Pipeline finished unhandled. Unexpected token "{}".
 State history: {:?}.
 {}:{}:{}"#,
-                self.char, self.state_history, source, self.line, self.column,
+                self.char,
+                self.state_history,
+                self.resolve_source()?.trim_end(),
+                self.line,
+                self.column,
             )));
         }
 
@@ -572,7 +604,7 @@ State history: {:?}.
     fn pop_state_type(&mut self, state: State) {
         let last = self.state_history.last().unwrap();
         if last != &state {
-            let source = match &self.source {
+            let source = match &self.source_path {
                 Some(source) => source.canonicalize().unwrap().display().to_string(),
                 None => "()".to_owned(),
             };

@@ -19,7 +19,7 @@ impl Transformer {
     pub fn transform(
         &mut self,
         mut original: Tree,
-        config: &Config,
+        config: &mut Config,
     ) -> Result<Transformed, ErrorType> {
         let transformed_tree = self.transform_inner(original.take(), config)?;
         Ok(Transformed::new(transformed_tree))
@@ -28,7 +28,7 @@ impl Transformer {
     fn transform_inner(
         &mut self,
         tree: Vec<TreeItem>,
-        config: &Config,
+        config: &mut Config,
     ) -> Result<Vec<TreeItem>, ErrorType> {
         let extends = match tree.first() {
             Some(TreeItem::Function(Function::Extend(func))) => {
@@ -49,7 +49,7 @@ impl Transformer {
 
         // todo handle include function
         // may need to run self.transform() recursively until no transformations are needed.
-        if self.needs_rerun(&tree, config) {
+        if self.needs_rerun(&tree, config)? {
             tree = self.transform_inner(tree, config)?;
         }
 
@@ -106,7 +106,7 @@ impl Transformer {
     fn transmute_components(
         &self,
         tree: &mut [TreeItem],
-        config: &Config,
+        config: &mut Config,
     ) -> Result<(), ErrorType> {
         for item in tree.iter_mut() {
             self.transmute_component(item, config)?;
@@ -120,9 +120,13 @@ impl Transformer {
         Ok(())
     }
 
-    fn transmute_component(&self, item: &mut TreeItem, config: &Config) -> Result<(), ErrorType> {
+    fn transmute_component(
+        &self,
+        item: &mut TreeItem,
+        config: &mut Config,
+    ) -> Result<(), ErrorType> {
         if let TreeItem::Block(block) = item
-            && let Some(component) = block.component_type(config)
+            && let Some(component) = block.component_type(config)?
         {
             let mut component_tree = component.tree();
 
@@ -184,7 +188,11 @@ impl Transformer {
         None
     }
 
-    fn parse_includes(&mut self, tree: &mut [TreeItem], config: &Config) -> Result<(), ErrorType> {
+    fn parse_includes(
+        &mut self,
+        tree: &mut [TreeItem],
+        config: &mut Config,
+    ) -> Result<(), ErrorType> {
         for item in tree {
             match item {
                 TreeItem::Function(Function::Include(func)) => {
@@ -212,23 +220,23 @@ impl Transformer {
         Ok(())
     }
 
-    fn needs_rerun(&mut self, tree: &[TreeItem], config: &Config) -> bool {
+    fn needs_rerun(&mut self, tree: &[TreeItem], config: &mut Config) -> Result<bool, ErrorType> {
         for item in tree {
             match item {
                 TreeItem::Block(block) => {
-                    if block.component_type(config).is_some() && !block.is_transmuted() {
-                        return true;
+                    if block.component_type(config)?.is_some() && !block.is_transmuted() {
+                        return Ok(true);
                     }
-                    if self.needs_rerun(block.children(), config) {
-                        return true;
+                    if self.needs_rerun(block.children(), config)? {
+                        return Ok(true);
                     }
                 }
                 TreeItem::Function(func) => match func {
-                    Function::Extend(_) | Function::Include(_) => return true,
+                    Function::Extend(_) | Function::Include(_) => return Ok(true),
                     _ => {}
                 },
             }
         }
-        false
+        Ok(false)
     }
 }

@@ -1,12 +1,12 @@
 use crate::config::Config;
+use crate::error::ErrorType;
 use crate::tokenizer::Tokenizer;
 use crate::tree_builder::TreeBuilder;
 use crate::tree_builder::transformer::Transformer;
 use crate::tree_builder::tree::Transformed;
 use std::path::PathBuf;
-use crate::error::ErrorType;
 
-pub(crate) fn run(source: PathBuf, config: &Config) -> Result<Transformed, ErrorType> {
+pub(crate) fn run(source: PathBuf, config: &mut Config) -> Result<Transformed, ErrorType> {
     let mut tokenizer = Tokenizer::new(source);
 
     let tokens = tokenizer.tokenize()?;

@@ -232,7 +232,15 @@ fn decimal_0010_fail() -> Result<(), ErrorType> {
     let mut tokenizer = Tokenizer::from_string(string.clone());
     let result = tokenizer.tokenize();
     assert!(result.is_err());
-    assert_eq!(result.err().unwrap().msg(), "ErrorType::Tokenizer\nPipeline finished unhandled. Unexpected token \".\".\nState history: [Start, ParsingBlock, ParsedAttrColon, ExprParsedNumber].\n(inline string):2:14");
+    assert_eq!(
+        result.err().unwrap().msg(),
+        "ErrorType::Tokenizer\n\
+        Pipeline finished unhandled. Unexpected token \".\".\n\
+        State history: [Start, ParsingBlock, ParsedAttrColon, ExprParsedNumber].\n\
+        p {\n    \
+        text: 1.2.3\n\
+        }:2:14"
+    );
     Ok(())
 }
 
@@ -316,7 +324,12 @@ fn neg_decimal_0010_fail() -> Result<(), ErrorType> {
     assert!(result.is_err());
     assert_eq!(
         result.err().unwrap().msg(),
-        "ErrorType::Tokenizer\nPipeline finished unhandled. Unexpected token \".\".\nState history: [Start, ParsingBlock, ParsedAttrColon, ExprParsedNumber].\n(inline string):2:15"
+        "ErrorType::Tokenizer\n\
+        Pipeline finished unhandled. Unexpected token \".\".\n\
+        State history: [Start, ParsingBlock, ParsedAttrColon, ExprParsedNumber].\n\
+        p {\n    \
+        text: -1.2.3\n\
+        }:2:15"
     );
     Ok(())
 }

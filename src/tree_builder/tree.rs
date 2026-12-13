@@ -14,6 +14,7 @@ impl Tree {
     }
 }
 
+#[derive(Debug)]
 pub(crate) struct Transformed {
     tree: Vec<TreeItem>,
 }

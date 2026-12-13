@@ -99,7 +99,10 @@ fn attribute_0011_fail() -> Result<(), ErrorType> {
         result.err().unwrap().msg(),
         "ErrorType::Tokenizer\nPipeline finished unhandled. Unexpected token \"c\".\n\
         State history: [Start, ParsingBlock, ParsedAttrColon, ExprParsedString].\n\
-        (inline string):3:5"
+        Page {\n    \
+        class: \"test\"\n    \
+        class: \"test\"\n\
+        }:3:5",
     );
     Ok(())
 }

@@ -1,0 +1,52 @@
+use crate::component::ComponentType;
+use crate::error::ErrorType;
+use std::path::PathBuf;
+
+pub struct Config {
+    root: PathBuf,
+    component_registry: Vec<ComponentType>,
+}
+
+impl Config {
+    pub fn new(root: PathBuf) -> Self {
+        Self {
+            root,
+            component_registry: vec![],
+        }
+    }
+
+    pub fn root(&self) -> &PathBuf {
+        &self.root
+    }
+
+    pub fn register_component_internal(&mut self, id: &'static str, source: &'static str) {
+        self.component_registry
+            .push(ComponentType::internal(id.to_owned(), source))
+    }
+
+    pub fn register_component(&mut self, id: &'static str, source: PathBuf) {
+        // todo disallow using standard html5 tags for component names
+        self.component_registry
+            .push(ComponentType::new(id.to_owned(), source))
+    }
+
+    pub fn get_component_type(&mut self, id: &String) -> Result<Option<&ComponentType>, ErrorType> {
+        let found = self
+            .component_registry
+            .iter()
+            .position(|component| component.id() == id);
+
+        if let Some(index) = found {
+            // Build it if not built yet.
+            if let Some(component_type) = self.component_registry.get_mut(index)
+                && !component_type.built()
+            {
+                component_type.build()?;
+            }
+
+            return Ok(self.component_registry.get(index));
+        }
+
+        Ok(None)
+    }
+}

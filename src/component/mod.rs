@@ -1,26 +1,59 @@
+use crate::error::ErrorType;
 use crate::tokenizer::Tokenizer;
 use crate::tree_builder::TreeBuilder;
 use crate::tree_builder::block::{Attr, TreeItem};
 use std::fmt::Debug;
 use std::path::PathBuf;
-use crate::error::ErrorType;
 
 #[derive(Debug)]
 pub struct ComponentType {
+    source: Option<PathBuf>,
+    source_static: Option<&'static str>,
     id: String,
     tree: Vec<TreeItem>,
     default_attributes: Vec<Attr>,
+    built: bool,
 }
 
 impl ComponentType {
-    pub(crate) fn new(id: String, source: PathBuf) -> Result<ComponentType, ErrorType> {
-        let tokens = Tokenizer::new(source).tokenize()?;
-        let tree = TreeBuilder::new().build(tokens)?.take();
-        Ok(ComponentType {
+    pub(crate) fn internal(id: String, source: &'static str) -> ComponentType{
+        ComponentType {
+            source: None,
+            source_static: Some(source),
             id,
-            tree,
+            tree: vec![],
             default_attributes: vec![],
-        })
+            built: false,
+        }
+    }
+
+    pub(crate) fn new(id: String, source: PathBuf) -> ComponentType{
+        ComponentType {
+            source: Some(source),
+            source_static: None,
+            id,
+            tree: vec![],
+            default_attributes: vec![],
+            built: false,
+        }
+    }
+
+    pub fn built(&self) -> bool {
+        self.built
+    }
+
+    pub fn build(&mut self) -> Result<(), ErrorType> {
+        let tokens = if let Some(source) = &self.source {
+            Tokenizer::new(source.clone()).tokenize()?
+        } else if let Some(source_static) = self.source_static {
+            Tokenizer::from_static(source_static).tokenize()?
+        } else {
+            unreachable!();
+        };
+        let mut tree = TreeBuilder::new().build(tokens)?.take();
+        self.tree.append(&mut tree);
+        self.built = true;
+        Ok(())
     }
 
     pub fn id(&self) -> &str {

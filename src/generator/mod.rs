@@ -11,25 +11,28 @@ use std::fs::OpenOptions;
 use std::io::Write;
 use std::path::PathBuf;
 
-pub struct Generator<'config> {
+pub struct Generator {
     html: String,
     _js: String,
     _css: String,
-    config: &'config Config,
 }
 
-impl<'config> Generator<'config> {
-    pub fn new(config: &'config Config) -> Self {
+impl Generator {
+    pub fn new() -> Self {
         Generator {
             html: String::new(),
             _js: String::new(),
             _css: String::new(),
-            config,
         }
     }
 
-    pub fn render(&mut self, tree: Transformed, state: &Value) -> Result<String, ErrorType> {
-        self.render_blocks(tree.inner(), vec![state])?;
+    pub fn render(
+        &mut self,
+        tree: Transformed,
+        state: &Value,
+        config: &mut Config,
+    ) -> Result<String, ErrorType> {
+        self.render_blocks(tree.inner(), vec![state], config)?;
 
         Ok(std::mem::take(&mut self.html))
     }
@@ -39,8 +42,9 @@ impl<'config> Generator<'config> {
         target_dir: PathBuf,
         tree: Transformed,
         state: &Value,
+        config: &mut Config,
     ) -> Result<(), ErrorType> {
-        self.render_blocks(tree.inner(), vec![state])?;
+        self.render_blocks(tree.inner(), vec![state], config)?;
 
         // todo use rayon for certain tasks?
         let mut file = OpenOptions::new()
@@ -62,7 +66,12 @@ impl<'config> Generator<'config> {
         }
     }
 
-    fn render_blocks(&mut self, tree: &[TreeItem], states: Vec<&Value>) -> Result<(), ErrorType> {
+    fn render_blocks(
+        &mut self,
+        tree: &[TreeItem],
+        states: Vec<&Value>,
+        config: &mut Config,
+    ) -> Result<(), ErrorType> {
         // This will be used to ensure only one of the control
         // flows were called in an if/elseif/else group.
         let mut control_result_group: Vec<ControlFlowResult> = vec![];
@@ -77,13 +86,23 @@ impl<'config> Generator<'config> {
                                     let mut states = states.clone();
                                     let for_item = for_directive.item(i, item);
                                     states.append(&mut vec![&for_item]);
-                                    self.render_block(&mut control_result_group, block, states)?;
+                                    self.render_block(
+                                        &mut control_result_group,
+                                        block,
+                                        states,
+                                        config,
+                                    )?;
                                 }
                             }
                             _ => unreachable!(),
                         }
                     } else {
-                        self.render_block(&mut control_result_group, block, states.clone())?;
+                        self.render_block(
+                            &mut control_result_group,
+                            block,
+                            states.clone(),
+                            config,
+                        )?;
                     }
                 }
                 TreeItem::Function(func) => match func {
@@ -132,12 +151,13 @@ impl<'config> Generator<'config> {
         control_result_group: &mut Vec<ControlFlowResult>,
         block: &Block,
         states: Vec<&Value>,
+        config: &mut Config,
     ) -> Result<(), ErrorType> {
         let last = control_result_group.last();
 
         if !block.has_control_flow() {
             control_result_group.clear();
-            self.render_block_inner(block, states)?;
+            self.render_block_inner(block, states, config)?;
         } else {
             let result = block.evaluate_if_directive(&states);
 
@@ -146,13 +166,13 @@ impl<'config> Generator<'config> {
             match result {
                 ControlFlowResult::NoControl => {
                     control_result_group.clear();
-                    self.render_block_inner(block, states)?;
+                    self.render_block_inner(block, states, config)?;
                 }
                 ControlFlowResult::If(bool) => {
                     control_result_group.clear();
                     control_result_group.push(result);
                     if bool {
-                        self.render_block_inner(block, states)?;
+                        self.render_block_inner(block, states, config)?;
                     }
                 }
                 ControlFlowResult::Elseif(bool) => {
@@ -162,7 +182,7 @@ impl<'config> Generator<'config> {
 
                     control_result_group.push(result);
                     if bool {
-                        self.render_block_inner(block, states)?;
+                        self.render_block_inner(block, states, config)?;
                     }
                 }
                 ControlFlowResult::Else => {
@@ -170,7 +190,7 @@ impl<'config> Generator<'config> {
                         return Ok(());
                     }
 
-                    self.render_block_inner(block, states)?;
+                    self.render_block_inner(block, states, config)?;
                     control_result_group.clear();
                 }
             }
@@ -178,11 +198,16 @@ impl<'config> Generator<'config> {
         Ok(())
     }
 
-    fn render_block_inner(&mut self, block: &Block, states: Vec<&Value>) -> Result<(), ErrorType> {
-        let component_type = block.component_type(self.config);
+    fn render_block_inner(
+        &mut self,
+        block: &Block,
+        states: Vec<&Value>,
+        config: &mut Config,
+    ) -> Result<(), ErrorType> {
+        let component_type = block.component_type(config)?;
         let tag = match component_type {
-            None => block.tag(),
-            Some(component_type) => component_type.tag(),
+            None => block.tag().to_owned(),
+            Some(component_type) => component_type.tag().to_owned(),
         };
         let mut content: Vec<String> = vec![];
 
@@ -203,7 +228,7 @@ impl<'config> Generator<'config> {
             self.html.push_str(item.as_ref());
         }
 
-        self.render_blocks(block.children(), states.clone())?;
+        self.render_blocks(block.children(), states.clone(), config)?;
 
         if block.flat_directive().is_none() && !block.is_phantom() && !is_self_closing(block.tag())
         {
