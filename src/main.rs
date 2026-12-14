@@ -20,11 +20,11 @@ use axum::routing::post;
 use axum::{Json, Router};
 use clap::Parser;
 use serde::Deserialize;
-use serde_json::Value;
-use std::assert_matches;
+use serde_json::{Value, json};
 use std::path::PathBuf;
-use std::sync::{Arc, Mutex};
+use std::sync::Arc;
 use tokio::net::TcpListener;
+use tokio::sync::Mutex;
 
 #[derive(Deserialize, Debug)]
 struct RenderPayload {
@@ -40,30 +40,37 @@ async fn main() {
     // config.register_component_internal("RouterLink", "a { @text(\"link\") }}");
     // todo parse view.config.json file to register components etc.
     let config = Arc::new(Mutex::new(config));
+    // todo create internal state that updates over time which handles the js framework generation
 
     let app = Router::new().route(
         "/",
         post(|Json(payload): Json<RenderPayload>| async move {
-            assert_matches!(
-                &payload.data,
-                Value::Object(_),
-                "Data must be of type object."
-            );
+            if !matches!(&payload.data, Value::Object(_)) {
+                let response: Result<Html<String>, Json<Value>> = Err(Json(json!({
+                    "status": StatusCode::UNPROCESSABLE_ENTITY.as_u16(),
+                    "message": "Invalid".to_owned()
+                })));
+                return response;
+            }
 
-            let mut lock = config.lock();
-            let config = lock.as_mut().unwrap();
-            let result = run(config.root().join(payload.view), config);
-            let response: Result<Html<String>, (StatusCode, String)> = match result {
+            let mut config = config.lock().await;
+            let result = run(config.root().join(payload.view), &mut config);
+            let response: Result<Html<String>, Json<Value>> = match result {
                 Ok(tree) => {
-                    let html = Generator::new().render(tree, &payload.data, config);
+                    let html = Generator::new().render(tree, &payload.data, &mut config);
                     match html {
                         Ok(html) => Ok(Html(html)),
-                        Err(err) => Err((StatusCode::INTERNAL_SERVER_ERROR, err.msg())),
+                        Err(err) => Err(Json(json!({
+                            "status": StatusCode::INTERNAL_SERVER_ERROR.as_u16(),
+                            "message": err.msg()
+                        }))),
                     }
                 }
-                Err(err) => Err((StatusCode::INTERNAL_SERVER_ERROR, err.msg())),
+                Err(err) => Err(Json(json!({
+                    "status": StatusCode::INTERNAL_SERVER_ERROR.as_u16(),
+                    "message": err.msg()
+                }))),
             };
-            dbg!(&response);
             response
         }),
     );
