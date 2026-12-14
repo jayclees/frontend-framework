@@ -12,15 +12,15 @@ mod tokenizer;
 mod tree_builder;
 
 use crate::config::Config;
+use crate::error::ErrorType;
 use crate::generator::Generator;
 use crate::run::run;
-use axum::http::StatusCode;
 use axum::response::Html;
 use axum::routing::post;
 use axum::{Json, Router};
 use clap::Parser;
 use serde::Deserialize;
-use serde_json::{Value, json};
+use serde_json::Value;
 use std::path::PathBuf;
 use std::sync::Arc;
 use tokio::net::TcpListener;
@@ -32,11 +32,13 @@ struct RenderPayload {
     data: Value,
 }
 
+type Response = Result<Html<String>, ErrorType>;
+
 #[tokio::main]
 async fn main() {
     let args = Args::parse();
     let root = args.source_root;
-    let mut config = Config::new(PathBuf::from(root));
+    let config = Config::new(PathBuf::from(root));
     // config.register_component_internal("RouterLink", "a { @text(\"link\") }}");
     // todo parse view.config.json file to register components etc.
     let config = Arc::new(Mutex::new(config));
@@ -46,32 +48,15 @@ async fn main() {
         "/",
         post(|Json(payload): Json<RenderPayload>| async move {
             if !matches!(&payload.data, Value::Object(_)) {
-                let response: Result<Html<String>, Json<Value>> = Err(Json(json!({
-                    "status": StatusCode::UNPROCESSABLE_ENTITY.as_u16(),
-                    "message": "Invalid".to_owned()
-                })));
+                let response: Response =
+                    Err(ErrorType::generic("Payload must be an object.".to_owned()));
                 return response;
             }
 
             let mut config = config.lock().await;
-            let result = run(config.root().join(payload.view), &mut config);
-            let response: Result<Html<String>, Json<Value>> = match result {
-                Ok(tree) => {
-                    let html = Generator::new().render(tree, &payload.data, &mut config);
-                    match html {
-                        Ok(html) => Ok(Html(html)),
-                        Err(err) => Err(Json(json!({
-                            "status": StatusCode::INTERNAL_SERVER_ERROR.as_u16(),
-                            "message": err.msg()
-                        }))),
-                    }
-                }
-                Err(err) => Err(Json(json!({
-                    "status": StatusCode::INTERNAL_SERVER_ERROR.as_u16(),
-                    "message": err.msg()
-                }))),
-            };
-            response
+            let tree = run(config.root().join(payload.view), &mut config)?;
+            let html = Generator::new().render(tree, &payload.data, &mut config)?;
+            Ok(Html(html))
         }),
     );
 

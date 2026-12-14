@@ -1,3 +1,4 @@
+use crate::error::ErrorType;
 use crate::helper::value_as_string;
 use crate::tokenizer::token::{ExprToken, Operator};
 use serde_json::{Number, Value};
@@ -15,7 +16,10 @@ impl Postfix {
         Postfix { postfix }
     }
 
-    pub fn evaluate<'state>(&self, states: &Vec<&'state Value>) -> ValueType<'state> {
+    pub fn evaluate<'state>(
+        &self,
+        states: &Vec<&'state Value>,
+    ) -> Result<ValueType<'state>, ErrorType> {
         // Save for debugging
         // for part in &self.postfix {
         //     match part {
@@ -32,18 +36,25 @@ impl Postfix {
             .collect::<Vec<&Part>>()
             .is_empty();
         if no_operations && let Some(Part::VarOperand(query)) = self.postfix.first() {
-            return ValueType::Reference(resolve_var_value(query, states).unwrap_or_else(|| {
-                let query: Vec<String> = query
-                    .iter()
-                    .map(|q| match q {
-                        ExprToken::Var(str) => str.to_owned(),
-                        ExprToken::PropAccessorDot => ".".to_owned(),
-                        _ => panic!(),
-                    })
-                    .collect();
-                let json = serde_json::to_string_pretty(states).unwrap();
-                panic!("{json}\nVar ({}) not found in json.", query.join("."))
-            }));
+            let val = match resolve_var_value(query, states) {
+                Some(val) => val,
+                None => {
+                    let query: Vec<String> = query
+                        .iter()
+                        .map(|q| match q {
+                            ExprToken::Var(str) => str.to_owned(),
+                            ExprToken::PropAccessorDot => ".".to_owned(),
+                            _ => unreachable!(),
+                        })
+                        .collect();
+                    let json = serde_json::to_string_pretty(states).unwrap();
+                    return Err(ErrorType::expression(format!(
+                        "{json}\nVar ({}) not found in json.",
+                        query.join(".")
+                    )));
+                }
+            };
+            return Ok(ValueType::Reference(val));
         }
 
         let mut buffer: Vec<Value> = vec![];
@@ -116,7 +127,7 @@ impl Postfix {
             panic!("Buf should have length of one at this point.")
         }
 
-        ValueType::New(buffer.remove(0))
+        Ok(ValueType::New(buffer.remove(0)))
     }
 }
 

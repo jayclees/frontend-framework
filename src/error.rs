@@ -1,5 +1,9 @@
 use crate::tokenizer::token::Token;
 use std::fmt::Formatter;
+use axum::http::StatusCode;
+use axum::Json;
+use axum::response::IntoResponse;
+use serde_json::{json, Value};
 
 pub(crate) enum ErrorType {
     Generic(GenericError),
@@ -7,6 +11,7 @@ pub(crate) enum ErrorType {
     TreeBuilder(TreeBuilderError),
     Transformer(TransformerError),
     Generator(GeneratorError),
+    Expression(ExpressionError),
 }
 
 impl ErrorType {
@@ -14,7 +19,7 @@ impl ErrorType {
         Self::Tokenizer(TokenizerError::new(msg))
     }
 
-    pub(crate) fn generic(msg: String) -> ErrorType {
+    pub fn generic(msg: String) -> ErrorType {
         Self::Generic(GenericError::new(msg))
     }
 
@@ -30,6 +35,10 @@ impl ErrorType {
         Self::Generator(GeneratorError::new(msg))
     }
 
+    pub fn expression(msg: String) -> ErrorType {
+        Self::Expression(ExpressionError::new(msg))
+    }
+
     pub fn msg(&self) -> String {
         // todo give more detailed error messages
         match self {
@@ -38,7 +47,23 @@ impl ErrorType {
             ErrorType::TreeBuilder(err) => format!("ErrorType::TreeBuilder\n{}", err.msg.to_owned()),
             ErrorType::Transformer(err) => format!("ErrorType::Transformer\n{}", err.msg.to_owned()),
             ErrorType::Generator(err) => format!("ErrorType::Generator\n{}", err.msg.to_owned()),
+            ErrorType::Expression(err) => format!("ErrorType::Expression\n{}", err.msg.to_owned()),
         }
+    }
+}
+
+impl IntoResponse for ErrorType {
+    fn into_response(self) -> axum::response::Response {
+        (StatusCode::INTERNAL_SERVER_ERROR, Json(json!({
+            "status": StatusCode::INTERNAL_SERVER_ERROR.as_u16(),
+            "message": self.msg(),
+        }))).into_response()
+    }
+}
+
+impl From<ErrorType> for axum::response::Response {
+    fn from(value: ErrorType) -> Self {
+        value.into_response()
     }
 }
 
@@ -60,8 +85,8 @@ pub struct InternalError {
 }
 
 impl InternalError {
-    pub fn new(msg: String) -> InternalError {
-        InternalError { msg }
+    pub fn new(msg: String) -> Self {
+        Self { msg }
     }
 }
 
@@ -71,8 +96,8 @@ pub struct GenericError {
 }
 
 impl GenericError {
-    pub fn new(msg: String) -> GenericError {
-        GenericError { msg }
+    pub fn new(msg: String) -> Self {
+        Self { msg }
     }
 }
 
@@ -82,8 +107,8 @@ pub struct TokenizerError {
 }
 
 impl TokenizerError {
-    pub fn new(msg: String) -> TokenizerError {
-        TokenizerError { msg }
+    pub fn new(msg: String) -> Self {
+        Self { msg }
     }
 }
 
@@ -94,8 +119,8 @@ pub struct TreeBuilderError {
 }
 
 impl TreeBuilderError {
-    pub fn new(msg: String, token: Token) -> TreeBuilderError {
-        TreeBuilderError { msg, token }
+    pub fn new(msg: String, token: Token) -> Self {
+        Self { msg, token }
     }
 }
 
@@ -105,8 +130,8 @@ pub struct TransformerError {
 }
 
 impl TransformerError {
-    pub fn new(msg: String) -> TransformerError {
-        TransformerError { msg }
+    pub fn new(msg: String) -> Self {
+        Self { msg }
     }
 }
 
@@ -116,7 +141,18 @@ pub struct GeneratorError {
 }
 
 impl GeneratorError {
-    pub fn new(msg: String) -> GeneratorError {
-        GeneratorError { msg }
+    pub fn new(msg: String) -> Self {
+        Self { msg }
+    }
+}
+
+#[derive(Debug)]
+pub struct ExpressionError {
+    msg: String,
+}
+
+impl ExpressionError {
+    pub fn new(msg: String) -> Self {
+        Self { msg }
     }
 }

@@ -1,3 +1,4 @@
+use crate::error::ErrorType;
 use crate::tokenizer::token::ExprToken;
 use crate::tree_builder::infix::Infix;
 use crate::tree_builder::postfix::{Postfix, ValueType};
@@ -32,7 +33,10 @@ impl ForDirective {
         self.postfix = Some(self.infix.convert());
     }
 
-    pub fn evaluate<'state>(&self, states: &Vec<&'state Value>) -> ValueType<'state> {
+    pub fn evaluate<'state>(
+        &self,
+        states: &Vec<&'state Value>,
+    ) -> Result<ValueType<'state>, ErrorType> {
         self.postfix.as_ref().unwrap().evaluate(states)
     }
 

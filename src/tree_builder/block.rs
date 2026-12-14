@@ -99,20 +99,25 @@ impl Block {
         false
     }
 
-    pub fn evaluate_if_directive(&self, states: &Vec<&Value>) -> ControlFlowResult {
+    pub fn evaluate_if_directive(
+        &self,
+        states: &Vec<&Value>,
+    ) -> Result<ControlFlowResult, ErrorType> {
         for directive in &self.directives {
             if let Directive::If(directive) = directive {
-                return ControlFlowResult::If(directive.evaluate_is_true(states));
+                return Ok(ControlFlowResult::If(directive.evaluate_is_true(states)?));
             }
             if let Directive::ElseIf(directive) = directive {
-                return ControlFlowResult::Elseif(directive.evaluate_is_true(states));
+                return Ok(ControlFlowResult::Elseif(
+                    directive.evaluate_is_true(states)?,
+                ));
             }
             if let Directive::Else(_) = directive {
-                return ControlFlowResult::Else;
+                return Ok(ControlFlowResult::Else);
             }
         }
 
-        ControlFlowResult::NoControl
+        Ok(ControlFlowResult::NoControl)
     }
 
     pub fn for_directive(&self) -> Option<&Directive> {
@@ -183,7 +188,10 @@ impl Attr {
         &self.handle
     }
 
-    pub fn evaluate<'state>(&self, states: &Vec<&'state Value>) -> ValueType<'state> {
+    pub fn evaluate<'state>(
+        &self,
+        states: &Vec<&'state Value>,
+    ) -> Result<ValueType<'state>, ErrorType> {
         self.postfix.evaluate(states)
     }
 }

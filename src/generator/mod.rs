@@ -80,7 +80,7 @@ impl Generator {
             match item {
                 TreeItem::Block(block) => {
                     if let Some(Directive::For(for_directive)) = block.for_directive() {
-                        match for_directive.evaluate(&states) {
+                        match for_directive.evaluate(&states)? {
                             ValueType::Reference(Value::Array(arr)) => {
                                 for (i, item) in arr.iter().enumerate() {
                                     let mut states = states.clone();
@@ -107,7 +107,7 @@ impl Generator {
                 }
                 TreeItem::Function(func) => match func {
                     Function::Text { postfix, .. } => {
-                        let val = match postfix.as_ref().unwrap().evaluate(&states) {
+                        let val = match postfix.as_ref().unwrap().evaluate(&states)? {
                             ValueType::Reference(val) => &value_as_string(val),
                             ValueType::New(val) => &value_as_string(&val),
                         };
@@ -115,7 +115,7 @@ impl Generator {
                             .push_str(html_escape::encode_safe(val).to_string().as_str())
                     }
                     Function::Raw { postfix, .. } => {
-                        let val = match postfix.as_ref().unwrap().evaluate(&states) {
+                        let val = match postfix.as_ref().unwrap().evaluate(&states)? {
                             ValueType::Reference(val) => value_as_string(val),
                             ValueType::New(val) => value_as_string(&val),
                         };
@@ -159,7 +159,7 @@ impl Generator {
             control_result_group.clear();
             self.render_block_inner(block, states, config)?;
         } else {
-            let result = block.evaluate_if_directive(&states);
+            let result = block.evaluate_if_directive(&states)?;
 
             ensure_else_has_predecessor(last, &result)?;
 
@@ -238,10 +238,15 @@ impl Generator {
         Ok(())
     }
 
-    fn render_attrs(&mut self, attrs: &Vec<Attr>, states: &Vec<&Value>, content: &mut Vec<String>) {
+    fn render_attrs(
+        &mut self,
+        attrs: &Vec<Attr>,
+        states: &Vec<&Value>,
+        content: &mut Vec<String>,
+    ) -> Result<(), ErrorType> {
         for attr in attrs {
             let value_type = attr.evaluate(states);
-            let string = match value_type {
+            let string = match value_type? {
                 // todo value_as_string should receive reference
                 ValueType::Reference(val) => value_as_string(val),
                 ValueType::New(val) => value_as_string(&val),
@@ -263,6 +268,7 @@ impl Generator {
                 }
             }
         }
+        Ok(())
     }
 }
 
