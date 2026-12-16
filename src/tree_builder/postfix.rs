@@ -39,18 +39,9 @@ impl Postfix {
             let val = match resolve_var_value(query, states) {
                 Some(val) => val,
                 None => {
-                    let query: Vec<String> = query
-                        .iter()
-                        .map(|q| match q {
-                            ExprToken::Var(str) => str.to_owned(),
-                            ExprToken::PropAccessorDot => ".".to_owned(),
-                            _ => unreachable!(),
-                        })
-                        .collect();
-                    let json = serde_json::to_string_pretty(states).unwrap();
                     return Err(ErrorType::expression(format!(
-                        "{json}\nVar ({}) not found in json.",
-                        query.join(".")
+                        "Variable query ({}) not found in data.",
+                        query_display(query)
                     )));
                 }
             };
@@ -110,8 +101,10 @@ impl Postfix {
                     buffer.push(match resolve_var_value(query, states) {
                         Some(val) => val.to_owned(),
                         None => {
-                            dbg!(states, query);
-                            panic!("Var not found.")
+                            return Err(ErrorType::expression(format!(
+                                "Variable query ({}) not found in data.",
+                                query_display(query)
+                            )));
                         }
                     });
                 }
@@ -175,6 +168,18 @@ impl Part {
             Part::Operator(_) => {}
         }
     }
+}
+
+pub(crate) fn query_display(query: &[ExprToken]) -> String {
+    query
+        .iter()
+        .map(|q| match q {
+            ExprToken::Var(str) => str.to_owned(),
+            ExprToken::PropAccessorDot => ".".to_owned(),
+            _ => panic!("Invalid token in query vec."),
+        })
+        .collect::<Vec<String>>()
+        .join(".")
 }
 
 #[derive(Debug)]
