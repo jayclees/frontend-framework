@@ -215,9 +215,9 @@ impl Generator {
             self.html.push_str(format!("<{}", tag).as_str());
 
             if let Some(component_type) = component_type {
-                self.render_attrs(component_type.default_attributes(), &states, &mut content);
+                self.render_attrs(component_type.default_attributes(), &states, &mut content)?;
             }
-            self.render_attrs(block.attributes(), &states, &mut content);
+            self.render_attrs(block.attributes(), &states, &mut content)?;
 
             self.html.push('>');
         } else {
