@@ -20,7 +20,7 @@ pub enum Function {
 
 impl Function {
     pub fn from(str: &str) -> Option<Function> {
-        match str.as_ref() {
+        match str {
             "text" => Some(Function::Text {
                 infix: Infix::new(),
                 postfix: None,

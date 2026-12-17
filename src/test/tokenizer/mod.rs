@@ -1,5 +1,4 @@
 use crate::test::*;
-use crate::tokenizer::Tokenizer;
 use crate::tokenizer::token::{Kind, Token};
 
 mod attribute;

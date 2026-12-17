@@ -1,5 +1,3 @@
-use crate::error::ErrorType;
-
 #[derive(Debug, Clone)]
 pub(crate) struct EventListener {
     id: String,
