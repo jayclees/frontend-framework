@@ -49,8 +49,16 @@ impl Token {
         self.kind.as_ref().unwrap()
     }
 
+    pub(crate) fn set_kind(&mut self, kind: Kind) {
+        self.kind.replace(kind);
+    }
+
     pub fn kind_mut(&mut self) -> &mut Option<Kind> {
         &mut self.kind
+    }
+
+    pub fn kind_take(&mut self) -> Kind {
+        self.kind.take().unwrap()
     }
 }
 

@@ -67,6 +67,29 @@ impl Directive {
             Directive::Flat(_) => DirectiveValueType::None,
         }
     }
+
+    pub(crate) fn process_expr_token(
+        &mut self,
+        expr_tok: &mut Option<ExprToken>,
+    ) -> Result<(), String> {
+        match self {
+            Directive::If(dir) => dir.add_expr_token(expr_tok.take().unwrap()),
+            Directive::ElseIf(dir) => dir.add_expr_token(expr_tok.take().unwrap()),
+            Directive::Else(_) => {
+                return Err("Cannot add expression to `else` directive.".to_owned());
+            }
+            Directive::For(dir) => dir.add_expr_token(expr_tok.take().unwrap()),
+            Directive::Section(dir) => dir.add_expr_token(expr_tok.take().unwrap()),
+            Directive::Slot(dir) => dir.add_expr_token(expr_tok.take().unwrap()),
+            Directive::Flat(_) => {
+                return Err("Cannot add expression to `flat` directive".to_owned());
+            }
+            Directive::DummyMarker(dir) => dir.add_expr_token(expr_tok.take().unwrap()),
+            Directive::DummyString(dir) => dir.add_expr_token(expr_tok.take().unwrap()),
+        }
+
+        Ok(())
+    }
 }
 
 pub(crate) enum DirectiveValueType {

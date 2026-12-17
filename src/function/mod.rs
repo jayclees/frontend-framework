@@ -1,3 +1,4 @@
+use crate::tokenizer::token::ExprToken;
 use crate::tree_builder::infix::Infix;
 use crate::tree_builder::postfix::Postfix;
 
@@ -34,6 +35,46 @@ impl Function {
             "slot" => Some(Function::Slot(Slot::empty())),
             _ => None,
         }
+    }
+
+    pub(crate) fn process_expr_token(
+        &mut self,
+        option: &mut Option<ExprToken>,
+    ) -> Result<(), String> {
+        match self {
+            Function::Text { infix, .. } => infix.add(option.take().unwrap()),
+            Function::Raw { infix, .. } => infix.add(option.take().unwrap()),
+            Function::Extend(func) => {
+                if let ExprToken::String(_) = option.as_ref().unwrap() {
+                    func.set_layout(option.as_ref().unwrap().string_trimmed());
+                } else {
+                    return Err("Extend function argument must be a string.".to_owned());
+                };
+            }
+            Function::Yield(func) => {
+                if let ExprToken::String(_) = option.as_ref().unwrap() {
+                    func.set_name(option.as_ref().unwrap().string_trimmed());
+                } else {
+                    return Err("Yield function argument must be a string.".to_owned());
+                };
+            }
+            Function::Slot(func) => {
+                if let ExprToken::String(_) = option.as_ref().unwrap() {
+                    func.set_name(option.as_ref().unwrap().string_trimmed());
+                } else {
+                    return Err("Slot function argument must be a string.".to_owned());
+                };
+            }
+            Function::Include(func) => {
+                if let ExprToken::String(_) = option.as_ref().unwrap() {
+                    func.set_source(option.as_ref().unwrap().string_trimmed());
+                } else {
+                    return Err("Include function argument must be a string.".to_owned());
+                };
+            }
+        }
+
+        Ok(())
     }
 
     pub fn build(&mut self) {

@@ -6,7 +6,7 @@ pub(crate) mod transformer;
 pub(crate) mod tree;
 
 use crate::directive::Directive;
-use crate::directive::for_directive::Receiving;
+use crate::directive::for_directive::{ForDirective, Receiving};
 use crate::error::ErrorType;
 use crate::function::Function;
 use crate::tokenizer::event_listener::EventListener;
@@ -81,71 +81,17 @@ impl TreeBuilder {
                 }
                 Kind::ExprToken(expr_tok) => {
                     if let Some(directive) = self.active_directive.as_mut() {
-                        match directive {
-                            Directive::If(dir) => dir.add_expr_token(expr_tok),
-                            Directive::ElseIf(dir) => dir.add_expr_token(expr_tok),
-                            Directive::Else(_) => {
-                                return Err(ErrorType::tree_builder(
-                                    "Cannot add expression to `else` directive.".to_owned(),
-                                    token,
-                                ));
-                            }
-                            Directive::For(dir) => dir.add_expr_token(expr_tok),
-                            Directive::Section(dir) => dir.add_expr_token(expr_tok),
-                            Directive::Slot(dir) => dir.add_expr_token(expr_tok),
-                            Directive::Flat(_) => {
-                                return Err(ErrorType::tree_builder(
-                                    "Cannot add expression to `flat` directive".to_owned(),
-                                    token,
-                                ));
-                            }
-                            Directive::DummyMarker(dir) => dir.add_expr_token(expr_tok),
-                            Directive::DummyString(dir) => dir.add_expr_token(expr_tok),
+                        let mut option = Some(expr_tok);
+                        if let Err(msg) = directive.process_expr_token(&mut option) {
+                            // If error occurred, reset kind into token for error handling.
+                            token.set_kind(Kind::ExprToken(option.take().unwrap()));
+                            return Err(ErrorType::tree_builder(msg, token));
                         }
                     } else if let Some(function) = self.active_function.as_mut() {
-                        match function {
-                            Function::Text { infix, .. } => infix.add(expr_tok),
-                            Function::Raw { infix, .. } => infix.add(expr_tok),
-                            Function::Extend(func) => {
-                                if let ExprToken::String(_) = expr_tok {
-                                    func.set_layout(expr_tok.string_trimmed());
-                                } else {
-                                    return Err(ErrorType::tree_builder(
-                                        "Arg must be string.".to_owned(),
-                                        token,
-                                    ));
-                                };
-                            }
-                            Function::Yield(func) => {
-                                if let ExprToken::String(_) = expr_tok {
-                                    func.set_name(expr_tok.string_trimmed());
-                                } else {
-                                    return Err(ErrorType::tree_builder(
-                                        "Arg must be string.".to_owned(),
-                                        token,
-                                    ));
-                                };
-                            }
-                            Function::Slot(func) => {
-                                if let ExprToken::String(_) = expr_tok {
-                                    func.set_name(expr_tok.string_trimmed());
-                                } else {
-                                    return Err(ErrorType::tree_builder(
-                                        "Arg must be string.".to_owned(),
-                                        token,
-                                    ));
-                                };
-                            }
-                            Function::Include(func) => {
-                                if let ExprToken::String(_) = expr_tok {
-                                    func.set_source(expr_tok.string_trimmed());
-                                } else {
-                                    return Err(ErrorType::tree_builder(
-                                        "Arg must be string.".to_owned(),
-                                        token,
-                                    ));
-                                };
-                            }
+                        let mut option = Some(expr_tok);
+                        if let Err(msg) = function.process_expr_token(&mut option) {
+                            token.set_kind(Kind::ExprToken(option.take().unwrap()));
+                            return Err(ErrorType::tree_builder(msg, token));
                         }
                     } else if let Some(_listener) = self.active_event_listener.as_mut() {
                         //
@@ -205,35 +151,16 @@ impl TreeBuilder {
 
                 // For directive...
                 Kind::ForDirectiveParenthesisOpen => {
-                    if let Some(Directive::For(directive)) = self.active_directive.as_mut() {
-                        directive.set_state(Receiving::IndexVar);
-                    } else {
-                        return Err(ErrorType::tree_builder(
-                            "Active directive should be set.".to_owned(),
-                            token,
-                        ));
-                    }
+                    self.for_directive_mut(token)?
+                        .set_state(Receiving::IndexVar);
                 }
                 Kind::ForDirectiveParenthesisClose => {}
                 Kind::ForDirectiveInKeyword => {
-                    if let Some(Directive::For(directive)) = self.active_directive.as_mut() {
-                        directive.set_state(Receiving::IterExpr);
-                    } else {
-                        return Err(ErrorType::tree_builder(
-                            "Active directive should be set.".to_owned(),
-                            token,
-                        ));
-                    }
+                    self.for_directive_mut(token)?
+                        .set_state(Receiving::IterExpr);
                 }
                 Kind::ForDirectiveIndexComma => {
-                    if let Some(Directive::For(directive)) = self.active_directive.as_mut() {
-                        directive.set_state(Receiving::ItemVar);
-                    } else {
-                        return Err(ErrorType::tree_builder(
-                            "Active directive should be set.".to_owned(),
-                            token,
-                        ));
-                    }
+                    self.for_directive_mut(token)?.set_state(Receiving::ItemVar);
                 }
 
                 // Event listeners...
@@ -264,5 +191,16 @@ impl TreeBuilder {
         }
 
         Ok(Tree::new(std::mem::take(&mut self.items)))
+    }
+
+    fn for_directive_mut(&mut self, token: Token) -> Result<&mut ForDirective, ErrorType> {
+        if let Some(Directive::For(for_directive)) = self.active_directive.as_mut() {
+            Ok(for_directive)
+        } else {
+            Err(ErrorType::tree_builder(
+                "For directive directive not set.".to_owned(),
+                token,
+            ))
+        }
     }
 }
