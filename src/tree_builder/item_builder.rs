@@ -2,7 +2,7 @@ use crate::directive::Directive;
 use crate::function::Function;
 use crate::tokenizer::event_listener::EventListener;
 use crate::tree_builder::TreeItem;
-use crate::tree_builder::block::{Attr, Block};
+use crate::tree_builder::block::{Attr, Block, Prop};
 use crate::tree_builder::infix::Infix;
 
 #[derive(Debug)]
@@ -18,6 +18,15 @@ impl TreeItemBuilder {
                 builder.attributes.push(attr);
             }
             TreeItemBuilder::Function(_) => panic!("Cannot add attribute to function."),
+        }
+    }
+
+    pub fn add_prop(&mut self, prop: Prop) {
+        match self {
+            TreeItemBuilder::BlockBuilder(builder) => {
+                builder.props.push(prop);
+            }
+            TreeItemBuilder::Function(_) => panic!("Cannot add prop to function."),
         }
     }
 
@@ -69,6 +78,7 @@ impl TreeItemBuilder {
 pub struct BlockBuilder {
     tag: String,
     attributes: Vec<Attr>,
+    props: Vec<Prop>,
     children: Vec<TreeItemBuilder>,
     directives: Vec<Directive>,
     event_listeners: Vec<EventListener>,
@@ -79,6 +89,7 @@ impl BlockBuilder {
         BlockBuilder {
             tag,
             attributes: vec![],
+            props: vec![],
             children: vec![],
             directives: vec![],
             event_listeners: vec![],
@@ -132,6 +143,28 @@ impl AttrBuilder {
 
     pub fn build(&mut self) -> Attr {
         Attr::new(
+            std::mem::take(&mut self.handle),
+            self.infix.take().unwrap().convert(),
+        )
+    }
+}
+
+#[derive(Debug)]
+pub struct PropBuilder {
+    handle: String,
+    pub(crate) infix: Option<Infix>,
+}
+
+impl PropBuilder {
+    pub fn new(handle: String) -> PropBuilder {
+        PropBuilder {
+            handle,
+            infix: Some(Infix::new()),
+        }
+    }
+
+    pub fn build(&mut self) -> Prop {
+        Prop::new(
             std::mem::take(&mut self.handle),
             self.infix.take().unwrap().convert(),
         )

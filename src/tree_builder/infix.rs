@@ -33,7 +33,7 @@ impl Infix {
             match token {
                 // If the token is an operand, append it to the end of the output list.
                 ExprToken::Number(_) | ExprToken::String(_) => postfix.push(Part::Operand(token)),
-                ExprToken::Var(_) | ExprToken::PropAccessorVar(_) => {
+                ExprToken::Var(_) | ExprToken::VarAccessorVar(_) => {
                     let last = postfix.last_mut();
                     if let Some(Part::VarOperand(_)) = last {
                         last.unwrap().append_var_part(token);
@@ -41,7 +41,7 @@ impl Infix {
                         postfix.push(Part::VarOperand(vec![token]))
                     }
                 }
-                ExprToken::PropAccessorDot => {
+                ExprToken::VarAccessorDot => {
                     let last = postfix.last_mut();
                     if let Some(Part::VarOperand(_)) = last {
                         last.unwrap().append_var_part(token);

@@ -1,11 +1,20 @@
 mod generator;
+mod javascript;
 mod tokenizer;
+mod function;
 
 use crate::tokenizer::Tokenizer;
 use crate::tokenizer::token::Token;
-use std::fs::read_to_string;
+use std::fs::{create_dir_all, read_to_string, OpenOptions};
 use std::io;
+use std::io::Write;
 use std::path::PathBuf;
+use serde_json::Value;
+use crate::config::Config;
+use crate::error::ErrorType;
+use crate::generator::Generator;
+use crate::tree_builder::transformer::Transformer;
+use crate::tree_builder::TreeBuilder;
 
 fn base_path(path: &'static str) -> PathBuf {
     PathBuf::from("test-stubs").join(path)
@@ -13,6 +22,42 @@ fn base_path(path: &'static str) -> PathBuf {
 
 fn file(path: &'static str) -> io::Result<String> {
     read_to_string(base_path(path))
+}
+
+fn generate(path: &'static str, config: &mut Config, data: &Value) -> Result<String, ErrorType> {
+    let tokens = Tokenizer::new(config.root().join::<PathBuf>(path.into())).tokenize()?;
+    let tree = TreeBuilder::new().build(tokens)?;
+    let transformed = Transformer::new().transform(tree, config)?;
+    let rendered = Generator::new().render(transformed, data, config)?;
+    create_artifact(path, &rendered);
+    Ok(rendered)
+}
+
+fn create_artifact(path: &str, rendered: &String) {
+    let filename = path.split("/").last().unwrap();
+    let target_file = PathBuf::from(format!("test-stubs/artifacts/{}.html", path));
+    create_dir_all(PathBuf::from(format!(
+        "test-stubs/artifacts/{}",
+        path.replace(filename, "")
+    ))).unwrap();
+    let mut file = OpenOptions::new()
+        .create(true)
+        .truncate(true)
+        .write(true)
+        .open(target_file.clone())
+        .unwrap();
+
+    match file.write(rendered.as_bytes()) {
+        Ok(written) => {
+            println!(
+                "{written} bytes written to:\n{}:1:1",
+                target_file.canonicalize().unwrap().display()
+            );
+        }
+        Err(e) => {
+            eprintln!("{e}");
+        }
+    }
 }
 
 pub fn match_token(token: &Token, source: &str) -> bool {

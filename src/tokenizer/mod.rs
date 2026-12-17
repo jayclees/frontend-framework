@@ -174,18 +174,33 @@ impl Tokenizer {
                     Pipe::ExpectIdentifierStart,
                     Pipe::ExpectBlockClose,
                     Pipe::ExpectFunctionStart,
+                    Pipe::ExpectPropStart,
                 ]),
                 State::ParsedAttrColon => self.pipeline(vec![
                     Pipe::ExpectOperandStart,
                     Pipe::ExpectNegativeOperator,
                     Pipe::ExpectParenthesisOpen,
                 ]),
+                State::ParsingPropIdentifier => self.pipeline(vec![
+                    Pipe::ParsePropIdentifier,
+                    Pipe::ExpectCommentStart,
+                    Pipe::ExpectPropColon,
+                ]),
+                State::ExpectPropColon => {
+                    self.pipeline(vec![Pipe::ExpectPropColon, Pipe::ExpectCommentStart])
+                }
                 State::ParsedExpressionTokens => self.pipeline(vec![
                     Pipe::ExpectCommentStart,
-                    Pipe::ExpectAttrSeparator,
+                    Pipe::ExpectBlockItemSeparator,
                     Pipe::ExpectBlockClose,
                 ]),
+                State::ParsedPropColon => self.pipeline(vec![
+                    Pipe::ExpectOperandStart,
+                    Pipe::ExpectNegativeOperator,
+                    Pipe::ExpectParenthesisOpen,
+                ]),
 
+                // Functions...
                 State::ParsingFunctionIdentifier => self.pipeline(vec![
                     Pipe::ParseFunctionIdentifier,
                     Pipe::ExpectFunctionParenthesisOpen,
@@ -313,7 +328,7 @@ impl Tokenizer {
                     Pipe::ExpectOperatorStart,
                     Pipe::ExpectParenthesisClose,
                     Pipe::ExpectDot,
-                    Pipe::ExpectAttrSeparator,
+                    Pipe::ExpectBlockItemSeparator,
                     self.expect_state_close_type(vec![
                         (State::ParsingDirective, Pipe::ExpectDirectiveClose),
                         (State::ParsingBlock, Pipe::ExpectBlockClose),
@@ -323,7 +338,7 @@ impl Tokenizer {
                     Pipe::ExpectSlash,
                     Pipe::ExpectOperatorStart,
                     Pipe::ExpectParenthesisClose,
-                    Pipe::ExpectAttrSeparator,
+                    Pipe::ExpectBlockItemSeparator,
                     self.expect_state_close_type(vec![
                         (State::ParsingDirective, Pipe::ExpectDirectiveClose),
                         (State::ParsingBlock, Pipe::ExpectBlockClose),
@@ -334,7 +349,7 @@ impl Tokenizer {
                     Pipe::ExpectSlash,
                     Pipe::ExpectOperatorStart,
                     Pipe::ExpectParenthesisClose,
-                    Pipe::ExpectAttrSeparator,
+                    Pipe::ExpectBlockItemSeparator,
                     self.expect_state_close_type(vec![
                         (State::ParsingDirective, Pipe::ExpectDirectiveClose),
                         (State::ParsingBlock, Pipe::ExpectBlockClose),
@@ -345,9 +360,9 @@ impl Tokenizer {
                 State::ExprParsedString => self.pipeline(vec![
                     Pipe::ExpectCommentStart,
                     Pipe::ExpectConcatenationOperator,
-                    Pipe::ExpectPropAccessor,
+                    Pipe::ExpectVarAccessor,
                     Pipe::ExpectParenthesisClose,
-                    Pipe::ExpectAttrSeparator,
+                    Pipe::ExpectBlockItemSeparator,
                     self.expect_state_close_type(vec![
                         (State::ParsingDirective, Pipe::ExpectDirectiveClose),
                         (
@@ -364,10 +379,10 @@ impl Tokenizer {
                 State::ExprParsingVarOrKeyword => self.pipeline(vec![
                     Pipe::ParseVarOrKeyword,
                     Pipe::ExpectSlash,
-                    Pipe::ExpectPropAccessor,
+                    Pipe::ExpectVarAccessor,
                     Pipe::ExpectBracketOpen,
                     Pipe::ExpectParenthesisClose,
-                    Pipe::ExpectAttrSeparator,
+                    Pipe::ExpectBlockItemSeparator,
                     self.expect_state_close_type(vec![
                         (State::ParsingDirective, Pipe::ExpectDirectiveClose),
                         (State::ParsingBlock, Pipe::ExpectBlockClose),
@@ -376,10 +391,10 @@ impl Tokenizer {
                 State::ExprParsedVarOrKeyword => self.pipeline(vec![
                     Pipe::ExpectOperatorStart,
                     Pipe::ExpectSlash,
-                    Pipe::ExpectPropAccessor,
+                    Pipe::ExpectVarAccessor,
                     Pipe::ExpectBracketOpen,
                     Pipe::ExpectParenthesisClose,
-                    Pipe::ExpectAttrSeparator,
+                    Pipe::ExpectBlockItemSeparator,
                     self.expect_state_close_type(vec![
                         (State::ParsingDirective, Pipe::ExpectDirectiveClose),
                         (State::ParsingBlock, Pipe::ExpectBlockClose),
@@ -404,8 +419,8 @@ impl Tokenizer {
                     Pipe::ExpectSlash,
                     Pipe::ExpectOperatorStart,
                     Pipe::ExpectParenthesisClose,
-                    Pipe::ExpectPropAccessor,
-                    Pipe::ExpectAttrSeparator,
+                    Pipe::ExpectVarAccessor,
+                    Pipe::ExpectBlockItemSeparator,
                     self.expect_state_close_type(vec![
                         (State::ParsingDirective, Pipe::ExpectDirectiveClose),
                         (State::ParsingBlock, Pipe::ExpectBlockClose),
@@ -418,7 +433,7 @@ impl Tokenizer {
                     Pipe::ResolveDot,
                     Pipe::ExpectOperandStart,
                     Pipe::ExpectFractionalNumberStart,
-                    Pipe::ExpectAttrSeparator,
+                    Pipe::ExpectBlockItemSeparator,
                     self.expect_state_close_type(vec![
                         (State::ParsingDirective, Pipe::ExpectDirectiveClose),
                         (State::ParsingBlock, Pipe::ExpectBlockClose),
@@ -468,6 +483,12 @@ impl Tokenizer {
                 Pipe::ParseBlockComment => self.parse_block_comment(),
                 Pipe::ExpectBlockOpen => self.expect_block_open(),
                 Pipe::ExpectBlockClose => self.expect_block_close(),
+                Pipe::ExpectBlockItemSeparator => self.expect_block_item_separator(),
+
+                // Props
+                Pipe::ExpectPropStart => self.expect_prop_start(),
+                Pipe::ParsePropIdentifier => self.parse_prop_identifier(),
+                Pipe::ExpectPropColon => self.expect_prop_colon(),
 
                 // Functions
                 Pipe::ExpectFunctionStart => self.expect_function_start(),
@@ -506,7 +527,6 @@ impl Tokenizer {
                 }
                 Pipe::ExpectEventListenerClose => self.expect_event_listener_close(),
                 Pipe::ExpectAttrColon => self.expect_attr_colon(),
-                Pipe::ExpectAttrSeparator => self.expect_attr_separator(),
 
                 // Expressions
                 Pipe::ExpectOperandStart => self.expect_operand_start(),
@@ -517,7 +537,7 @@ impl Tokenizer {
                 Pipe::ParseNumber => self.parse_number(),
                 Pipe::ParseVarOrKeyword => self.parse_var_or_keyword(),
                 Pipe::ParseOperator => self.parse_operator(),
-                Pipe::ExpectPropAccessor => self.expect_prop_accessor(),
+                Pipe::ExpectVarAccessor => self.expect_var_accessor(),
                 Pipe::ExpectBracketAccessorOpen => self.expect_bracket_accessor_open(),
                 Pipe::ExpectBracketAccessorClose => self.expect_bracket_accessor_close(),
                 Pipe::ExpectNegativeOperator => self.expect_negative_operator(),
@@ -619,18 +639,17 @@ State history: {:?}
     }
 
     fn pop_state_any(&mut self, states: Vec<State>) {
-        let display = states
-            .iter()
-            .map(|s| s.to_string())
-            .collect::<Vec<String>>();
-        for state in states {
-            if self.state() == &state {
-                self.pop_state_type(state);
+        for state in &states {
+            if self.state() == state {
+                self.pop_state_type(state.clone());
                 return;
             }
         }
 
-        panic!("Failed to pop any of {}.", display.join(", "))
+        panic!(
+            "Failed to pop any of {:?}.\nState history: {:?}",
+            states, self.state_history
+        )
     }
 
     fn push_token(&mut self, kind: Kind) {
@@ -890,6 +909,82 @@ State history: {:?}
             }
 
             self.pop_state_type(State::ParsingBlock);
+            return PipelineResult::Handled;
+        }
+
+        PipelineResult::Continue
+    }
+
+    fn expect_block_item_separator(&mut self) -> PipelineResult {
+        let char = self.char;
+
+        if char == ',' {
+            self.reset_buffer();
+            self.push_token(Kind::BlockItemSeparator);
+
+            self.pop_state_any(vec![
+                State::ExprParsedString,
+                State::ExprParsedNumber,
+                State::ExprParsedVarOrKeyword,
+            ]);
+
+            self.pop_state_any(vec![State::ParsedAttrColon, State::ParsedPropColon]);
+
+            return PipelineResult::Handled;
+        }
+
+        PipelineResult::Continue
+    }
+
+    // Props
+
+    fn expect_prop_start(&mut self) -> PipelineResult {
+        let char = self.char;
+
+        if char == '>' {
+            self.reset_buffer();
+            self.push_state(State::ParsingPropIdentifier, Some(char));
+            return PipelineResult::Handled;
+        }
+
+        PipelineResult::Continue
+    }
+
+    fn parse_prop_identifier(&mut self) -> PipelineResult {
+        let char = self.char;
+
+        if self.buf == ">" {
+            if is_valid_var_start(char) {
+                self.buf.push(char);
+                return PipelineResult::Handled;
+            } else {
+                return PipelineResult::ErrUnexpected;
+            }
+        } else if is_valid_var_char(char) {
+            self.buf.push(char);
+            return PipelineResult::Handled;
+        }
+
+        self.push_token(Kind::PropIdentifier(self.buf.clone()));
+
+        if char.is_ascii_whitespace() {
+            self.pop_state_type(State::ParsingPropIdentifier);
+            self.push_state(State::ExpectPropColon, None);
+        }
+
+        PipelineResult::Continue
+    }
+
+    fn expect_prop_colon(&mut self) -> PipelineResult {
+        let char = self.char;
+
+        if char == ':' {
+            self.reset_buffer();
+            self.push_token(Kind::PropColon);
+            if self.state() == &State::ParsingPropIdentifier {
+                self.pop_state_type(State::ParsingPropIdentifier);
+            }
+            self.push_state(State::ParsedPropColon, None);
             return PipelineResult::Handled;
         }
 
@@ -1370,32 +1465,6 @@ State history: {:?}
         PipelineResult::Continue
     }
 
-    fn expect_attr_separator(&mut self) -> PipelineResult {
-        let char = self.char;
-
-        if char == ',' {
-            self.reset_buffer();
-            self.push_token(Kind::AttrSeparator);
-
-            if self.state() == &State::ExprParsedString {
-                self.pop_state_type(State::ExprParsedString);
-            }
-
-            match self.state() {
-                State::ExprParsedString => self.pop_state_type(State::ExprParsedString),
-                State::ExprParsedNumber => self.pop_state_type(State::ExprParsedNumber),
-                State::ExprParsedVarOrKeyword => self.pop_state_type(State::ExprParsedVarOrKeyword),
-                _ => {}
-            }
-
-            self.pop_state_type(State::ParsedAttrColon);
-
-            return PipelineResult::Handled;
-        }
-
-        PipelineResult::Continue
-    }
-
     // Expressions
 
     fn expect_operand_start(&mut self) -> PipelineResult {
@@ -1535,8 +1604,8 @@ State history: {:?}
             "nan" => unimplemented!(),
             _ => {
                 let token = match self.tokens.last().unwrap().kind() {
-                    Kind::ExprToken(ExprToken::PropAccessorDot) => {
-                        ExprToken::PropAccessorVar(self.buf.clone())
+                    Kind::ExprToken(ExprToken::VarAccessorDot) => {
+                        ExprToken::VarAccessorVar(self.buf.clone())
                     }
                     _ => ExprToken::Var(self.buf.clone()),
                 };
@@ -1598,10 +1667,7 @@ State history: {:?}
         if Operator::is_operator_char(char) {
             self.reset_buffer();
             self.buf.push(char);
-            self.pop_state_any(vec![
-                State::ExprParsedNumber,
-                State::ExprParsedVarOrKeyword,
-            ]);
+            self.pop_state_any(vec![State::ExprParsedNumber, State::ExprParsedVarOrKeyword]);
 
             return match Operator::get_match(&self.buf) {
                 OperatorMatchResult::Matched(op) => {
@@ -1661,12 +1727,12 @@ State history: {:?}
         }
     }
 
-    fn expect_prop_accessor(&mut self) -> PipelineResult {
+    fn expect_var_accessor(&mut self) -> PipelineResult {
         let char = self.char;
 
         if char == '.' {
             self.reset_buffer();
-            self.push_token(Kind::ExprToken(ExprToken::PropAccessorDot));
+            self.push_token(Kind::ExprToken(ExprToken::VarAccessorDot));
             self.pop_state_type(State::ExprParsedVarOrKeyword);
             self.push_state(State::ExprParsingVarOrKeyword, None);
             return PipelineResult::Handled;
@@ -1765,10 +1831,10 @@ State history: {:?}
         }
 
         if is_valid_var_start(char) {
-            // Is a prop accessor dot
+            // Is a var accessor dot
             self.tokens.pop(); // Pop the unresolved dot
             self.reset_buffer();
-            self.push_token(Kind::ExprToken(ExprToken::PropAccessorDot));
+            self.push_token(Kind::ExprToken(ExprToken::VarAccessorDot));
             self.pop_state_type(State::ExprResolvingDot);
             self.push_state(State::ExprParsingVarOrKeyword, Some(char))
         }

@@ -1,0 +1,4 @@
+Post {
+    >title: "Hello world!",
+    >content: content,
+}

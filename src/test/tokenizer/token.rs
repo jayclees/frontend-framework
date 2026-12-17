@@ -82,7 +82,7 @@ fn test_token_len_static() {
     assert_eq!(1, Kind::BlockOpen.len());
     assert_eq!(1, Kind::BlockClose.len());
     assert_eq!(1, Kind::AttrColon.len());
-    assert_eq!(1, Kind::AttrSeparator.len());
+    assert_eq!(1, Kind::BlockItemSeparator.len());
     assert_eq!(1, Kind::DirectiveOpen.len());
     assert_eq!(1, Kind::DirectiveClose.len());
     assert_eq!(1, Kind::DirectiveColon.len());

@@ -1,6 +1,6 @@
 use std::fmt::{Display, Formatter};
 
-#[derive(Debug, PartialEq)]
+#[derive(Debug, PartialEq, Clone)]
 #[allow(unused)]
 pub enum State {
     Start,
@@ -11,10 +11,15 @@ pub enum State {
     ParsingIdentifier,
     ResolvingIdentifier,
     ParsedBlockIdentifier,
-    ParsedAttrIdentifier,
 
     ParsingBlock,
+
+    ParsedAttrIdentifier,
     ParsedAttrColon,
+
+    ParsingPropIdentifier,
+    ExpectPropColon,
+    ParsedPropColon,
 
     ParsingDirective,
     ParsingDirectiveIdentifier,
@@ -84,17 +89,19 @@ impl Display for State {
                 State::ParsingIdentifier => "ParsingIdentifier",
                 State::ResolvingIdentifier => "ResolvingIdentifier",
                 State::ParsedBlockIdentifier => "ParsedBlockIdentifier",
-                State::ParsedAttrIdentifier => "ParsedAttrIdentifier",
                 State::ParsingBlock => "ParsingBlock",
+                State::ParsedAttrIdentifier => "ParsedAttrIdentifier",
                 State::ParsedAttrColon => "ParsedAttrColon",
+                State::ParsingPropIdentifier => "ParsingPropIdentifier",
+                State::ExpectPropColon => "ExpectPropColon",
+                State::ParsedPropColon => "ParsedPropColon",
                 State::ParsingDirective => "ParsingDirective",
                 State::ParsingDirectiveIdentifier => "ParsingDirectiveIdentifier",
                 State::ParsedDirectiveIdentifier => "ParsedDirectiveIdentifier",
                 State::ParsingDirectiveValue => "ParsingDirectiveValue",
                 State::DirectiveExprStart => "DirectiveExprStart",
                 State::ExpectDirectiveClose => "ExpectDirectiveClose",
-                State::ExpectForItemVarParenthesisOpenOrVarStart =>
-                    "ExpectForItemVarParenthesisOpenOrVarStart",
+                State::ExpectForItemVarParenthesisOpenOrVarStart => "ExpectForItemVarParenthesisOpenOrVarStart",
                 State::ParsedForParenthesisOpen => "ParsedForParenthesisOpen",
                 State::ExpectForItemVarParenthesisClose => "ExpectForItemVarParenthesisClose",
                 State::ExpectForItemIndexVarStart => "ExpectForItemIndexVarStart",
@@ -156,7 +163,12 @@ pub(crate) enum Pipe {
     ParseBlockComment,
 
     ExpectBlockOpen,
+    ExpectBlockItemSeparator,
     ExpectBlockClose,
+
+    ExpectPropStart,
+    ParsePropIdentifier,
+    ExpectPropColon,
 
     ExpectFunctionStart,
     ParseFunctionIdentifier,
@@ -186,7 +198,6 @@ pub(crate) enum Pipe {
     ExpectEventListenerClose,
 
     ExpectAttrColon,
-    ExpectAttrSeparator,
 
     // Expressions
     ExpectOperandStart,
@@ -197,7 +208,7 @@ pub(crate) enum Pipe {
     ParseNumber,
     ParseVarOrKeyword,
     ParseOperator,
-    ExpectPropAccessor,
+    ExpectVarAccessor,
     ExpectBracketAccessorOpen,
     ExpectBracketAccessorClose,
     // ExpectFunctionArgsOpen,

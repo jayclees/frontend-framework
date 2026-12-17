@@ -196,6 +196,29 @@ impl Attr {
     }
 }
 
+#[derive(Debug, Clone)]
+pub struct Prop {
+    handle: String,
+    postfix: Postfix,
+}
+
+impl Prop {
+    pub fn new(handle: String, postfix: Postfix) -> Prop {
+        Prop { handle, postfix }
+    }
+
+    pub fn handle(&self) -> &String {
+        &self.handle
+    }
+
+    pub fn evaluate<'state>(
+        &self,
+        states: &Vec<&'state Value>,
+    ) -> Result<ValueType<'state>, ErrorType> {
+        self.postfix.evaluate(states)
+    }
+}
+
 #[derive(Debug)]
 pub enum ControlFlowResult {
     NoControl,

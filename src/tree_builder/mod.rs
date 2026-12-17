@@ -12,13 +12,14 @@ use crate::function::Function;
 use crate::tokenizer::event_listener::EventListener;
 use crate::tokenizer::token::{Kind, Token};
 use crate::tree_builder::block::TreeItem;
-use crate::tree_builder::item_builder::{AttrBuilder, BlockBuilder, TreeItemBuilder};
+use crate::tree_builder::item_builder::{AttrBuilder, BlockBuilder, PropBuilder, TreeItemBuilder};
 use crate::tree_builder::tree::Tree;
 
 pub struct TreeBuilder {
     items: Vec<TreeItem>,
     item_builders: Vec<TreeItemBuilder>,
     attr_builder: Option<AttrBuilder>,
+    prop_builder: Option<PropBuilder>,
     active_directive: Option<Directive>,
     active_function: Option<Function>,
     active_event_listener: Option<EventListener>,
@@ -30,6 +31,7 @@ impl TreeBuilder {
             items: vec![],
             item_builders: vec![],
             attr_builder: None,
+            prop_builder: None,
             active_directive: None,
             active_function: None,
             active_event_listener: None,
@@ -73,13 +75,25 @@ impl TreeBuilder {
                     self.attr_builder = Some(AttrBuilder::new(id.to_owned()));
                 }
                 Kind::AttrColon => {}
-                Kind::AttrSeparator => {
+                Kind::BlockItemSeparator => {
                     let mut block_builder = self.item_builders.pop().expect("Should be set.");
-                    let mut builder = self.attr_builder.take().expect("Should be set.");
-                    block_builder.add_attr(builder.build());
+
+                    if let Some(prop_builder) = self.prop_builder.as_mut() {
+                        block_builder.add_prop(prop_builder.build());
+                    } else if let Some(attr_builder) = self.attr_builder.as_mut() {
+                        block_builder.add_attr(attr_builder.build());
+                    }
+                    
+                    // let mut builder = self.attr_builder.take().expect("Should be set.");
                     self.item_builders.push(block_builder);
                 }
+                Kind::PropIdentifier(id) => {
+                    self.prop_builder = Some(PropBuilder::new(id));
+                }
+                Kind::PropColon => {}
                 Kind::ExprToken(expr_tok) => {
+                    // todo refactor this into a TypeBuilder enum since
+                    // todo only one of these can be active at a time.
                     if let Some(directive) = self.active_directive.as_mut() {
                         let mut option = Some(expr_tok);
                         if let Err(msg) = directive.process_expr_token(&mut option) {
@@ -90,19 +104,16 @@ impl TreeBuilder {
                     } else if let Some(function) = self.active_function.as_mut() {
                         let mut option = Some(expr_tok);
                         if let Err(msg) = function.process_expr_token(&mut option) {
+                            // If error occurred, reset kind into token for error handling.
                             token.set_kind(Kind::ExprToken(option.take().unwrap()));
                             return Err(ErrorType::tree_builder(msg, token));
                         }
                     } else if let Some(_listener) = self.active_event_listener.as_mut() {
                         //
-                    } else {
-                        self.attr_builder
-                            .as_mut()
-                            .expect("Should be set.")
-                            .infix
-                            .as_mut()
-                            .unwrap()
-                            .add(expr_tok);
+                    } else if let Some(prop_builder) = self.prop_builder.as_mut() {
+                        prop_builder.infix.as_mut().unwrap().add(expr_tok);
+                    } else if let Some(attr_builder) = self.attr_builder.as_mut() {
+                        attr_builder.infix.as_mut().unwrap().add(expr_tok);
                     }
                 }
 
