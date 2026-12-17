@@ -42,12 +42,12 @@ impl ErrorType {
     pub fn msg(&self) -> String {
         // todo give more detailed error messages
         match self {
-            ErrorType::Generic(err) => format!("ErrorType::Generic\n{}", err.msg.to_owned()),
-            ErrorType::Tokenizer(err) => format!("ErrorType::Tokenizer\n{}", err.msg.to_owned()),
-            ErrorType::TreeBuilder(err) => format!("ErrorType::TreeBuilder\n{}", err.msg.to_owned()),
-            ErrorType::Transformer(err) => format!("ErrorType::Transformer\n{}", err.msg.to_owned()),
-            ErrorType::Generator(err) => format!("ErrorType::Generator\n{}", err.msg.to_owned()),
-            ErrorType::Expression(err) => format!("ErrorType::Expression\n{}", err.msg.to_owned()),
+            ErrorType::Generic(err) => format!("ErrorType::Generic: {}", err.msg.to_owned()),
+            ErrorType::Tokenizer(err) => format!("ErrorType::Tokenizer: {}", err.msg.to_owned()),
+            ErrorType::TreeBuilder(err) => format!("ErrorType::TreeBuilder: {}", err.msg.to_owned()),
+            ErrorType::Transformer(err) => format!("ErrorType::Transformer: {}", err.msg.to_owned()),
+            ErrorType::Generator(err) => format!("ErrorType::Generator: {}", err.msg.to_owned()),
+            ErrorType::Expression(err) => format!("ErrorType::Expression: {}", err.msg.to_owned()),
         }
     }
 }

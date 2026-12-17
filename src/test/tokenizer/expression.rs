@@ -234,7 +234,7 @@ fn decimal_0010_fail() -> Result<(), ErrorType> {
     assert!(result.is_err());
     assert_eq!(
         result.err().unwrap().msg(),
-        "ErrorType::Tokenizer\n\
+        "ErrorType::Tokenizer: \
         Pipeline finished unhandled. Unexpected token \".\".\n\
         State history: [Start, ParsingBlock, ParsedAttrColon, ExprParsedNumber].\n\
         p {\n    \
@@ -324,7 +324,7 @@ fn neg_decimal_0010_fail() -> Result<(), ErrorType> {
     assert!(result.is_err());
     assert_eq!(
         result.err().unwrap().msg(),
-        "ErrorType::Tokenizer\n\
+        "ErrorType::Tokenizer: \
         Pipeline finished unhandled. Unexpected token \".\".\n\
         State history: [Start, ParsingBlock, ParsedAttrColon, ExprParsedNumber].\n\
         p {\n    \
