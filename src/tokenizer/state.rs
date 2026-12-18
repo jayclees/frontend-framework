@@ -136,7 +136,7 @@ impl Display for State {
     }
 }
 
-#[derive(Clone)]
+#[derive(Debug)]
 pub(crate) enum Pipe {
     // Dummy pipe that will trigger "unimplemented" to mark unhandled tokenizer states
     #[allow(clippy::upper_case_acronyms)]

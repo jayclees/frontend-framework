@@ -304,6 +304,7 @@ impl Tokenizer {
                     Pipe::ExpectParenthesisClose,
                     Pipe::ExpectDot,
                     Pipe::ExpectSeparator,
+                    Pipe::ExpectArrayClose,
                     self.expect_close_type(vec![
                         (State::ParsingDirective, Pipe::ExpectDirectiveClose),
                         (State::ParsingBlock, Pipe::ExpectBlockClose),
@@ -326,6 +327,7 @@ impl Tokenizer {
                     Pipe::ExpectOperatorStart,
                     Pipe::ExpectParenthesisClose,
                     Pipe::ExpectSeparator,
+                    Pipe::ExpectArrayClose,
                     self.expect_close_type(vec![
                         (State::ParsingDirective, Pipe::ExpectDirectiveClose),
                         (State::ParsingBlock, Pipe::ExpectBlockClose),
@@ -397,6 +399,7 @@ impl Tokenizer {
                     Pipe::ExpectVarAccessor,
                     Pipe::ExpectSeparator,
                     self.expect_close_type(vec![
+                        (State::ExprParsingArray, Pipe::ExpectArrayClose),
                         (State::ParsingDirective, Pipe::ExpectDirectiveClose),
                         (State::ParsingBlock, Pipe::ExpectBlockClose),
                     ]),
@@ -408,6 +411,7 @@ impl Tokenizer {
                     Pipe::ExpectSeparator,
                     Pipe::ExpectArrayClose,
                     self.expect_close_type(vec![
+                        (State::ExprParsingArray, Pipe::ExpectArrayClose),
                         (State::ParsingDirective, Pipe::ExpectDirectiveClose),
                         (State::ParsingBlock, Pipe::ExpectBlockClose),
                     ]),
@@ -423,7 +427,12 @@ impl Tokenizer {
                 State::ExprParsedArray => self.pipeline(vec![
                     Pipe::ExpectCommentStart,
                     Pipe::ExpectSeparator,
-                    Pipe::ExpectBlockClose,
+                    Pipe::ExpectFunctionParenthesisClose,
+                    self.expect_close_type(vec![
+                        (State::ExprParsingArray, Pipe::ExpectArrayClose),
+                        (State::ParsingDirective, Pipe::ExpectDirectiveClose),
+                        (State::ParsingBlock, Pipe::ExpectBlockClose),
+                    ]),
                 ]),
 
                 // Etc...
@@ -457,7 +466,9 @@ impl Tokenizer {
     }
 
     fn pipeline(&mut self, pipes: Vec<Pipe>) -> Result<(), ErrorType> {
+        dbg!(&self.state());
         for pipe in pipes {
+            dbg!(&pipe);
             #[rustfmt::skip]
             let result = match pipe {
                 Pipe::UNIMPLEMENTED => unimplemented!(),
@@ -946,6 +957,7 @@ State history: {:?}
                 State::ExprParsedString,
                 State::ExprParsedNumber,
                 State::ExprParsedVarOrKeyword,
+                State::ExprParsedArray,
             ]);
 
             self.pop_state_any_conditional(vec![State::ParsedAttrColon, State::ParsedAttrColon]);
@@ -1075,6 +1087,7 @@ State history: {:?}
                 State::ExprParsedString,
                 State::ExprParsedNumber,
                 State::ExprParsedVarOrKeyword,
+                State::ExprParsedArray,
             ]);
             self.pop_state_type(State::ParsingFunctionArgs);
             return PipeResult::Handled;
@@ -1874,6 +1887,7 @@ State history: {:?}
                 State::ExprParsedNumber,
                 State::ExprParsedString,
                 State::ExprParsedVarOrKeyword,
+                State::ExprParsedArray,
             ]);
             self.pop_state_type(State::ExprParsingArray);
             self.push_state(State::ExprParsedArray, None);
