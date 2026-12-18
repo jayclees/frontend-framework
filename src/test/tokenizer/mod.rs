@@ -3,7 +3,6 @@ use crate::tokenizer::token::{Kind, Token};
 
 mod attribute;
 mod basic;
-mod directive;
 mod event;
 mod expression;
 mod token;

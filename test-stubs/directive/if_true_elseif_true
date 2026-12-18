@@ -1,0 +1,4 @@
+div {
+    p [if: true] { @text("foo") }
+    p [elseif: true] { @text("bar") }
+}
