@@ -13,6 +13,7 @@ use crate::tokenizer::token::{ExprToken, Operator, OperatorMatchResult};
 use state::State;
 use std::assert_matches;
 use std::cell::RefCell;
+use std::fmt::Debug;
 use std::fs::{OpenOptions, read_to_string};
 use std::io::Write;
 use std::path::PathBuf;
@@ -341,17 +342,11 @@ impl Tokenizer {
                     Pipe::ExpectVarAccessor,
                     Pipe::ExpectParenthesisClose,
                     Pipe::ExpectSeparator,
-                    Pipe::ExpectArrayClose,
                     self.expect_close_type(vec![
+                        (State::ExprParsingArray, Pipe::ExpectArrayClose),
                         (State::ParsingDirective, Pipe::ExpectDirectiveClose),
-                        (
-                            State::ParsedEventListenerOpen,
-                            Pipe::ExpectEventListenerClose,
-                        ),
-                        (
-                            State::ParsingFunctionArgs,
-                            Pipe::ExpectFunctionParenthesisClose,
-                        ),
+                        (State::ParsedEventListenerOpen, Pipe::ExpectEventListenerClose),
+                        (State::ParsingFunctionArgs, Pipe::ExpectFunctionParenthesisClose),
                         (State::ParsingBlock, Pipe::ExpectBlockClose),
                     ]),
                 ]),
@@ -1877,8 +1872,6 @@ State history: {:?}
 
     fn expect_array_close(&mut self) -> PipeResult {
         let char = self.char;
-
-        assert!(self.state_history_has(State::ExprParsingArray));
 
         if char == ']' {
             self.reset_buffer();
