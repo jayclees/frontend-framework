@@ -41,6 +41,7 @@ impl TreeItemBuilder {
         match &mut directive {
             Directive::If(dir) => dir.process_postfix(),
             Directive::ElseIf(dir) => dir.process_postfix(),
+            Directive::Else(_) => {},
             Directive::For(dir) => dir.process_postfix(),
             Directive::Slot(_) => {}
             Directive::Section(_) => {}

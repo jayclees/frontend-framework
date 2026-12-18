@@ -1,0 +1,9 @@
+div {
+    class: ["my-class-1", "my-class-2"]
+}
+div {
+    class: [ "my-class-1", "my-class-2",]
+}
+div {
+    class: [ "my-class-1", "my-class-2" ]
+}

@@ -143,7 +143,7 @@ impl TreeBuilder {
                         }))
                     }
                 }
-                Kind::FunctionArgComma => {}
+                Kind::FunctionArgSeparator => {}
 
                 // Directives...
                 Kind::DirectiveOpen => {}

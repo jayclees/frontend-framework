@@ -1,20 +1,22 @@
+mod directive;
+mod expression;
+// mod function;
 mod generator;
-mod javascript;
+// mod javascript;
 mod tokenizer;
-mod function;
 
-use crate::tokenizer::Tokenizer;
-use crate::tokenizer::token::Token;
-use std::fs::{create_dir_all, read_to_string, OpenOptions};
-use std::io;
-use std::io::Write;
-use std::path::PathBuf;
-use serde_json::Value;
 use crate::config::Config;
 use crate::error::ErrorType;
 use crate::generator::Generator;
-use crate::tree_builder::transformer::Transformer;
+use crate::tokenizer::Tokenizer;
+use crate::tokenizer::token::Token;
 use crate::tree_builder::TreeBuilder;
+use crate::tree_builder::transformer::Transformer;
+use serde_json::Value;
+use std::fs::{OpenOptions, create_dir_all, read_to_string};
+use std::io;
+use std::io::Write;
+use std::path::PathBuf;
 
 fn base_path(path: &'static str) -> PathBuf {
     PathBuf::from("test-stubs").join(path)
@@ -39,7 +41,8 @@ fn create_artifact(path: &str, rendered: &String) {
     create_dir_all(PathBuf::from(format!(
         "test-stubs/artifacts/{}",
         path.replace(filename, "")
-    ))).unwrap();
+    )))
+    .unwrap();
     let mut file = OpenOptions::new()
         .create(true)
         .truncate(true)
@@ -71,7 +74,7 @@ fn match_tokens_to_source(source: String, tokens: Vec<Token>) {
     let mut start = 0;
     // dbg!(&tokens);
     for token in tokens {
-        dbg!(&token);
+        dbg!(&token, start, token.start());
         // If there are any non-whitespace characters in the gaps between tokens, that is an error.
         let non_tokenized = &source[start..token.start()];
         for (i, char) in non_tokenized.chars().enumerate() {
