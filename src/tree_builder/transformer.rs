@@ -105,7 +105,7 @@ impl Transformer {
     }
 
     fn transmute_components(
-        &self,
+        &mut self,
         tree: &mut [TreeItem],
         config: &mut Config,
     ) -> Result<(), ErrorType> {
@@ -122,7 +122,7 @@ impl Transformer {
     }
 
     fn transmute_component(
-        &self,
+        &mut self,
         item: &mut TreeItem,
         config: &mut Config,
     ) -> Result<(), ErrorType> {

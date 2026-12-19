@@ -215,12 +215,12 @@ impl Block {
     pub fn set_phantom(&mut self, bool: bool) {
         self.is_phantom = bool
     }
-    
+
     pub fn steal(&mut self, other: &mut Block) {
-        self.attributes = other.attributes_take();
+        // self.attributes = other.attributes_take();
         self.props = other.props_take();
-        self.directives = other.directives_take();
-        self.event_listeners = other.event_listeners_take();
+        // self.directives = other.directives_take();
+        // self.event_listeners = other.event_listeners_take();
         self.original_tag = other.original_tag_take();
     }
 }

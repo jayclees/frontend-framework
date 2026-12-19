@@ -207,7 +207,7 @@ impl Generator {
     ) -> Result<(), ErrorType> {
         let component_type = block.component_type(config)?;
         let tag = match component_type {
-            Some(component_type) => component_type.tag().to_owned(),
+            Some(component_type) => component_type.tag().unwrap_or(block.tag()).to_owned(),
             None => block.tag().to_owned(),
         };
         let mut content: Vec<String> = vec![];
@@ -221,7 +221,8 @@ impl Generator {
                     && component_type
                         .prop_definitions()
                         .iter()
-                        .find(|def| **def == prop_handle).is_some()
+                        .find(|def| **def == prop_handle)
+                        .is_some()
                 {
                     map.insert(
                         prop_handle,

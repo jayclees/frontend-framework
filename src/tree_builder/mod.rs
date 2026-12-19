@@ -69,9 +69,10 @@ impl TreeBuilder {
                 Kind::BlockClose => {
                     let mut item_builder = self.item_builders.pop().expect("Should be set.");
 
-                    if self.attr_builder.is_some() {
-                        let mut builder = self.attr_builder.take().expect("Should be set.");
-                        item_builder.add_attr(builder.build());
+                    if let Some(mut attr_builder) = self.attr_builder.take() {
+                        item_builder.add_attr(attr_builder.build());
+                    } else if let Some(mut prop_builder) = self.prop_builder.take() {
+                        item_builder.add_prop(prop_builder.build());
                     }
 
                     match self.item_builders.last_mut() {
@@ -94,9 +95,9 @@ impl TreeBuilder {
                 Kind::BlockItemSeparator => {
                     let mut block_builder = self.item_builders.pop().expect("Should be set.");
 
-                    if let Some(prop_builder) = self.prop_builder.as_mut() {
+                    if let Some(mut prop_builder) = self.prop_builder.take() {
                         block_builder.add_prop(prop_builder.build());
-                    } else if let Some(attr_builder) = self.attr_builder.as_mut() {
+                    } else if let Some(mut attr_builder) = self.attr_builder.take() {
                         block_builder.add_attr(attr_builder.build());
                     }
 

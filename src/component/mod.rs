@@ -1,12 +1,12 @@
 use crate::error::ErrorType;
+use crate::function::Function;
 use crate::tokenizer::Tokenizer;
 use crate::tree_builder::TreeBuilder;
-use crate::tree_builder::block::{Attr, Prop, TreeItem};
+use crate::tree_builder::block::{Attr, TreeItem};
 use std::fmt::Debug;
 use std::path::PathBuf;
-use crate::function::Function;
 
-#[derive(Debug, Clone)]
+#[derive(Debug)]
 pub struct ComponentType {
     source: Option<PathBuf>,
     source_static: Option<&'static str>,
@@ -18,7 +18,7 @@ pub struct ComponentType {
 }
 
 impl ComponentType {
-    pub(crate) fn internal(id: String, source: &'static str) -> ComponentType{
+    pub(crate) fn internal(id: String, source: &'static str) -> ComponentType {
         ComponentType {
             source: None,
             source_static: Some(source),
@@ -30,7 +30,7 @@ impl ComponentType {
         }
     }
 
-    pub(crate) fn new(id: String, source: PathBuf) -> ComponentType{
+    pub(crate) fn new(id: String, source: PathBuf) -> ComponentType {
         ComponentType {
             source: Some(source),
             source_static: None,
@@ -70,13 +70,21 @@ impl ComponentType {
         self.id.as_str()
     }
 
-    pub fn tag(&self) -> &str {
-        for item in &self.tree {
-            if let TreeItem::Block(block) = item {
-                return block.tag();
+    pub fn tag(&self) -> Option<&str> {
+        if self
+            .tree
+            .iter()
+            .filter(|i| matches!(i, TreeItem::Block(_)))
+            .count()
+            == 1
+        {
+            for item in &self.tree {
+                if let TreeItem::Block(block) = item {
+                    return Some(block.tag());
+                }
             }
         }
-        "div"
+        None
     }
 
     pub fn default_attributes(&self) -> &Vec<Attr> {
