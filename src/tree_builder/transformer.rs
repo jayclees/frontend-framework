@@ -22,7 +22,7 @@ impl Transformer {
         mut original: Tree,
         config: &mut Config,
     ) -> Result<Transformed, ErrorType> {
-        let transformed_tree = self.transform_inner(original.take_tree(), config)?;
+        let transformed_tree = self.transform_inner(original.take(), config)?;
         Ok(Transformed::new(transformed_tree))
     }
 
@@ -34,7 +34,7 @@ impl Transformer {
         let extends = match tree.first() {
             Some(TreeItem::Function(Function::Extend(func))) => {
                 let tokens = Tokenizer::new(config.root().join(func.layout())).tokenize()?;
-                Some(TreeBuilder::new().build(tokens)?.take_tree())
+                Some(TreeBuilder::new().build(tokens)?.take())
             }
             _ => None,
         };

@@ -54,7 +54,7 @@ impl ComponentType {
         } else {
             unreachable!();
         };
-        let tree = TreeBuilder::for_component().build(tokens)?.take_tree();
+        let tree = TreeBuilder::for_component().build(tokens)?.take();
         for item in tree {
             if let TreeItem::Function(Function::Props(mut props_func)) = item {
                 self.prop_definitions.append(&mut props_func.take_props())
