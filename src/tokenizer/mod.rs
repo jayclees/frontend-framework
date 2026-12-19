@@ -118,6 +118,7 @@ impl Tokenizer {
         ))
     }
 
+    #[rustfmt::skip]
     pub fn tokenize(&mut self) -> Result<Vec<Token>, ErrorType> {
         let string = self.resolve_source()?;
         // todo:
@@ -167,9 +168,10 @@ impl Tokenizer {
                     Pipe::ExpectEventListenerOpenStart,
                     Pipe::ExpectCommentStart,
                 ]),
-                State::ParsedAttrIdentifier => {
-                    self.pipeline(vec![Pipe::ExpectAttrColon, Pipe::ExpectCommentStart])
-                }
+                State::ParsedAttrIdentifier => self.pipeline(vec![
+                    Pipe::ExpectAttrColon,
+                    Pipe::ExpectCommentStart,
+                ]),
                 State::ParsingBlock => self.pipeline(vec![
                     Pipe::ExpectCommentStart,
                     Pipe::ExpectIdentifierStart,
@@ -187,9 +189,10 @@ impl Tokenizer {
                     Pipe::ExpectCommentStart,
                     Pipe::ExpectPropColon,
                 ]),
-                State::ExpectPropColon => {
-                    self.pipeline(vec![Pipe::ExpectPropColon, Pipe::ExpectCommentStart])
-                }
+                State::ExpectPropColon => self.pipeline(vec![
+                    Pipe::ExpectPropColon,
+                    Pipe::ExpectCommentStart,
+                ]),
                 State::ParsedPropColon => self.pipeline(vec![
                     Pipe::ExpectOperandStart,
                     Pipe::ExpectNegativeOperator,
@@ -201,12 +204,13 @@ impl Tokenizer {
                     Pipe::ParseFunctionIdentifier,
                     Pipe::ExpectFunctionParenthesisOpen,
                 ]),
-                State::ExpectFunctionParenthesisOpen => {
-                    self.pipeline(vec![Pipe::ExpectFunctionParenthesisOpen])
-                }
-                State::ParsingFunctionArgs => {
-                    self.pipeline(vec![Pipe::ExpectOperandStart, Pipe::ExpectParenthesisClose])
-                }
+                State::ExpectFunctionParenthesisOpen => self.pipeline(vec![
+                    Pipe::ExpectFunctionParenthesisOpen,
+                ]),
+                State::ParsingFunctionArgs => self.pipeline(vec![
+                    Pipe::ExpectOperandStart,
+                    Pipe::ExpectParenthesisClose,
+                ]),
                 State::ExpectFunctionArgCommaOrClose => self.pipeline(vec![
                     Pipe::ExpectFunctionArgComma,
                     Pipe::ExpectParenthesisClose,
@@ -235,7 +239,9 @@ impl Tokenizer {
                     Pipe::ExpectParenthesisOpen,
                     Pipe::ExpectDirectiveClose,
                 ]),
-                State::ExpectDirectiveClose => self.pipeline(vec![Pipe::ExpectDirectiveClose]),
+                State::ExpectDirectiveClose => self.pipeline(vec![
+                    Pipe::ExpectDirectiveClose,
+                ]),
 
                 // For directive...
                 State::ExpectForItemVarParenthesisOpenOrVarStart => self.pipeline(vec![
@@ -254,20 +260,23 @@ impl Tokenizer {
                     Pipe::ExpectCommentStart,
                     Pipe::ExpectForItemIndexComma,
                 ]),
-                State::ExpectForItemVarStart => {
-                    self.pipeline(vec![Pipe::ExpectCommentStart, Pipe::ExpectForItemVarStart])
-                }
-                State::ExpectForItemVarParenthesisClose => {
-                    self.pipeline(vec![Pipe::ExpectCommentStart, Pipe::ExpectParenthesisClose])
-                }
+                State::ExpectForItemVarStart => self.pipeline(vec![
+                    Pipe::ExpectCommentStart,
+                    Pipe::ExpectForItemVarStart,
+                ]),
+                State::ExpectForItemVarParenthesisClose => self.pipeline(vec![
+                    Pipe::ExpectCommentStart,
+                    Pipe::ExpectParenthesisClose,
+                ]),
                 State::ParsingForItemVar => self.pipeline(vec![
                     Pipe::ParseForItemVar,
                     Pipe::ExpectCommentStart,
                     Pipe::ExpectParenthesisClose,
                 ]),
-                State::ParsingForInKeyword => {
-                    self.pipeline(vec![Pipe::ParseForInKeyword, Pipe::ExpectCommentStart])
-                }
+                State::ParsingForInKeyword => self.pipeline(vec![
+                    Pipe::ParseForInKeyword,
+                    Pipe::ExpectCommentStart,
+                ]),
                 State::ForIterExprStart => self.pipeline(vec![
                     Pipe::ExpectCommentStart,
                     Pipe::ExpectOperandStart,
@@ -280,9 +289,9 @@ impl Tokenizer {
                 ]),
 
                 // Event listeners...
-                State::ParsingEventListenerOpen => {
-                    self.pipeline(vec![Pipe::ParseEventListenerOpen])
-                }
+                State::ParsingEventListenerOpen => self.pipeline(vec![
+                    Pipe::ParseEventListenerOpen
+                ]),
                 State::ParsedEventListenerOpen => self.pipeline(vec![
                     Pipe::ExpectCommentStart,
                     Pipe::ExpectEventListenerIdentifierStart,
@@ -337,8 +346,12 @@ impl Tokenizer {
                         (State::ParsingBlock, Pipe::ExpectBlockClose),
                     ]),
                 ]),
-                State::ExprExpectStringStart => self.pipeline(vec![Pipe::ExpectStringStart]),
-                State::ExprParsingString => self.pipeline(vec![Pipe::ParseString]),
+                State::ExprExpectStringStart => self.pipeline(vec![
+                    Pipe::ExpectStringStart,
+                ]),
+                State::ExprParsingString => self.pipeline(vec![
+                    Pipe::ParseString,
+                ]),
                 State::ExprParsedString => self.pipeline(vec![
                     Pipe::ExpectCommentStart,
                     Pipe::ExpectConcatenationOperator,
@@ -414,7 +427,9 @@ impl Tokenizer {
                         (State::ParsingBlock, Pipe::ExpectBlockClose),
                     ]),
                 ]),
-                State::ExprParsedNegativeOperator => self.pipeline(vec![Pipe::ExpectNumberStart]),
+                State::ExprParsedNegativeOperator => self.pipeline(vec![
+                    Pipe::ExpectNumberStart,
+                ]),
                 // expect operand start or comma (if operand parsed) or array close
                 State::ExprParsingArray => self.pipeline(vec![
                     Pipe::ExpectOperandStart,
@@ -434,10 +449,12 @@ impl Tokenizer {
                 ]),
 
                 // Etc...
-                State::ParsingJavascriptSeparator => {
-                    self.pipeline(vec![Pipe::ParseJavaScriptSeparator])
-                }
-                State::GatheringJavaScript => self.pipeline(vec![Pipe::GatherJavaScript]),
+                State::ParsingJavascriptSeparator => self.pipeline(vec![
+                    Pipe::ParseJavaScriptSeparator,
+                ]),
+                State::GatheringJavaScript => self.pipeline(vec![
+                    Pipe::GatherJavaScript,
+                ]),
             }?
         }
 
