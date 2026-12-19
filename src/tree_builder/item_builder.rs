@@ -14,18 +14,14 @@ pub(crate) enum TreeItemBuilder {
 impl TreeItemBuilder {
     pub fn add_attr(&mut self, attr: Attr) {
         match self {
-            TreeItemBuilder::BlockBuilder(builder) => {
-                builder.attributes.push(attr);
-            }
+            TreeItemBuilder::BlockBuilder(builder) => builder.attributes.push(attr),
             TreeItemBuilder::Function(_) => panic!("Cannot add attribute to function."),
         }
     }
 
     pub fn add_prop(&mut self, prop: Prop) {
         match self {
-            TreeItemBuilder::BlockBuilder(builder) => {
-                builder.props.push(prop);
-            }
+            TreeItemBuilder::BlockBuilder(builder) => builder.props.push(prop),
             TreeItemBuilder::Function(_) => panic!("Cannot add prop to function."),
         }
     }
@@ -41,7 +37,7 @@ impl TreeItemBuilder {
         match &mut directive {
             Directive::If(dir) => dir.process_postfix(),
             Directive::ElseIf(dir) => dir.process_postfix(),
-            Directive::Else(_) => {},
+            Directive::Else(_) => {}
             Directive::For(dir) => dir.process_postfix(),
             Directive::Slot(_) => {}
             Directive::Section(_) => {}
@@ -100,6 +96,7 @@ impl BlockBuilder {
     pub fn build(&mut self) -> Block {
         let tag = std::mem::take(&mut self.tag);
         let attributes = std::mem::take(&mut self.attributes);
+        let props = std::mem::take(&mut self.props);
 
         // Validate directives
         for directive in &self.directives {
@@ -119,8 +116,10 @@ impl BlockBuilder {
         // todo validate attributes/etc against component
 
         Block::new(
+            tag.clone(),
             tag,
             attributes,
+            props,
             self.children.iter_mut().map(|i| i.build()).collect(),
             std::mem::take(&mut self.directives),
             std::mem::take(&mut self.event_listeners),

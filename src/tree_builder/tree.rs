@@ -9,7 +9,7 @@ impl Tree {
         Self { tree: vec }
     }
 
-    pub fn take(&mut self) -> Vec<TreeItem> {
+    pub fn take_tree(&mut self) -> Vec<TreeItem> {
         std::mem::take(&mut self.tree)
     }
 }

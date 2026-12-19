@@ -1,17 +1,19 @@
 use crate::error::ErrorType;
 use crate::tokenizer::Tokenizer;
 use crate::tree_builder::TreeBuilder;
-use crate::tree_builder::block::{Attr, TreeItem};
+use crate::tree_builder::block::{Attr, Prop, TreeItem};
 use std::fmt::Debug;
 use std::path::PathBuf;
+use crate::function::Function;
 
-#[derive(Debug)]
+#[derive(Debug, Clone)]
 pub struct ComponentType {
     source: Option<PathBuf>,
     source_static: Option<&'static str>,
     id: String,
     tree: Vec<TreeItem>,
     default_attributes: Vec<Attr>,
+    defined_props: Vec<String>,
     built: bool,
 }
 
@@ -23,6 +25,7 @@ impl ComponentType {
             id,
             tree: vec![],
             default_attributes: vec![],
+            defined_props: vec![],
             built: false,
         }
     }
@@ -34,6 +37,7 @@ impl ComponentType {
             id,
             tree: vec![],
             default_attributes: vec![],
+            defined_props: vec![],
             built: false,
         }
     }
@@ -50,8 +54,15 @@ impl ComponentType {
         } else {
             unreachable!();
         };
-        let mut tree = TreeBuilder::new().build(tokens)?.take();
-        self.tree.append(&mut tree);
+        let tree = TreeBuilder::for_component().build(tokens)?.take_tree();
+        for item in tree {
+            if let TreeItem::Function(Function::Props(mut props_func)) = item {
+                self.defined_props.append(&mut props_func.take_props())
+            } else {
+                self.tree.push(item);
+            }
+        }
+        // self.tree.append(&mut tree);
         self.built = true;
         Ok(())
     }
@@ -71,6 +82,10 @@ impl ComponentType {
 
     pub fn default_attributes(&self) -> &Vec<Attr> {
         &self.default_attributes
+    }
+
+    pub fn defined_props(&self) -> &Vec<String> {
+        &self.defined_props
     }
 
     pub fn tree(&self) -> Vec<TreeItem> {

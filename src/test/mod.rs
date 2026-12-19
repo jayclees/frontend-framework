@@ -1,6 +1,6 @@
 mod directive;
 mod expression;
-// mod function;
+mod function;
 mod generator;
 // mod javascript;
 mod tokenizer;

@@ -16,7 +16,9 @@ pub(crate) enum TreeItem {
 #[derive(Debug, Clone)]
 pub struct Block {
     tag: String,
+    original_tag: String,
     attributes: Vec<Attr>,
+    props: Vec<Prop>,
     children: Vec<TreeItem>,
     directives: Vec<Directive>,
     event_listeners: Vec<EventListener>,
@@ -27,14 +29,18 @@ pub struct Block {
 impl Block {
     pub fn new(
         tag: String,
+        original_tag: String,
         attributes: Vec<Attr>,
+        props: Vec<Prop>,
         children: Vec<TreeItem>,
         directives: Vec<Directive>,
         event_listeners: Vec<EventListener>,
     ) -> Block {
         Block {
             tag,
+            original_tag,
             attributes,
+            props,
             children,
             directives,
             event_listeners,
@@ -43,10 +49,12 @@ impl Block {
         }
     }
 
-    pub fn phantom(tag: Option<String>) -> Block {
+    pub fn phantom(tag: Option<String>, original_tag: Option<String>) -> Block {
         Block {
             tag: tag.unwrap_or("".to_owned()),
+            original_tag: original_tag.unwrap_or("".to_owned()),
             attributes: vec![],
+            props: vec![],
             children: vec![],
             directives: vec![],
             event_listeners: vec![],
@@ -59,15 +67,51 @@ impl Block {
         &self,
         config: &'a mut Config,
     ) -> Result<Option<&'a ComponentType>, ErrorType> {
-        Ok(config.get_component_type(&self.tag))?
+        Ok(config.get_component_type(&self.original_tag))?
     }
 
     pub fn tag(&self) -> &str {
         &self.tag
     }
 
+    pub fn original_tag(&self) -> &String {
+        &self.original_tag
+    }
+
+    pub fn original_tag_take(&mut self) -> String {
+        std::mem::take(&mut self.original_tag)
+    }
+
+    pub fn set_original_tag(&mut self, tag: String) {
+        self.original_tag = tag;
+    }
+
     pub fn attributes(&self) -> &Vec<Attr> {
         &self.attributes
+    }
+
+    pub fn attributes_take(&mut self) -> Vec<Attr> {
+        std::mem::take(&mut self.attributes)
+    }
+
+    pub fn props(&self) -> &Vec<Prop> {
+        &self.props
+    }
+
+    pub fn props_take(&mut self) -> Vec<Prop> {
+        std::mem::take(&mut self.props)
+    }
+
+    pub fn set_props(&mut self, props: Vec<Prop>) {
+        self.props = props;
+    }
+
+    pub fn directives_take(&mut self) -> Vec<Directive> {
+        std::mem::take(&mut self.directives)
+    }
+
+    pub fn event_listeners_take(&mut self) -> Vec<EventListener> {
+        std::mem::take(&mut self.event_listeners)
     }
 
     pub fn children(&self) -> &Vec<TreeItem> {
@@ -170,6 +214,14 @@ impl Block {
 
     pub fn set_phantom(&mut self, bool: bool) {
         self.is_phantom = bool
+    }
+    
+    pub fn steal(&mut self, other: &mut Block) {
+        self.attributes = other.attributes_take();
+        self.props = other.props_take();
+        self.directives = other.directives_take();
+        self.event_listeners = other.event_listeners_take();
+        self.original_tag = other.original_tag_take();
     }
 }
 

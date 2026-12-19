@@ -5,10 +5,11 @@ pub(crate) mod postfix;
 pub(crate) mod transformer;
 pub(crate) mod tree;
 
+use crate::config::Config;
 use crate::directive::Directive;
 use crate::directive::for_directive::{ForDirective, Receiving};
 use crate::error::ErrorType;
-use crate::function::Function;
+use crate::function::{Function, PropsFunction};
 use crate::tokenizer::event_listener::EventListener;
 use crate::tokenizer::token::{Kind, Token};
 use crate::tree_builder::block::TreeItem;
@@ -23,6 +24,7 @@ pub struct TreeBuilder {
     active_directive: Option<Directive>,
     active_function: Option<Function>,
     active_event_listener: Option<EventListener>,
+    for_component: bool,
 }
 
 impl TreeBuilder {
@@ -35,6 +37,20 @@ impl TreeBuilder {
             active_directive: None,
             active_function: None,
             active_event_listener: None,
+            for_component: false,
+        }
+    }
+
+    pub fn for_component() -> TreeBuilder {
+        TreeBuilder {
+            items: vec![],
+            item_builders: vec![],
+            attr_builder: None,
+            prop_builder: None,
+            active_directive: None,
+            active_function: None,
+            active_event_listener: None,
+            for_component: true,
         }
     }
 
@@ -83,7 +99,7 @@ impl TreeBuilder {
                     } else if let Some(attr_builder) = self.attr_builder.as_mut() {
                         block_builder.add_attr(attr_builder.build());
                     }
-                    
+
                     // let mut builder = self.attr_builder.take().expect("Should be set.");
                     self.item_builders.push(block_builder);
                 }
@@ -121,6 +137,27 @@ impl TreeBuilder {
                 Kind::FunctionIdentifierSymbol => {}
                 Kind::FunctionIdentifier(id) => {
                     if let Some(func) = Function::from(&id) {
+                        if let Function::Props(_) = func {
+                            if self
+                                .item_builders
+                                .iter()
+                                .filter(|i| matches!(i, TreeItemBuilder::BlockBuilder(_)))
+                                .count()
+                                > 0
+                            {
+                                return Err(ErrorType::tree_builder(
+                                    "Props function must be declared before blocks.".to_owned(),
+                                    token,
+                                ));
+                            }
+                            if !self.for_component {
+                                return Err(ErrorType::tree_builder(
+                                    "Props function can only be declared for components."
+                                        .to_owned(),
+                                    token,
+                                ));
+                            }
+                        }
                         self.active_function = Some(func)
                     } else {
                         return Err(ErrorType::tree_builder(

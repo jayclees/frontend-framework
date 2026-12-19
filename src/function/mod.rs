@@ -16,6 +16,7 @@ pub enum Function {
     Yield(Yield),
     Slot(Slot),
     Include(Include),
+    Props(PropsFunction),
 }
 
 impl Function {
@@ -29,10 +30,11 @@ impl Function {
                 infix: Infix::new(),
                 postfix: None,
             }),
-            "extend" => Some(Function::Extend(Extend::empty())),
-            "yield" => Some(Function::Yield(Yield::empty())),
-            "include" => Some(Function::Include(Include::empty())),
-            "slot" => Some(Function::Slot(Slot::empty())),
+            "extend" => Some(Function::Extend(Extend::new())),
+            "yield" => Some(Function::Yield(Yield::new())),
+            "include" => Some(Function::Include(Include::new())),
+            "slot" => Some(Function::Slot(Slot::new())),
+            "props" => Some(Function::Props(PropsFunction::new())),
             _ => None,
         }
     }
@@ -72,6 +74,10 @@ impl Function {
                     return Err("Include function argument must be a string.".to_owned());
                 };
             }
+            Function::Props(func) => {
+                // must receive an array of tokens
+                func.process_expr_token(option.take().unwrap())?
+            }
         }
 
         Ok(())
@@ -89,6 +95,7 @@ impl Function {
             Function::Yield(_) => {}
             Function::Slot(_) => {}
             Function::Include(_) => {}
+            Function::Props(_) => {}
         }
     }
 }
@@ -99,7 +106,7 @@ pub(crate) struct Extend {
 }
 
 impl Extend {
-    pub(crate) fn empty() -> Extend {
+    pub(crate) fn new() -> Extend {
         Extend { layout: None }
     }
 
@@ -122,7 +129,7 @@ pub(crate) struct Yield {
 }
 
 impl Yield {
-    pub(crate) fn empty() -> Yield {
+    pub(crate) fn new() -> Yield {
         Yield { name: None }
     }
 
@@ -145,7 +152,7 @@ pub(crate) struct Slot {
 }
 
 impl Slot {
-    pub(crate) fn empty() -> Slot {
+    pub(crate) fn new() -> Slot {
         Slot { name: None }
     }
 
@@ -168,7 +175,7 @@ pub(crate) struct Include {
 }
 
 impl Include {
-    pub(crate) fn empty() -> Include {
+    pub(crate) fn new() -> Include {
         Include { source_path: None }
     }
 
@@ -183,4 +190,61 @@ impl Include {
     pub(crate) fn source(&self) -> Option<&String> {
         self.source_path.as_ref()
     }
+}
+
+#[derive(Debug, Clone)]
+pub(crate) struct PropsFunction {
+    props: Vec<String>,
+    receiving: PropsReceiving,
+}
+
+impl PropsFunction {
+    pub(crate) fn new() -> PropsFunction {
+        PropsFunction {
+            props: vec![],
+            receiving: PropsReceiving::ArrayOpen,
+        }
+    }
+
+    pub(crate) fn process_expr_token(&mut self, expr_token: ExprToken) -> Result<(), String> {
+        if matches!(expr_token, ExprToken::ArrayClose) {
+            if matches!(self.receiving, PropsReceiving::ArrayOpen) {
+                return Err("Invalid state".to_owned());
+            }
+            self.receiving = PropsReceiving::Done;
+            return Ok(())
+        }
+
+        match self.receiving {
+            PropsReceiving::ArrayOpen => {
+                if !matches!(expr_token, ExprToken::ArrayOpen) {
+                    return Err("Props function must take array of strings.".to_owned());
+                }
+                self.receiving = PropsReceiving::Strings;
+            }
+            PropsReceiving::Strings => {
+                match expr_token {
+                    ExprToken::String(_) => self.props.push(expr_token.string_trimmed()),
+                    ExprToken::ArrayItemSeparator => {}
+                    _ => return Err("Invalid state".to_owned()),
+                }
+            }
+            PropsReceiving::Done => {
+                return Err("Props function takes a single array as an argument.".to_owned());
+            }
+        }
+
+        Ok(())
+    }
+
+    pub(crate) fn take_props(&mut self) -> Vec<String> {
+        std::mem::take(&mut self.props)
+    }
+}
+
+#[derive(Debug, Clone)]
+enum PropsReceiving {
+    ArrayOpen,
+    Strings,
+    Done,
 }

@@ -1,3 +1,4 @@
+use axum::http::header::ORIGIN;
 use crate::config::Config;
 use crate::directive::Directive;
 use crate::error::ErrorType;
@@ -21,7 +22,7 @@ impl Transformer {
         mut original: Tree,
         config: &mut Config,
     ) -> Result<Transformed, ErrorType> {
-        let transformed_tree = self.transform_inner(original.take(), config)?;
+        let transformed_tree = self.transform_inner(original.take_tree(), config)?;
         Ok(Transformed::new(transformed_tree))
     }
 
@@ -33,7 +34,7 @@ impl Transformer {
         let extends = match tree.first() {
             Some(TreeItem::Function(Function::Extend(func))) => {
                 let tokens = Tokenizer::new(config.root().join(func.layout())).tokenize()?;
-                Some(TreeBuilder::new().build(tokens)?.take())
+                Some(TreeBuilder::new().build(tokens)?.take_tree())
             }
             _ => None,
         };
@@ -148,10 +149,13 @@ impl Transformer {
             }
 
             if component_tree.len() == 1 {
-                *item = component_tree.pop().unwrap();
-                if let TreeItem::Block(block) = item {
-                    block.set_transmuted(true);
+                let mut new_item = component_tree.pop().unwrap();
+                if let TreeItem::Block(new_block) = &mut new_item {
+                    new_block.steal(block);
+                    new_block.set_transmuted(true);
                 }
+
+                *item = new_item;
             } else if component_tree.is_empty() {
                 block.set_phantom(true);
             } else {
@@ -202,7 +206,7 @@ impl Transformer {
                     if include_tree.len() == 1 {
                         *item = include_tree.pop().unwrap();
                     } else if include_tree.is_empty() {
-                        *item = TreeItem::Block(Block::phantom(None))
+                        *item = TreeItem::Block(Block::phantom(None, None))
                     } else if !include_tree.is_empty() {
                         todo!(
                             "create \"phantom\" block that will be removed \
