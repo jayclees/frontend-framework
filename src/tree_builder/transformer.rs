@@ -18,7 +18,7 @@ impl Transformer {
     }
 
     pub fn transform(
-        &mut self,
+        &self,
         mut original: Tree,
         config: &mut Config,
     ) -> Result<Transformed, ErrorType> {
@@ -27,7 +27,7 @@ impl Transformer {
     }
 
     fn transform_inner(
-        &mut self,
+        &self,
         tree: Vec<TreeItem>,
         config: &mut Config,
     ) -> Result<Vec<TreeItem>, ErrorType> {
@@ -105,7 +105,7 @@ impl Transformer {
     }
 
     fn transmute_components(
-        &mut self,
+        &self,
         tree: &mut [TreeItem],
         config: &mut Config,
     ) -> Result<(), ErrorType> {
@@ -122,7 +122,7 @@ impl Transformer {
     }
 
     fn transmute_component(
-        &mut self,
+        &self,
         item: &mut TreeItem,
         config: &mut Config,
     ) -> Result<(), ErrorType> {
@@ -193,7 +193,7 @@ impl Transformer {
     }
 
     fn parse_includes(
-        &mut self,
+        &self,
         tree: &mut [TreeItem],
         config: &mut Config,
     ) -> Result<(), ErrorType> {
@@ -224,7 +224,7 @@ impl Transformer {
         Ok(())
     }
 
-    fn needs_rerun(&mut self, tree: &[TreeItem], config: &mut Config) -> Result<bool, ErrorType> {
+    fn needs_rerun(&self, tree: &[TreeItem], config: &mut Config) -> Result<bool, ErrorType> {
         for item in tree {
             match item {
                 TreeItem::Block(block) => {
