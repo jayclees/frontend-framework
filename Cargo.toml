@@ -14,3 +14,4 @@ serde = { version = "1.0.229", features = ["derive"] }
 
 [dev-dependencies]
 fake = { version = "5", features = ["derive"] }
+rand = "0.10.5"

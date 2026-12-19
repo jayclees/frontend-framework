@@ -74,6 +74,7 @@ impl Infix {
                         | Operator::Minus
                         | Operator::Multiply
                         | Operator::Divide
+                        | Operator::Modulus
                         | Operator::Power => {
                             while !op_stack.is_empty()
                                 && let Some(next) = op_stack.last()

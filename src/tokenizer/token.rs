@@ -330,8 +330,10 @@ impl Operator {
             "*" => OperatorMatchResult::MultipleMatches,
             "**" => OperatorMatchResult::Matched(Operator::Power),
             "/" => OperatorMatchResult::Matched(Operator::Divide),
-            "(" => OperatorMatchResult::Matched(Operator::ParenthesisOpen),
-            ")" => OperatorMatchResult::Matched(Operator::ParenthesisClose),
+            "%" => OperatorMatchResult::Matched(Operator::Modulus),
+            // Warning: Do not check for parenthesis here. This will be handled in main pipeline.
+            // "(" => OperatorMatchResult::Matched(Operator::ParenthesisOpen),
+            // ")" => OperatorMatchResult::Matched(Operator::ParenthesisClose),
             _ => OperatorMatchResult::None,
         }
     }
