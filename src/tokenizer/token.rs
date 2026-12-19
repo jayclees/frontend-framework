@@ -345,8 +345,9 @@ impl Operator {
             "*" => Some(Operator::Multiply),
             "**" => Some(Operator::Power),
             "/" => Some(Operator::Divide),
-            "(" => Some(Operator::ParenthesisOpen),
-            ")" => Some(Operator::ParenthesisClose),
+            // Warning: Do not check for parenthesis here. This will be handled in main pipeline.
+            // "(" => Some(Operator::ParenthesisOpen),
+            // ")" => Some(Operator::ParenthesisClose),
             _ => None,
         }
     }

@@ -139,7 +139,7 @@ impl Display for State {
     }
 }
 
-#[derive(Debug)]
+#[derive(Debug, Clone)]
 pub(crate) enum Pipe {
     // Dummy pipe that will trigger "unimplemented" to mark unhandled tokenizer states
     #[allow(clippy::upper_case_acronyms)]
@@ -194,10 +194,10 @@ pub(crate) enum Pipe {
     ExpectAttrColon,
 
     // Expressions
-    ExpectOperandStart,
     ExpectNumberStart,
-    ExpectExprParenthesisOpen,
     ExpectStringStart,
+    ExpectVarOrKeywordStart,
+    ExpectExprParenthesisOpen,
     ParseString,
     ParseNumber,
     ParseVarOrKeyword,
@@ -214,7 +214,7 @@ pub(crate) enum Pipe {
     ExpectFractionalNumberStart,
     ParseFractionalNumber,
     ExpectConcatenationOperator,
-    ExpectArrayOpenOpen,
+    ExpectArrayOpen,
     ExpectArrayClose,
     ExpectArrayItemSeparator,
 

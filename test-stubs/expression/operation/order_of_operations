@@ -1,0 +1,16 @@
+p { @text(1 + 2 * 3) }
+p { @text((1 + 2) * 3) }
+
+p { @text(1 + 2 / 3) }
+p { @text((1 + 2) / 3) }
+// to test that it converts back to int if possible
+p { @text(4 / 2) }
+
+p { @text(1 + 2 % 3) }
+p { @text((1 + 2) % 3) }
+
+p { @text(1 + 2 ** 3) }
+p { @text((1 + 2) ** 3) }
+p { @text((1 + 2) * 3 ** 4) }
+
+p { @text(2 * (3 + 4)) }

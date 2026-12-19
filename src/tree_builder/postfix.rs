@@ -249,19 +249,12 @@ fn divide(left: Value, right: Value) -> Value {
     assert!(left.is_number());
     assert!(right.is_number());
 
-    if left.is_f64() || right.is_f64() {
-        return Value::Number(
-            Number::from_f64(left.as_f64().unwrap() / right.as_f64().unwrap()).unwrap(),
-        );
+    let quotient = left.as_f64().unwrap() / right.as_f64().unwrap();
+    if quotient == (quotient as i128) as f64 && quotient.fract() == 0.0 {
+        Value::Number(Number::from_i128(quotient as i128).unwrap())
+    } else {
+        Value::Number(Number::from_f64(quotient).unwrap())
     }
-
-    Value::Number(
-        Number::from_i128(
-            left.as_number().unwrap().as_i128().unwrap()
-                / right.as_number().unwrap().as_i128().unwrap(),
-        )
-        .unwrap(),
-    )
 }
 
 fn power(left: Value, right: Value) -> Value {
