@@ -311,7 +311,7 @@ impl Generator {
         control_result_group: &mut Vec<ControlFlowResult>,
         block: &Block,
         for_directive: &ForDirective,
-        arr: &Vec<Value>,
+        arr: &[Value],
     ) -> Result<(), ErrorType> {
         for (i, item) in arr.iter().enumerate() {
             let mut states = states.clone();

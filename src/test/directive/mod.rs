@@ -107,3 +107,30 @@ fn for_loop() -> Result<(), ErrorType> {
     assert_eq!(html, "<p>a</p><p>b</p><p>c</p>");
     Ok(())
 }
+
+#[test]
+fn for_loop_enumerated() -> Result<(), ErrorType> {
+    let mut config = Config::new(PathBuf::from("test-stubs"));
+    let html = generate("directive/for_loop_enumerated", &mut config, &json!({}))?;
+    assert_eq!(html, "<p>0</p><p>1</p><p>2</p>");
+    Ok(())
+}
+
+#[test]
+fn for_loop_nested_var_access() -> Result<(), ErrorType> {
+    let mut config = Config::new(PathBuf::from("test-stubs"));
+    let html = generate("directive/for_loop_nested_var_access", &mut config, &json!({
+        "posts": [
+            {
+                "title": "title 1",
+                "body": "body 1",
+            },
+            {
+                "title": "title 2",
+                "body": "body 2",
+            }
+        ]
+    }))?;
+    assert_eq!(html, "<section><h1>title 1</h1><p>body 1</p></section><section><h1>title 2</h1><p>body 2</p></section>");
+    Ok(())
+}

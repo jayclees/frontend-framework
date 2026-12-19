@@ -1,9 +1,9 @@
-div [for: post in posts] {
+section [for: post in posts] {
     h1 {
-        text: post.title
+        @text(post.title)
     }
 
-    span [for: tag in post.tags] {
-        text: tag
+    p {
+        @text(post.body)
     }
 }

@@ -1,0 +1,3 @@
+p [for: (i, item) in ["item", "item", "item"]] {
+    @text(i)
+}
