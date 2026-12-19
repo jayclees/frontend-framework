@@ -219,9 +219,9 @@ impl Generator {
                 let prop_handle = prop.handle().replace(">", "");
                 if let Value::Object(map) = &mut prop_state
                     && component_type
-                        .defined_props()
+                        .prop_definitions()
                         .iter()
-                        .find(|p| **p == prop_handle).is_some()
+                        .find(|def| **def == prop_handle).is_some()
                 {
                     map.insert(
                         prop_handle,

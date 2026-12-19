@@ -1,8 +1,8 @@
 use crate::config::Config;
+use crate::error::ErrorType;
 use crate::test::generate;
 use serde_json::json;
 use std::path::PathBuf;
-use crate::error::ErrorType;
 
 #[test]
 fn test_prop_data_injection() -> Result<(), ErrorType> {
@@ -16,7 +16,10 @@ fn test_prop_data_injection() -> Result<(), ErrorType> {
         &mut config,
         &json!({ "content": "Content here..." }),
     )?;
-    assert_eq!(html, "<article><header>Hello world!</header><div>Content here...</div></article>");
+    assert_eq!(
+        html,
+        "<article><header>Hello world!</header><div>Content here...</div></article>"
+    );
 
     Ok(())
 }
