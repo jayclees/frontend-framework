@@ -1,10 +1,21 @@
+mod directive;
+mod expression;
+mod function;
 mod generator;
+// mod javascript;
 mod tokenizer;
 
+use crate::config::Config;
+use crate::error::ErrorType;
+use crate::generator::Generator;
 use crate::tokenizer::Tokenizer;
 use crate::tokenizer::token::Token;
-use std::fs::read_to_string;
+use crate::tree_builder::TreeBuilder;
+use crate::tree_builder::transformer::Transformer;
+use serde_json::Value;
+use std::fs::{OpenOptions, create_dir_all, read_to_string};
 use std::io;
+use std::io::Write;
 use std::path::PathBuf;
 
 fn base_path(path: &'static str) -> PathBuf {
@@ -13,6 +24,43 @@ fn base_path(path: &'static str) -> PathBuf {
 
 fn file(path: &'static str) -> io::Result<String> {
     read_to_string(base_path(path))
+}
+
+fn generate(path: &'static str, config: &mut Config, data: &Value) -> Result<String, ErrorType> {
+    let tokens = Tokenizer::new(config.root().join::<PathBuf>(path.into())).tokenize()?;
+    let tree = TreeBuilder::new().build(tokens)?;
+    let transformed = Transformer::new().transform(tree, config)?;
+    let rendered = Generator::new().render(transformed, data, config)?;
+    create_artifact(path, &rendered);
+    Ok(rendered)
+}
+
+fn create_artifact(path: &str, rendered: &String) {
+    let filename = path.split("/").last().unwrap();
+    let target_file = PathBuf::from(format!("test-stubs/artifacts/{}.html", path));
+    create_dir_all(PathBuf::from(format!(
+        "test-stubs/artifacts/{}",
+        path.replace(filename, "")
+    )))
+    .unwrap();
+    let mut file = OpenOptions::new()
+        .create(true)
+        .truncate(true)
+        .write(true)
+        .open(target_file.clone())
+        .unwrap();
+
+    match file.write(rendered.as_bytes()) {
+        Ok(written) => {
+            println!(
+                "{written} bytes written to:\n{}:1:1",
+                target_file.canonicalize().unwrap().display()
+            );
+        }
+        Err(e) => {
+            eprintln!("{e}");
+        }
+    }
 }
 
 pub fn match_token(token: &Token, source: &str) -> bool {
@@ -26,7 +74,7 @@ fn match_tokens_to_source(source: String, tokens: Vec<Token>) {
     let mut start = 0;
     // dbg!(&tokens);
     for token in tokens {
-        dbg!(&token);
+        dbg!(&token, start, token.start());
         // If there are any non-whitespace characters in the gaps between tokens, that is an error.
         let non_tokenized = &source[start..token.start()];
         for (i, char) in non_tokenized.chars().enumerate() {

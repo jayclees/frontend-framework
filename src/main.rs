@@ -39,7 +39,7 @@ async fn main() {
     let args = Args::parse();
     let root = args.source_root;
     let config = Config::new(PathBuf::from(root));
-    // config.register_component_internal("RouterLink", "a { @text(\"link\") }}");
+    // config.register_component_internal("RouterLink", "a [click: go_to(link)] { @text(\"link\") }}");
     // todo parse view.config.json file to register components etc.
     let config = Arc::new(Mutex::new(config));
     // todo create internal state that updates over time which handles the js framework generation

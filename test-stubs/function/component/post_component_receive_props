@@ -1,0 +1,10 @@
+@props(["title", "content"])
+
+article {
+    header {
+        @text(title)
+    }
+    div {
+        @text(content)
+    }
+}

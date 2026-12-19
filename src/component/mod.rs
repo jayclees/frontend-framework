@@ -1,4 +1,5 @@
 use crate::error::ErrorType;
+use crate::function::Function;
 use crate::tokenizer::Tokenizer;
 use crate::tree_builder::TreeBuilder;
 use crate::tree_builder::block::{Attr, TreeItem};
@@ -12,28 +13,31 @@ pub struct ComponentType {
     id: String,
     tree: Vec<TreeItem>,
     default_attributes: Vec<Attr>,
+    prop_definitions: Vec<String>,
     built: bool,
 }
 
 impl ComponentType {
-    pub(crate) fn internal(id: String, source: &'static str) -> ComponentType{
+    pub(crate) fn internal(id: String, source: &'static str) -> ComponentType {
         ComponentType {
             source: None,
             source_static: Some(source),
             id,
             tree: vec![],
             default_attributes: vec![],
+            prop_definitions: vec![],
             built: false,
         }
     }
 
-    pub(crate) fn new(id: String, source: PathBuf) -> ComponentType{
+    pub(crate) fn new(id: String, source: PathBuf) -> ComponentType {
         ComponentType {
             source: Some(source),
             source_static: None,
             id,
             tree: vec![],
             default_attributes: vec![],
+            prop_definitions: vec![],
             built: false,
         }
     }
@@ -50,8 +54,14 @@ impl ComponentType {
         } else {
             unreachable!();
         };
-        let mut tree = TreeBuilder::new().build(tokens)?.take();
-        self.tree.append(&mut tree);
+        let tree = TreeBuilder::for_component().build(tokens)?.take();
+        for item in tree {
+            if let TreeItem::Function(Function::Props(mut props_func)) = item {
+                self.prop_definitions.append(&mut props_func.take_props())
+            } else {
+                self.tree.push(item);
+            }
+        }
         self.built = true;
         Ok(())
     }
@@ -60,17 +70,29 @@ impl ComponentType {
         self.id.as_str()
     }
 
-    pub fn tag(&self) -> &str {
-        for item in &self.tree {
-            if let TreeItem::Block(block) = item {
-                return block.tag();
+    pub fn tag(&self) -> Option<&str> {
+        if self
+            .tree
+            .iter()
+            .filter(|i| matches!(i, TreeItem::Block(_)))
+            .count()
+            == 1
+        {
+            for item in &self.tree {
+                if let TreeItem::Block(block) = item {
+                    return Some(block.tag());
+                }
             }
         }
-        "div"
+        None
     }
 
     pub fn default_attributes(&self) -> &Vec<Attr> {
         &self.default_attributes
+    }
+
+    pub fn prop_definitions(&self) -> &Vec<String> {
+        &self.prop_definitions
     }
 
     pub fn tree(&self) -> Vec<TreeItem> {

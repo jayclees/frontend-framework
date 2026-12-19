@@ -1,55 +1,13 @@
 use crate::config::Config;
 use crate::error::ErrorType;
-use crate::generator::Generator;
-use crate::tokenizer::Tokenizer;
-use crate::tree_builder::TreeBuilder;
-use crate::tree_builder::transformer::Transformer;
-use serde_json::{Value, json};
-use std::fs::{OpenOptions, create_dir_all};
-use std::io::Write;
+use crate::test::generate;
+use serde_json::json;
 use std::path::PathBuf;
-
-fn runner(path: &'static str, config: &mut Config, data: &Value) -> Result<String, ErrorType> {
-    let tokens = Tokenizer::new(config.root().join::<PathBuf>(path.into())).tokenize()?;
-    let tree = TreeBuilder::new().build(tokens)?;
-    let transformed = Transformer::new().transform(tree, config)?;
-    let rendered = Generator::new().render(transformed, data, config)?;
-    create_artifact(path, &rendered);
-    Ok(rendered)
-}
-
-fn create_artifact(path: &str, rendered: &String) {
-    let filename = path.split("/").last().unwrap();
-    let target_file = PathBuf::from(format!("test-stubs/artifacts/{}.html", path));
-    let target_dir = PathBuf::from(format!(
-        "test-stubs/artifacts/{}",
-        path.replace(filename, "")
-    ));
-    create_dir_all(target_dir).unwrap();
-    let mut file = OpenOptions::new()
-        .create(true)
-        .truncate(true)
-        .write(true)
-        .open(target_file.clone())
-        .unwrap();
-
-    match file.write(rendered.as_bytes()) {
-        Ok(written) => {
-            println!(
-                "{written} bytes written to:\n{}:1:1",
-                target_file.canonicalize().unwrap().display()
-            );
-        }
-        Err(e) => {
-            eprintln!("{e}");
-        }
-    }
-}
 
 #[test]
 fn basic_html() -> Result<(), ErrorType> {
     let mut config = Config::new(PathBuf::from("test-stubs"));
-    let html = runner("generate/basic_html", &mut config, &json!({}))?;
+    let html = generate("generate/basic_html", &mut config, &json!({}))?;
     assert_eq!(html, "<div></div>");
     Ok(())
 }
@@ -57,7 +15,7 @@ fn basic_html() -> Result<(), ErrorType> {
 #[test]
 fn html_attr() -> Result<(), ErrorType> {
     let mut config = Config::new(PathBuf::from("test-stubs"));
-    let html = runner("generate/html_attr", &mut config, &json!({}))?;
+    let html = generate("generate/html_attr", &mut config, &json!({}))?;
     assert_eq!(html, "<div class=\"foo\"></div>");
     Ok(())
 }
@@ -65,7 +23,7 @@ fn html_attr() -> Result<(), ErrorType> {
 #[test]
 fn html_nested() -> Result<(), ErrorType> {
     let mut config = Config::new(PathBuf::from("test-stubs"));
-    let html = runner("generate/html_nested", &mut config, &json!({}))?;
+    let html = generate("generate/html_nested", &mut config, &json!({}))?;
     assert_eq!(html, "<div class=\"foo\"><p></p></div>");
     Ok(())
 }
@@ -73,7 +31,7 @@ fn html_nested() -> Result<(), ErrorType> {
 #[test]
 fn html_nested_attr() -> Result<(), ErrorType> {
     let mut config = Config::new(PathBuf::from("test-stubs"));
-    let html = runner("generate/html_nested_attr", &mut config, &json!({}))?;
+    let html = generate("generate/html_nested_attr", &mut config, &json!({}))?;
     assert_eq!(html, r#"<div class="foo"><p id="bar"></p></div>"#);
     Ok(())
 }
@@ -81,7 +39,7 @@ fn html_nested_attr() -> Result<(), ErrorType> {
 #[test]
 fn html_nested_attr_deep() -> Result<(), ErrorType> {
     let mut config = Config::new(PathBuf::from("test-stubs"));
-    let html = runner("generate/html_nested_attr_deep", &mut config, &json!({}))?;
+    let html = generate("generate/html_nested_attr_deep", &mut config, &json!({}))?;
     assert_eq!(
         html,
         r#"<div class="foo"><p id="bar"><span></span></p></div>"#
@@ -92,7 +50,7 @@ fn html_nested_attr_deep() -> Result<(), ErrorType> {
 #[test]
 fn basic_extend() -> Result<(), ErrorType> {
     let mut config = Config::new(PathBuf::from("test-stubs"));
-    let html = runner("generate/basic_extend", &mut config, &json!({}))?;
+    let html = generate("generate/basic_extend", &mut config, &json!({}))?;
     assert_eq!(html, r#"<div><p>hello world</p></div>"#);
     Ok(())
 }
@@ -100,7 +58,7 @@ fn basic_extend() -> Result<(), ErrorType> {
 #[test]
 fn extend_nested() -> Result<(), ErrorType> {
     let mut config = Config::new(PathBuf::from("test-stubs"));
-    let html = runner("generate/extend_nested", &mut config, &json!({}))?;
+    let html = generate("generate/extend_nested", &mut config, &json!({}))?;
     assert_eq!(
         html,
         r#"<article><header><h1>this is the title</h1></header><div><p>hello world</p></div></article>"#
@@ -115,7 +73,7 @@ fn basic_slot_component() -> Result<(), ErrorType> {
         "BasicWithSlot",
         PathBuf::from("test-stubs/generate/component/basic_with_slot_component"),
     );
-    let html = runner(
+    let html = generate(
         "generate/use_basic_with_slot_component",
         &mut config,
         &json!({}),
@@ -131,7 +89,7 @@ fn use_profile_card_component() -> Result<(), ErrorType> {
         "ProfileCard",
         PathBuf::from("test-stubs/generate/component/profile_card_component"),
     );
-    let html = runner(
+    let html = generate(
         "generate/use_profile_card_component",
         &mut config,
         &json!({}),
@@ -154,7 +112,7 @@ fn use_profile_card_component_in_page() -> Result<(), ErrorType> {
         "ProfileCard",
         PathBuf::from("test-stubs/generate/component/profile_card_component"),
     );
-    let html = runner(
+    let html = generate(
         "generate/use_profile_card_component_in_page",
         &mut config,
         &json!({}),
@@ -169,7 +127,7 @@ fn use_profile_card_component_in_page() -> Result<(), ErrorType> {
 #[test]
 fn plain_include() -> Result<(), ErrorType> {
     let mut config = Config::new(PathBuf::from("test-stubs"));
-    let html = runner("generate/plain_include", &mut config, &json!({}))?;
+    let html = generate("generate/plain_include", &mut config, &json!({}))?;
     assert_eq!(html, r#"<p>foo</p>"#);
     Ok(())
 }
@@ -177,7 +135,7 @@ fn plain_include() -> Result<(), ErrorType> {
 #[test]
 fn nested_include() -> Result<(), ErrorType> {
     let mut config = Config::new(PathBuf::from("test-stubs"));
-    let html = runner("generate/nested_include", &mut config, &json!({}))?;
+    let html = generate("generate/nested_include", &mut config, &json!({}))?;
     assert_eq!(
         html,
         r#"<div><p>foo</p><header><h1>bar</h1></header></div>"#
@@ -192,7 +150,7 @@ fn use_component_with_include() -> Result<(), ErrorType> {
         "ComponentWithInclude",
         PathBuf::from("test-stubs/generate/component/component_with_include"),
     );
-    let html = runner(
+    let html = generate(
         "generate/use_component_with_include",
         &mut config,
         &json!({}),
@@ -208,7 +166,7 @@ fn use_include_with_component() -> Result<(), ErrorType> {
         "Foobar",
         PathBuf::from("test-stubs/generate/component/foobar_component"),
     );
-    let html = runner(
+    let html = generate(
         "generate/use_include_with_component",
         &mut config,
         &json!({}),
@@ -220,12 +178,11 @@ fn use_include_with_component() -> Result<(), ErrorType> {
 #[test]
 fn use_internal_component() -> Result<(), ErrorType> {
     let mut config = Config::new(PathBuf::from("test-stubs"));
-    config.register_component_internal("RouterLink", "a { href: \"/about\", @text(\"about page\") }");
-    let html = runner(
-        "generate/use_internal_component",
-        &mut config,
-        &json!({}),
-    )?;
+    config.register_component_internal(
+        "RouterLink",
+        "a { href: \"/about\", @text(\"about page\") }",
+    );
+    let html = generate("generate/use_internal_component", &mut config, &json!({}))?;
     assert_eq!(html, r#"<a href="/about">about page</a>"#,);
     Ok(())
 }

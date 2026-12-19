@@ -1,3 +1,4 @@
+use axum::http::header::ORIGIN;
 use crate::config::Config;
 use crate::directive::Directive;
 use crate::error::ErrorType;
@@ -17,7 +18,7 @@ impl Transformer {
     }
 
     pub fn transform(
-        &mut self,
+        &self,
         mut original: Tree,
         config: &mut Config,
     ) -> Result<Transformed, ErrorType> {
@@ -26,7 +27,7 @@ impl Transformer {
     }
 
     fn transform_inner(
-        &mut self,
+        &self,
         tree: Vec<TreeItem>,
         config: &mut Config,
     ) -> Result<Vec<TreeItem>, ErrorType> {
@@ -148,10 +149,13 @@ impl Transformer {
             }
 
             if component_tree.len() == 1 {
-                *item = component_tree.pop().unwrap();
-                if let TreeItem::Block(block) = item {
-                    block.set_transmuted(true);
+                let mut new_item = component_tree.pop().unwrap();
+                if let TreeItem::Block(new_block) = &mut new_item {
+                    new_block.steal(block);
+                    new_block.set_transmuted(true);
                 }
+
+                *item = new_item;
             } else if component_tree.is_empty() {
                 block.set_phantom(true);
             } else {
@@ -189,7 +193,7 @@ impl Transformer {
     }
 
     fn parse_includes(
-        &mut self,
+        &self,
         tree: &mut [TreeItem],
         config: &mut Config,
     ) -> Result<(), ErrorType> {
@@ -202,7 +206,7 @@ impl Transformer {
                     if include_tree.len() == 1 {
                         *item = include_tree.pop().unwrap();
                     } else if include_tree.is_empty() {
-                        *item = TreeItem::Block(Block::phantom(None))
+                        *item = TreeItem::Block(Block::phantom(None, None))
                     } else if !include_tree.is_empty() {
                         todo!(
                             "create \"phantom\" block that will be removed \
@@ -220,7 +224,7 @@ impl Transformer {
         Ok(())
     }
 
-    fn needs_rerun(&mut self, tree: &[TreeItem], config: &mut Config) -> Result<bool, ErrorType> {
+    fn needs_rerun(&self, tree: &[TreeItem], config: &mut Config) -> Result<bool, ErrorType> {
         for item in tree {
             match item {
                 TreeItem::Block(block) => {

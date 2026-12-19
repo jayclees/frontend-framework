@@ -142,8 +142,8 @@ impl Part {
                         panic!("Cannot add ExprToken::Var to non empty vec here.")
                     }
                 }
-                ExprToken::PropAccessorDot => match vec.last() {
-                    Some(ExprToken::Var(_) | ExprToken::PropAccessorVar(_)) => {
+                ExprToken::VarAccessorDot => match vec.last() {
+                    Some(ExprToken::Var(_) | ExprToken::VarAccessorVar(_)) => {
                         vec.push(token);
                     }
                     _ => {
@@ -151,8 +151,8 @@ impl Part {
                         panic!("Cannot push {token} to vec.")
                     }
                 },
-                ExprToken::PropAccessorVar(_) => {
-                    if let Some(ExprToken::PropAccessorDot) = vec.last() {
+                ExprToken::VarAccessorVar(_) => {
+                    if let Some(ExprToken::VarAccessorDot) = vec.last() {
                         vec.push(token);
                     } else {
                         dbg!(&vec);
@@ -175,7 +175,7 @@ pub(crate) fn query_display(query: &[ExprToken]) -> String {
         .iter()
         .map(|q| match q {
             ExprToken::Var(str) => str.to_owned(),
-            ExprToken::PropAccessorDot => ".".to_owned(),
+            ExprToken::VarAccessorDot => ".".to_owned(),
             _ => panic!("Invalid token in query vec."),
         })
         .collect::<Vec<String>>()
@@ -319,11 +319,11 @@ fn resolve_var_value<'state>(
         let mut x = *state;
         for (i, part) in query.iter().enumerate() {
             match part {
-                ExprToken::Var(str) | ExprToken::PropAccessorVar(str) => match x.get(str) {
+                ExprToken::Var(str) | ExprToken::VarAccessorVar(str) => match x.get(str) {
                     Some(result) => x = result,
                     None => break,
                 },
-                ExprToken::PropAccessorDot => { /* Do nothing */ }
+                ExprToken::VarAccessorDot => { /* Do nothing */ }
                 tok => {
                     dbg!(tok);
                     unimplemented!()

@@ -70,26 +70,36 @@ pub enum Kind {
     LineComment(String),
     BlockComment(String),
     BlockOpen,
+    BlockItemSeparator,
     BlockClose,
     AttrIdentifier(String),
     AttrColon,
-    AttrSeparator,
     ExprToken(ExprToken),
+
+    // Props...
+    PropIdentifier(String),
+    PropColon,
+
+    // Directives...
     DirectiveOpen,
     DirectiveClose,
     DirectiveIdentifier(String),
     DirectiveColon,
     DirectiveValue(String),
+
+    // Event listeners...
     EventListenerOpen,
     EventListenerClose,
     EventListenerIdentifier(String),
     EventListenerColon,
     EventListenerHandler(String),
+
+    // Functions
     FunctionIdentifierSymbol,
     FunctionIdentifier(String),
     FunctionParenthesisOpen,
     FunctionParenthesisClose,
-    FunctionArgComma,
+    FunctionArgSeparator,
 
     // For directive tokens
     ForDirectiveParenthesisOpen,
@@ -109,6 +119,7 @@ impl Kind {
             | Kind::LineComment(str)
             | Kind::BlockComment(str)
             | Kind::AttrIdentifier(str)
+            | Kind::PropIdentifier(str)
             | Kind::DirectiveIdentifier(str)
             | Kind::DirectiveValue(str)
             | Kind::EventListenerHandler(str)
@@ -121,9 +132,10 @@ impl Kind {
             Kind::FunctionIdentifierSymbol => "@",
             Kind::FunctionParenthesisOpen => "(",
             Kind::FunctionParenthesisClose => ")",
-            Kind::FunctionArgComma => ",",
+            Kind::FunctionArgSeparator => ",",
             Kind::AttrColon => ":",
-            Kind::AttrSeparator => ",",
+            Kind::BlockItemSeparator => ",",
+            Kind::PropColon => ",",
             Kind::DirectiveOpen => "[",
             Kind::DirectiveClose => "]",
             Kind::EventListenerOpen => "@[",
@@ -155,8 +167,10 @@ impl Display for Kind {
             Kind::BlockClose => write!(f, "BlockClose"),
             Kind::AttrIdentifier(str) => write!(f, "AttrIdentifier({str})"),
             Kind::AttrColon => write!(f, "AttrColon"),
-            Kind::AttrSeparator => write!(f, "AttrSeparator"),
+            Kind::BlockItemSeparator => write!(f, "BlockItemSeparator"),
             Kind::ExprToken(expr) => write!(f, "ExpressionToken({expr})"),
+            Kind::PropIdentifier(str) => write!(f, "PropIdentifier({str})"),
+            Kind::PropColon => write!(f, "PropColon"),
             Kind::DirectiveOpen => write!(f, "DirectiveOpen"),
             Kind::DirectiveClose => write!(f, "DirectiveClose"),
             Kind::DirectiveIdentifier(str) => write!(f, "DirectiveIdentifier({str})"),
@@ -171,7 +185,7 @@ impl Display for Kind {
             Kind::FunctionIdentifier(str) => write!(f, "FunctionIdentifier({str})"),
             Kind::FunctionParenthesisOpen => write!(f, "ForDirectiveParenthesisOpen"),
             Kind::FunctionParenthesisClose => write!(f, "ForDirectiveParenthesisClose"),
-            Kind::FunctionArgComma => write!(f, "FunctionArgComma"),
+            Kind::FunctionArgSeparator => write!(f, "FunctionArgSeparator"),
             Kind::ForDirectiveParenthesisOpen => write!(f, "ForDirectiveParenthesisOpen"),
             Kind::ForDirectiveParenthesisClose => write!(f, "ForDirectiveParenthesisClose"),
             Kind::ForDirectiveInKeyword => write!(f, "ForDirectiveInKeyword"),
@@ -189,8 +203,8 @@ pub enum ExprToken {
     Number(String),
     Operator(Operator),
     Var(String),
-    PropAccessorVar(String),
-    PropAccessorDot,
+    VarAccessorVar(String),
+    VarAccessorDot,
     UnresolvedDot,
     BracketAccessorOpen,
     BracketAccessorClose,
@@ -198,6 +212,7 @@ pub enum ExprToken {
     FunctionArgsClose,
     ArrayOpen,
     ArrayClose,
+    ArrayItemSeparator,
     True,
     False,
     Null,
@@ -210,9 +225,9 @@ impl ExprToken {
             ExprToken::String(str)
             | ExprToken::Number(str)
             | ExprToken::Var(str)
-            | ExprToken::PropAccessorVar(str) => str,
+            | ExprToken::VarAccessorVar(str) => str,
             ExprToken::Operator(op) => op.symbol(),
-            ExprToken::PropAccessorDot => ".",
+            ExprToken::VarAccessorDot => ".",
             ExprToken::UnresolvedDot => ".",
             ExprToken::BracketAccessorOpen => "[",
             ExprToken::BracketAccessorClose => "]",
@@ -220,6 +235,7 @@ impl ExprToken {
             ExprToken::FunctionArgsClose => ")",
             ExprToken::ArrayOpen => "[",
             ExprToken::ArrayClose => "]",
+            ExprToken::ArrayItemSeparator => ",",
             ExprToken::True => "true",
             ExprToken::False => "false",
             ExprToken::Null => "null",
@@ -247,8 +263,8 @@ impl Display for ExprToken {
             ExprToken::Number(str) => write!(f, "Number({str})"),
             ExprToken::Operator(op) => write!(f, "Operator({op})"),
             ExprToken::Var(str) => write!(f, "Var({str})"),
-            ExprToken::PropAccessorVar(str) => write!(f, "PropAccessorVar({str})"),
-            ExprToken::PropAccessorDot => write!(f, "PropAccessorDot"),
+            ExprToken::VarAccessorVar(str) => write!(f, "VarAccessorVar({str})"),
+            ExprToken::VarAccessorDot => write!(f, "VarAccessorDot"),
             ExprToken::UnresolvedDot => write!(f, "UnresolvedDot"),
             ExprToken::BracketAccessorOpen => write!(f, "BracketAccessorOpen"),
             ExprToken::BracketAccessorClose => write!(f, "BracketAccessorClose"),
@@ -256,6 +272,7 @@ impl Display for ExprToken {
             ExprToken::FunctionArgsClose => write!(f, "FunctionArgsClose"),
             ExprToken::ArrayOpen => write!(f, "ArrayOpen"),
             ExprToken::ArrayClose => write!(f, "ArrayClose"),
+            ExprToken::ArrayItemSeparator => write!(f, "ArrayItemSeparator"),
             ExprToken::True => write!(f, "True"),
             ExprToken::False => write!(f, "False"),
             ExprToken::Null => write!(f, "Null"),

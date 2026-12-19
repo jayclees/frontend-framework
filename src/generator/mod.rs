@@ -6,7 +6,7 @@ use crate::helper::value_as_string;
 use crate::tree_builder::block::{Attr, Block, ControlFlowResult, TreeItem};
 use crate::tree_builder::postfix::ValueType;
 use crate::tree_builder::tree::Transformed;
-use serde_json::Value;
+use serde_json::{Map, Value};
 use std::fs::OpenOptions;
 use std::io::Write;
 use std::path::PathBuf;
@@ -139,6 +139,7 @@ impl Generator {
                         ));
                     }
                     Function::Include(_) => panic!("Unhandled include function."),
+                    Function::Props(_) => { /* Do nothing. */ }
                 },
             }
         }
@@ -206,10 +207,34 @@ impl Generator {
     ) -> Result<(), ErrorType> {
         let component_type = block.component_type(config)?;
         let tag = match component_type {
+            Some(component_type) => component_type.tag().unwrap_or(block.tag()).to_owned(),
             None => block.tag().to_owned(),
-            Some(component_type) => component_type.tag().to_owned(),
         };
         let mut content: Vec<String> = vec![];
+        let mut states = states.clone();
+        let mut prop_state = Value::Object(Map::new());
+
+        if let Some(component_type) = component_type {
+            for prop in block.props() {
+                let prop_handle = prop.handle().replace(">", "");
+                if let Value::Object(map) = &mut prop_state
+                    && component_type
+                        .prop_definitions()
+                        .iter()
+                        .find(|def| **def == prop_handle)
+                        .is_some()
+                {
+                    map.insert(
+                        prop_handle,
+                        match prop.evaluate(&states)? {
+                            ValueType::Reference(val) => val.to_owned(),
+                            ValueType::New(val) => val,
+                        },
+                    );
+                }
+            }
+        }
+        states.push(&prop_state);
 
         if block.flat_directive().is_none() && !block.is_phantom() {
             self.html.push_str(format!("<{}", tag).as_str());

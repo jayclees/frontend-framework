@@ -2,7 +2,7 @@ use crate::directive::Directive;
 use crate::function::Function;
 use crate::tokenizer::event_listener::EventListener;
 use crate::tree_builder::TreeItem;
-use crate::tree_builder::block::{Attr, Block};
+use crate::tree_builder::block::{Attr, Block, Prop};
 use crate::tree_builder::infix::Infix;
 
 #[derive(Debug)]
@@ -14,10 +14,15 @@ pub(crate) enum TreeItemBuilder {
 impl TreeItemBuilder {
     pub fn add_attr(&mut self, attr: Attr) {
         match self {
-            TreeItemBuilder::BlockBuilder(builder) => {
-                builder.attributes.push(attr);
-            }
+            TreeItemBuilder::BlockBuilder(builder) => builder.attributes.push(attr),
             TreeItemBuilder::Function(_) => panic!("Cannot add attribute to function."),
+        }
+    }
+
+    pub fn add_prop(&mut self, prop: Prop) {
+        match self {
+            TreeItemBuilder::BlockBuilder(builder) => builder.props.push(prop),
+            TreeItemBuilder::Function(_) => panic!("Cannot add prop to function."),
         }
     }
 
@@ -32,6 +37,7 @@ impl TreeItemBuilder {
         match &mut directive {
             Directive::If(dir) => dir.process_postfix(),
             Directive::ElseIf(dir) => dir.process_postfix(),
+            Directive::Else(_) => {}
             Directive::For(dir) => dir.process_postfix(),
             Directive::Slot(_) => {}
             Directive::Section(_) => {}
@@ -69,6 +75,7 @@ impl TreeItemBuilder {
 pub struct BlockBuilder {
     tag: String,
     attributes: Vec<Attr>,
+    props: Vec<Prop>,
     children: Vec<TreeItemBuilder>,
     directives: Vec<Directive>,
     event_listeners: Vec<EventListener>,
@@ -79,6 +86,7 @@ impl BlockBuilder {
         BlockBuilder {
             tag,
             attributes: vec![],
+            props: vec![],
             children: vec![],
             directives: vec![],
             event_listeners: vec![],
@@ -88,6 +96,7 @@ impl BlockBuilder {
     pub fn build(&mut self) -> Block {
         let tag = std::mem::take(&mut self.tag);
         let attributes = std::mem::take(&mut self.attributes);
+        let props = std::mem::take(&mut self.props);
 
         // Validate directives
         for directive in &self.directives {
@@ -107,8 +116,10 @@ impl BlockBuilder {
         // todo validate attributes/etc against component
 
         Block::new(
+            tag.clone(),
             tag,
             attributes,
+            props,
             self.children.iter_mut().map(|i| i.build()).collect(),
             std::mem::take(&mut self.directives),
             std::mem::take(&mut self.event_listeners),
@@ -132,6 +143,28 @@ impl AttrBuilder {
 
     pub fn build(&mut self) -> Attr {
         Attr::new(
+            std::mem::take(&mut self.handle),
+            self.infix.take().unwrap().convert(),
+        )
+    }
+}
+
+#[derive(Debug)]
+pub struct PropBuilder {
+    handle: String,
+    pub(crate) infix: Option<Infix>,
+}
+
+impl PropBuilder {
+    pub fn new(handle: String) -> PropBuilder {
+        PropBuilder {
+            handle,
+            infix: Some(Infix::new()),
+        }
+    }
+
+    pub fn build(&mut self) -> Prop {
+        Prop::new(
             std::mem::take(&mut self.handle),
             self.infix.take().unwrap().convert(),
         )
