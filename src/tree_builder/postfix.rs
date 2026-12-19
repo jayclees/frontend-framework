@@ -1,6 +1,7 @@
 use crate::error::ErrorType;
 use crate::helper::value_as_string;
 use crate::tokenizer::token::{ExprToken, Operator};
+use crate::tree_builder::infix::Infix;
 use serde_json::{Number, Value};
 
 /// Read:
@@ -108,6 +109,18 @@ impl Postfix {
                         }
                     });
                 }
+                Part::ArrOperandConverted(arr) => {
+                    let mut evaluated: Vec<Value> = vec![];
+
+                    for postfix in arr {
+                        evaluated.push(match postfix.evaluate(states)? {
+                            ValueType::Reference(val) => val.to_owned(),
+                            ValueType::New(val) => val,
+                        })
+                    }
+                    buffer.push(Value::Array(evaluated))
+                },
+                Part::ArrOperand(_) => unreachable!(),
                 operand => {
                     dbg!(&operand);
                     panic!("Operand not implemented.")
@@ -128,6 +141,8 @@ impl Postfix {
 pub(crate) enum Part {
     Operand(ExprToken),
     VarOperand(Vec<ExprToken>),
+    ArrOperand(Vec<Infix>),
+    ArrOperandConverted(Vec<Postfix>),
     Operator(Operator),
 }
 
@@ -166,6 +181,8 @@ impl Part {
             },
             Part::Operand(_) => {}
             Part::Operator(_) => {}
+            Part::ArrOperand(_) => {}
+            Part::ArrOperandConverted(_) => {}
         }
     }
 }

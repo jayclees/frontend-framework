@@ -1,5 +1,6 @@
 use crate::config::Config;
 use crate::directive::Directive;
+use crate::directive::for_directive::ForDirective;
 use crate::error::ErrorType;
 use crate::function::Function;
 use crate::helper::value_as_string;
@@ -82,17 +83,24 @@ impl Generator {
                     if let Some(Directive::For(for_directive)) = block.for_directive() {
                         match for_directive.evaluate(&states)? {
                             ValueType::Reference(Value::Array(arr)) => {
-                                for (i, item) in arr.iter().enumerate() {
-                                    let mut states = states.clone();
-                                    let for_item = for_directive.item(i, item);
-                                    states.append(&mut vec![&for_item]);
-                                    self.render_block(
-                                        &mut control_result_group,
-                                        block,
-                                        states,
-                                        config,
-                                    )?;
-                                }
+                                self.loop_for_items(
+                                    &states,
+                                    config,
+                                    &mut control_result_group,
+                                    block,
+                                    for_directive,
+                                    arr,
+                                )?;
+                            }
+                            ValueType::New(Value::Array(arr)) => {
+                                self.loop_for_items(
+                                    &states,
+                                    config,
+                                    &mut control_result_group,
+                                    block,
+                                    for_directive,
+                                    &arr,
+                                )?;
                             }
                             _ => unreachable!(),
                         }
@@ -292,6 +300,24 @@ impl Generator {
                     );
                 }
             }
+        }
+        Ok(())
+    }
+
+    fn loop_for_items(
+        &mut self,
+        states: &Vec<&Value>,
+        config: &mut Config,
+        control_result_group: &mut Vec<ControlFlowResult>,
+        block: &Block,
+        for_directive: &ForDirective,
+        arr: &Vec<Value>,
+    ) -> Result<(), ErrorType> {
+        for (i, item) in arr.iter().enumerate() {
+            let mut states = states.clone();
+            let for_item = for_directive.item(i, item);
+            states.append(&mut vec![&for_item]);
+            self.render_block(control_result_group, block, states, config)?;
         }
         Ok(())
     }

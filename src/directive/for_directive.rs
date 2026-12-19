@@ -76,7 +76,9 @@ impl ForDirective {
                 assert_matches!(token, ExprToken::Var(_));
                 self.item_var = Some(token);
             }
-            Receiving::IterExpr => self.infix.add(token),
+            Receiving::IterExpr => {
+                self.infix.add(token);
+            }
         }
     }
 }

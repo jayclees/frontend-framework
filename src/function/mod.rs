@@ -44,8 +44,12 @@ impl Function {
         option: &mut Option<ExprToken>,
     ) -> Result<(), String> {
         match self {
-            Function::Text { infix, .. } => infix.add(option.take().unwrap()),
-            Function::Raw { infix, .. } => infix.add(option.take().unwrap()),
+            Function::Text { infix, .. } => {
+                infix.add(option.take().unwrap());
+            }
+            Function::Raw { infix, .. } => {
+                infix.add(option.take().unwrap());
+            }
             Function::Extend(func) => {
                 if let ExprToken::String(_) = option.as_ref().unwrap() {
                     func.set_layout(option.as_ref().unwrap().string_trimmed());
@@ -212,7 +216,7 @@ impl PropsFunction {
                 return Err("Invalid state".to_owned());
             }
             self.receiving = PropsReceiving::Done;
-            return Ok(())
+            return Ok(());
         }
 
         match self.receiving {
@@ -222,13 +226,11 @@ impl PropsFunction {
                 }
                 self.receiving = PropsReceiving::Strings;
             }
-            PropsReceiving::Strings => {
-                match expr_token {
-                    ExprToken::String(_) => self.props.push(expr_token.string_trimmed()),
-                    ExprToken::ArrayItemSeparator => {}
-                    _ => return Err("Invalid state".to_owned()),
-                }
-            }
+            PropsReceiving::Strings => match expr_token {
+                ExprToken::String(_) => self.props.push(expr_token.string_trimmed()),
+                ExprToken::ArrayItemSeparator => {}
+                _ => return Err("Invalid state".to_owned()),
+            },
             PropsReceiving::Done => {
                 return Err("Props function takes a single array as an argument.".to_owned());
             }

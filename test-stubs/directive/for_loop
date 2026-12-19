@@ -1,0 +1,3 @@
+p [for: letter in ["a", "b", "c"]] {
+    @text(letter)
+}

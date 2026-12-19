@@ -99,3 +99,11 @@ fn if_false_elseif_false_else() -> Result<(), ErrorType> {
     assert_eq!(html, "<div><p>baz</p></div>");
     Ok(())
 }
+
+#[test]
+fn for_loop() -> Result<(), ErrorType> {
+    let mut config = Config::new(PathBuf::from("test-stubs"));
+    let html = generate("directive/for_loop", &mut config, &json!({}))?;
+    assert_eq!(html, "<p>a</p><p>b</p><p>c</p>");
+    Ok(())
+}
