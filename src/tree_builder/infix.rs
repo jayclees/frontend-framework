@@ -10,7 +10,6 @@ pub(crate) struct Infix {
     arr_item: Option<Box<Infix>>,
     closed: bool,
     converted: bool,
-    level: usize,
 }
 
 impl Infix {
@@ -22,12 +21,7 @@ impl Infix {
             arr_item: None,
             closed: false,
             converted: false,
-            level: 0,
         }
-    }
-
-    fn level_up(&mut self) {
-        self.level += 1;
     }
 
     pub fn add(&mut self, expr_tok: ExprToken) -> Option<ExprToken> {
@@ -56,9 +50,7 @@ impl Infix {
                 | ExprToken::True
                 | ExprToken::False
                 | ExprToken::Null => {
-                    println!(">added {expr_tok} to level {}: {:?}", self.level, self);
                     self.infix.push(Part::Operand(expr_tok));
-                    // problem is on comma, you should drop back down a level and create a new infix
                     None
                 },
                 ExprToken::Operator(op) => {
@@ -77,10 +69,7 @@ impl Infix {
                 ExprToken::FunctionArgsOpen => todo!(),
                 ExprToken::FunctionArgsClose => todo!(),
                 ExprToken::ArrayOpen => {
-                    println!(">created new inner array item infix");
-                    let mut infix = Infix::new();
-                    infix.level_up();
-                    self.arr_item = Some(Box::new(infix));
+                    self.arr_item = Some(Box::new(Infix::new()));
                     None
                 },
                 ExprToken::ArrayItemSeparator => {
@@ -175,66 +164,6 @@ impl Infix {
                     }
                 }
             }
-            // match part {
-            //     // If the token is an operand, append it to the end of the output list.
-            //     ExprToken::Number(_) | ExprToken::String(_) => postfix.push(Part::Operand(part)),
-            //     ExprToken::Var(_) | ExprToken::VarAccessorVar(_) => {
-            //         let last = postfix.last_mut();
-            //         if let Some(Part::VarOperand(_)) = last {
-            //             last.unwrap().append_var_part(part);
-            //         } else {
-            //             postfix.push(Part::VarOperand(vec![part]))
-            //         }
-            //     }
-            //     ExprToken::VarAccessorDot => {
-            //         let last = postfix.last_mut();
-            //         if let Some(Part::VarOperand(_)) = last {
-            //             last.unwrap().append_var_part(part);
-            //         } else {
-            //             dbg!(&postfix);
-            //             panic!("Prop accessor dot has no left hand var.")
-            //         }
-            //     }
-            //     ExprToken::True | ExprToken::False => postfix.push(Part::Operand(part)),
-            //     ExprToken::Operator(op) => {
-            //         match op {
-            //             // If the token is a left parenthesis, push it on the opstack.
-            //             Operator::ParenthesisOpen => op_stack.push(op),
-            //             // If the token is a right parenthesis, pop the opstack until
-            //             // the corresponding left parenthesis is removed. Append
-            //             // each operator to the end of the output list.
-            //             Operator::ParenthesisClose => {
-            //                 let mut top_op = op_stack.pop().unwrap();
-            //                 while !matches!(top_op, Operator::ParenthesisOpen)
-            //                     && !op_stack.is_empty()
-            //                 {
-            //                     postfix.push(Part::Operator(top_op));
-            //                     top_op = op_stack.pop().unwrap();
-            //                 }
-            //             }
-            //             // If the token is an operator, *, /, +, or -, push it on the opstack. However,
-            //             // first remove any operators already on the opstack that have higher or
-            //             // equal precedence and append them to the output list.
-            //             Operator::Plus
-            //             | Operator::Minus
-            //             | Operator::Multiply
-            //             | Operator::Divide
-            //             | Operator::Modulus
-            //             | Operator::Power => {
-            //                 while !op_stack.is_empty()
-            //                     && let Some(next) = op_stack.last()
-            //                     && next.precedence() >= op.precedence()
-            //                 {
-            //                     let popped = op_stack.pop().unwrap();
-            //                     postfix.push(Part::Operator(popped));
-            //                 }
-            //                 op_stack.push(op);
-            //             }
-            //             op => unimplemented!("Operator {op} not implemented."),
-            //         }
-            //     }
-            //     tok => unimplemented!("Token {tok} not implemented."),
-            // }
 
             // Save for debugging
             // if i == 10 {
