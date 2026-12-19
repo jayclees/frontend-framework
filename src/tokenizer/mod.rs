@@ -471,9 +471,9 @@ impl Tokenizer {
     }
 
     fn pipeline(&mut self, pipes: Vec<Pipe>) -> Result<(), ErrorType> {
-        dbg!(self.state());
+        // dbg!(self.state());
         for pipe in pipes {
-            dbg!(&pipe);
+            // dbg!(&pipe);
             #[rustfmt::skip]
             let result = match pipe {
                 Pipe::UNIMPLEMENTED => unimplemented!(),
@@ -669,6 +669,17 @@ State history: {:?}.
             State::ExprParsedVarOrKeyword,
             State::ExprParsedParenthesisClose,
         ]);
+    }
+
+    fn state_operand_parsed(&self) -> bool {
+        matches!(
+            self.state(),
+            State::ExprParsedNumber
+                | State::ExprParsedString
+                | State::ExprParsedArray
+                | State::ExprParsedVarOrKeyword
+                | State::ExprParsedParenthesisClose
+        )
     }
 
     fn last_token(&self) -> &Token {
@@ -937,18 +948,9 @@ State history: {:?}
             self.reset_buffer();
             self.push_token(Kind::BlockClose);
 
-            if self.state() == &State::ExprParsedNumber {
-                self.pop_state_type(State::ExprParsedNumber);
-                self.pop_state_type(State::ParsedAttrColon);
-            } else if self.state() == &State::ExprParsedString {
-                self.pop_state_type(State::ExprParsedString);
-                self.pop_state_type(State::ParsedAttrColon);
-            } else if self.state() == &State::ExprParsedVarOrKeyword {
-                self.pop_state_type(State::ExprParsedVarOrKeyword);
-                self.pop_state_type(State::ParsedAttrColon);
-            } else if self.state() == &State::ExprParsedArray {
-                self.pop_state_type(State::ExprParsedArray);
-                self.pop_state_type(State::ParsedAttrColon);
+            if self.state_operand_parsed() {
+                self.pop_state();
+                self.pop_state_any(vec![State::ParsedAttrColon, State::ParsedPropColon]);
             }
 
             self.pop_state_type(State::ParsingBlock);
@@ -1005,12 +1007,12 @@ State history: {:?}
         let char = self.char;
 
         if self.buf == ">" {
-            if is_valid_var_start(char) {
+            return if is_valid_var_start(char) {
                 self.buf.push(char);
-                return PipeResult::Handled;
+                PipeResult::Handled
             } else {
-                return PipeResult::ErrUnexpected;
-            }
+                PipeResult::ErrUnexpected
+            };
         } else if is_valid_var_char(char) {
             self.buf.push(char);
             return PipeResult::Handled;
@@ -1032,9 +1034,7 @@ State history: {:?}
         if char == ':' {
             self.reset_buffer();
             self.push_token(Kind::PropColon);
-            if self.state() == &State::ParsingPropIdentifier {
-                self.pop_state_type(State::ParsingPropIdentifier);
-            }
+            self.pop_state_conditional(State::ParsingPropIdentifier);
             self.push_state(State::ParsedPropColon, None);
             return PipeResult::Handled;
         }
@@ -1071,11 +1071,11 @@ State history: {:?}
         } else if char.is_ascii_alphanumeric() {
             self.buf.push(char);
             return PipeResult::Handled;
-        } else {
-            self.push_token(Kind::FunctionIdentifier(self.buf.clone()));
-            self.pop_state_type(State::ParsingFunctionIdentifier);
-            self.push_state(State::ExpectFunctionParenthesisOpen, None);
         }
+
+        self.push_token(Kind::FunctionIdentifier(self.buf.clone()));
+        self.pop_state_type(State::ParsingFunctionIdentifier);
+        self.push_state(State::ExpectFunctionParenthesisOpen, None);
 
         PipeResult::Continue
     }
@@ -1086,9 +1086,7 @@ State history: {:?}
         if char == '(' {
             self.reset_buffer();
             self.push_token(Kind::FunctionParenthesisOpen);
-            if self.state() == &State::ExpectFunctionParenthesisOpen {
-                self.pop_state_type(State::ExpectFunctionParenthesisOpen);
-            }
+            self.pop_state_conditional(State::ExpectFunctionParenthesisOpen);
             self.push_state(State::ParsingFunctionArgs, None);
             return PipeResult::Handled;
         }
@@ -1199,47 +1197,38 @@ State history: {:?}
             let active_directive = self.active_directive.as_ref().unwrap();
 
             match active_directive.value_type() {
-                DirectiveValueType::Expression => {
-                    match self.tokens.last().unwrap().kind() {
-                        Kind::ExprToken(_) => {
+                DirectiveValueType::Expression => match self.last_token().kind() {
+                    Kind::ExprToken(_) => {
+                        self.reset_buffer();
+                        self.push_token(Kind::DirectiveClose);
+                        if self.state_operand_parsed() {
+                            self.pop_state();
+                        }
+                        self.pop_state_type(State::DirectiveExprStart);
+                    }
+                    Kind::DirectiveColon => {
+                        return PipeResult::Err(
+                            "Expected directive expression before close.".to_lowercase(),
+                        );
+                    }
+                    Kind::DirectiveIdentifier(_) => {
+                        if let DirectiveValueType::None = active_directive.value_type() {
                             self.reset_buffer();
                             self.push_token(Kind::DirectiveClose);
-                            if matches!(
-                                self.state(),
-                                State::ExprParsedNumber
-                                    | State::ExprParsedString
-                                    | State::ExprParsedVarOrKeyword
-                                    | State::ExprParsedParenthesisClose
-                            ) {
-                                self.pop_state();
-                            }
-                            self.pop_state_type(State::DirectiveExprStart);
-                        }
-                        Kind::DirectiveColon => {
+                            // todo instead of dropping active_directive and recreating it later
+                            // todo during token building, attach it to DirectiveIdentifier enum?
+                            self.active_directive = None;
+                        } else {
                             return PipeResult::Err(
                                 "Expected directive expression before close.".to_lowercase(),
                             );
                         }
-                        Kind::DirectiveIdentifier(_) => {
-                            if let DirectiveValueType::None = active_directive.value_type() {
-                                self.reset_buffer();
-                                self.push_token(Kind::DirectiveClose);
-                                // todo instead of dropping active_directive and recreating it later
-                                // todo during token building, attach it to DirectiveIdentifier enum?
-                                self.active_directive = None;
-                            } else {
-                                return PipeResult::Err(
-                                    "Expected directive expression before close.".to_lowercase(),
-                                );
-                            }
-                        }
-                        _ => {
-                            return PipeResult::Err(
-                                "Directive closed in an invalid state.".to_owned(),
-                            );
-                        }
                     }
-                }
+                    _ => {
+                        return PipeResult::Err("Directive closed in an invalid state.".to_owned());
+                    }
+                },
+
                 DirectiveValueType::None => {
                     self.reset_buffer();
                     self.push_token(Kind::DirectiveClose);
@@ -1252,12 +1241,8 @@ State history: {:?}
                 DirectiveValueType::ForStatement => {
                     self.reset_buffer();
                     self.push_token(Kind::DirectiveClose);
-                    if self.state() == &State::ExprParsedOperator {
-                        self.pop_state_type(State::ExprParsedOperator)
-                    } else if self.state() == &State::ExprParsedVarOrKeyword {
-                        self.pop_state_type(State::ExprParsedVarOrKeyword)
-                    } else if self.state() == &State::ExprParsedParenthesisClose {
-                        self.pop_state_type(State::ExprParsedParenthesisClose)
+                    if self.state_operand_parsed() {
+                        self.pop_state();
                     }
                     self.pop_state_type(State::ForIterExprStart);
                 }
@@ -1503,45 +1488,13 @@ State history: {:?}
 
     // Expressions
 
-    // fn expect_operand_start(&mut self) -> PipeResult {
-    //     let char = self.char;
-    //
-    //     if char.is_ascii_digit() { // number
-    //         self.pop_state_conditional(State::ExprParsedOperator);
-    //         self.reset_buffer();
-    //         self.push_state(State::ExprParsingNumber, Some(char));
-    //         return PipeResult::Handled;
-    //     } else
-    //      if is_valid_var_start(char) { // var or keyword
-    //         self.pop_state_conditional(State::ExprParsedOperator);
-    //         self.reset_buffer();
-    //         self.push_state(State::ExprParsingVarOrKeyword, Some(char));
-    //         return PipeResult::Handled;
-    //     } else if char == '"' { // string
-    //         self.pop_state_conditional(State::ExprParsedOperator);
-    //         self.reset_buffer();
-    //         self.push_state(State::ExprParsingString, Some(char));
-    //         return PipeResult::Handled;
-    //     } else if char == '[' { // array
-    //         self.pop_state_conditional(State::ExprParsedOperator);
-    //         self.reset_buffer();
-    //         self.push_token(Kind::ExprToken(ExprToken::ArrayOpen));
-    //         self.push_state(State::ExprParsingArray, None);
-    //         return PipeResult::Handled;
-    //     }
-    //
-    //     PipeResult::Continue
-    // }
-
     fn expect_string_start(&mut self) -> PipeResult {
         let char = self.char;
 
         // todo support single quote
         if char == '"' {
             self.pop_state_conditional(State::ExprExpectStringStart);
-            if self.state() == &State::ExprParsedOperator {
-                self.pop_state_type(State::ExprParsedOperator);
-            }
+            self.pop_state_conditional(State::ExprParsedOperator);
             self.reset_buffer();
             self.push_state(State::ExprParsingString, Some(char));
             return PipeResult::Handled;
@@ -1554,12 +1507,8 @@ State history: {:?}
         let char = self.char;
 
         if char.is_ascii_digit() {
-            if self.state() == &State::ExprParsedNegativeOperator {
-                self.pop_state_type(State::ExprParsedNegativeOperator);
-            }
-            if self.state() == &State::ExprParsedOperator {
-                self.pop_state_type(State::ExprParsedOperator);
-            }
+            self.pop_state_conditional(State::ExprParsedNegativeOperator);
+            self.pop_state_conditional(State::ExprParsedOperator);
             self.reset_buffer();
             self.push_state(State::ExprParsingNumber, Some(char));
             return PipeResult::Handled;
@@ -1675,14 +1624,16 @@ State history: {:?}
             return PipeResult::Handled;
         }
 
+        // Ensure you aren't trying to do something like `my_var.true`
+        // todo
         if matches!(
             self.buf.to_lowercase().as_str(),
             "true" | "false" | "null" | "nan"
+        ) && matches!(
+            self.last_token().kind(),
+            Kind::ExprToken(ExprToken::VarAccessorDot)
         ) {
-            assert!(!matches!(
-                self.last_token().kind(),
-                Kind::ExprToken(ExprToken::VarAccessorDot)
-            ));
+            return PipeResult::Err("Cannot use reserved keyword as var field accessor.".to_owned());
         }
 
         match self.buf.to_lowercase().as_str() {
