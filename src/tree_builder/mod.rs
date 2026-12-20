@@ -5,6 +5,7 @@ pub(crate) mod postfix;
 pub(crate) mod transformer;
 pub(crate) mod tree;
 
+use std::mem;
 use crate::directive::Directive;
 use crate::directive::for_directive::{ForDirective, Receiving};
 use crate::error::ErrorType;
@@ -18,11 +19,7 @@ use crate::tree_builder::tree::Tree;
 pub struct TreeBuilder {
     items: Vec<TreeItem>,
     item_builders: Vec<TreeItemBuilder>,
-    attr_builder: Option<AttrBuilder>,
-    prop_builder: Option<PropBuilder>,
-    active_directive: Option<Directive>,
-    active_function: Option<Function>,
-    active_event_listener: Option<EventListener>,
+    type_builder: Option<TypeBuilder>,
     for_component: bool,
 }
 
@@ -31,11 +28,7 @@ impl TreeBuilder {
         TreeBuilder {
             items: vec![],
             item_builders: vec![],
-            attr_builder: None,
-            prop_builder: None,
-            active_directive: None,
-            active_function: None,
-            active_event_listener: None,
+            type_builder: None,
             for_component: false,
         }
     }
@@ -44,11 +37,7 @@ impl TreeBuilder {
         TreeBuilder {
             items: vec![],
             item_builders: vec![],
-            attr_builder: None,
-            prop_builder: None,
-            active_directive: None,
-            active_function: None,
-            active_event_listener: None,
+            type_builder: None,
             for_component: true,
         }
     }
@@ -66,70 +55,63 @@ impl TreeBuilder {
                 Kind::BlockComment(_) => {}
                 Kind::BlockOpen => {}
                 Kind::BlockClose => {
-                    let mut item_builder = self.item_builders.pop().expect("Should be set.");
+                    let mut block_builder = self.item_builders.pop().expect("Should be set.");
 
-                    if let Some(mut attr_builder) = self.attr_builder.take() {
-                        item_builder.add_attr(attr_builder.build());
-                    } else if let Some(mut prop_builder) = self.prop_builder.take() {
-                        item_builder.add_prop(prop_builder.build());
-                    }
+                    self.build_active(&mut block_builder, token)?;
 
                     match self.item_builders.last_mut() {
-                        Some(parent) => parent.add_child(item_builder),
-                        None => self.items.push(item_builder.build()),
+                        Some(parent) => parent.add_child(block_builder),
+                        None => self.items.push(block_builder.build()),
                     }
                 }
                 Kind::AttrIdentifier(id) => {
-                    if self.attr_builder.is_some() {
+                    if self.type_builder.is_some() {
                         return Err(ErrorType::tree_builder(
-                            "Attr builder should have been built and reset at this point."
-                                .to_owned(),
+                            "Unhandled type builder.".to_owned(),
                             token,
                         ));
                     }
-
-                    self.attr_builder = Some(AttrBuilder::new(id.to_owned()));
+                    self.type_builder = Some(TypeBuilder::Attr(AttrBuilder::new(id.to_owned())));
                 }
                 Kind::AttrColon => {}
                 Kind::BlockItemSeparator => {
                     let mut block_builder = self.item_builders.pop().expect("Should be set.");
 
-                    if let Some(mut prop_builder) = self.prop_builder.take() {
-                        block_builder.add_prop(prop_builder.build());
-                    } else if let Some(mut attr_builder) = self.attr_builder.take() {
-                        block_builder.add_attr(attr_builder.build());
-                    }
+                    self.build_active(&mut block_builder, token)?;
 
-                    // let mut builder = self.attr_builder.take().expect("Should be set.");
                     self.item_builders.push(block_builder);
                 }
                 Kind::PropIdentifier(id) => {
-                    self.prop_builder = Some(PropBuilder::new(id));
+                    self.type_builder = Some(TypeBuilder::Prop(PropBuilder::new(id)));
                 }
                 Kind::PropColon => {}
                 Kind::ExprToken(expr_tok) => {
-                    // todo refactor this into a TypeBuilder enum since
-                    // todo only one of these can be active at a time.
-                    if let Some(directive) = self.active_directive.as_mut() {
-                        let mut option = Some(expr_tok);
-                        if let Err(msg) = directive.process_expr_token(&mut option) {
-                            // If error occurred, reset kind into token for error handling.
-                            token.set_kind(Kind::ExprToken(option.take().unwrap()));
-                            return Err(ErrorType::tree_builder(msg, token));
+                    if let Some(type_builder) = self.type_builder.as_mut() {
+                        match type_builder {
+                            TypeBuilder::Attr(attr_builder) => {
+                                attr_builder.infix.as_mut().unwrap().add(expr_tok);
+                            }
+                            TypeBuilder::Prop(prop_builder) => {
+                                prop_builder.infix.as_mut().unwrap().add(expr_tok);
+                            }
+                            TypeBuilder::Directive(directive) => {
+                                let mut option = Some(expr_tok);
+                                if let Err(msg) = directive.process_expr_token(&mut option) {
+                                    // If error occurred, reset kind into token for error handling.
+                                    token.set_kind(Kind::ExprToken(option.take().unwrap()));
+                                    return Err(ErrorType::tree_builder(msg, token));
+                                }
+                            }
+                            TypeBuilder::Function(function) => {
+                                let mut option = Some(expr_tok);
+                                if let Err(msg) = function.process_expr_token(&mut option) {
+                                    // If error occurred, reset kind into token for error handling.
+                                    token.set_kind(Kind::ExprToken(option.take().unwrap()));
+                                    return Err(ErrorType::tree_builder(msg, token));
+                                }
+                            }
+                            TypeBuilder::Listener(_listener) => {}
                         }
-                    } else if let Some(function) = self.active_function.as_mut() {
-                        let mut option = Some(expr_tok);
-                        if let Err(msg) = function.process_expr_token(&mut option) {
-                            // If error occurred, reset kind into token for error handling.
-                            token.set_kind(Kind::ExprToken(option.take().unwrap()));
-                            return Err(ErrorType::tree_builder(msg, token));
-                        }
-                    } else if let Some(_listener) = self.active_event_listener.as_mut() {
-                        //
-                    } else if let Some(prop_builder) = self.prop_builder.as_mut() {
-                        prop_builder.infix.as_mut().unwrap().add(expr_tok);
-                    } else if let Some(attr_builder) = self.attr_builder.as_mut() {
-                        attr_builder.infix.as_mut().unwrap().add(expr_tok);
                     }
                 }
 
@@ -158,7 +140,7 @@ impl TreeBuilder {
                                 ));
                             }
                         }
-                        self.active_function = Some(func)
+                        self.type_builder = Some(TypeBuilder::Function(func))
                     } else {
                         return Err(ErrorType::tree_builder(
                             format!("Unknown function identifier \"@{id}(..)\"."),
@@ -167,32 +149,34 @@ impl TreeBuilder {
                     }
                 }
                 Kind::FunctionParenthesisOpen => {}
-                Kind::FunctionParenthesisClose => {
-                    if let Some(builder) = self.item_builders.last_mut() {
-                        builder.add_child(TreeItemBuilder::Function(Some(
-                            self.active_function.take().expect("Should be set."),
-                        )));
-                    } else {
-                        self.items.push(TreeItem::Function({
-                            let mut function = self.active_function.take().expect("Should be set.");
-                            function.build();
-                            function
-                        }))
-                    }
-                }
+                Kind::FunctionParenthesisClose => match self.type_builder.take() {
+                    Some(TypeBuilder::Function(mut func)) => match self.item_builders.last_mut() {
+                        Some(item_builder) => {
+                            item_builder.add_child(TreeItemBuilder::Function(Some(func)));
+                        }
+                        None => {
+                            func.build();
+                            self.items.push(TreeItem::Function(func));
+                        }
+                    },
+                    Some(_) => panic!("Unhandled builder."),
+                    None => panic!("Should be set."),
+                },
                 Kind::FunctionArgSeparator => {}
 
                 // Directives...
                 Kind::DirectiveOpen => {}
-                Kind::DirectiveClose => {
-                    // todo validate directives. some might be able to have duplicates, others not.
-                    self.item_builders
+                Kind::DirectiveClose => match self.type_builder.take() {
+                    Some(TypeBuilder::Directive(directive)) => self
+                        .item_builders
                         .last_mut()
                         .unwrap()
-                        .add_directive(self.active_directive.take().unwrap())
-                }
+                        .add_directive(directive),
+                    Some(_) => panic!("Unhandled builder."),
+                    None => panic!("Should be set."),
+                },
                 Kind::DirectiveIdentifier(id) => {
-                    self.active_directive = Some(Directive::from(id));
+                    self.type_builder = Some(TypeBuilder::Directive(Directive::from(id)));
                 }
                 Kind::DirectiveColon => {}
                 Kind::DirectiveValue(_) => {}
@@ -213,22 +197,28 @@ impl TreeBuilder {
 
                 // Event listeners...
                 Kind::EventListenerOpen => {}
-                Kind::EventListenerClose => match self.item_builders.last_mut() {
-                    Some(builder) => {
-                        builder.add_listener(self.active_event_listener.take().unwrap())
-                    }
-                    None => unreachable!(),
+                Kind::EventListenerClose => match self.type_builder.take() {
+                    Some(TypeBuilder::Listener(listener)) => match self.item_builders.last_mut() {
+                        Some(builder) => builder.add_listener(listener),
+                        None => unreachable!(),
+                    },
+                    Some(_) => panic!("Unhandled builder."),
+                    None => panic!("Should be set."),
                 },
                 Kind::EventListenerIdentifier(id) => {
-                    self.active_event_listener = Some(EventListener::new(id))
+                    self.type_builder = Some(TypeBuilder::Listener(EventListener::new(id)))
                 }
                 Kind::EventListenerColon => {}
                 Kind::EventListenerHandlerIdentifier(id) => {
                     // todo change error msg to "only takes one argumenta as string"
-                    let event_listener =
-                        self.active_event_listener.as_mut().expect("Should be set");
-                    if let Err(msg) = event_listener.set_handler(id) {
-                        return Err(ErrorType::tree_builder(msg.to_owned(), token));
+                    match self.type_builder.as_mut() {
+                        Some(TypeBuilder::Listener(listener)) => {
+                            if let Err(msg) = listener.set_handler(id) {
+                                return Err(ErrorType::tree_builder(msg.to_owned(), token));
+                            }
+                        }
+                        Some(_) => panic!("Unhandled builder."),
+                        None => panic!("Should be set."),
                     }
                 }
                 Kind::EventListenerHandlerOpen => {}
@@ -244,14 +234,51 @@ impl TreeBuilder {
         Ok(Tree::new(std::mem::take(&mut self.items)))
     }
 
+    fn build_active(
+        &mut self,
+        block_builder: &mut TreeItemBuilder,
+        token: Token,
+    ) -> Result<(), ErrorType> {
+        match self.type_builder.take() {
+            Some(TypeBuilder::Attr(mut attr_builder)) => {
+                block_builder.add_attr(attr_builder.build());
+            }
+            Some(TypeBuilder::Prop(mut prop_builder)) => {
+                block_builder.add_prop(prop_builder.build());
+            }
+            Some(_) => {
+                return Err(ErrorType::tree_builder(
+                    "Unhandled type builder.".to_owned(),
+                    token,
+                ));
+            }
+            None => {}
+        };
+        Ok(())
+    }
+
     fn for_directive_mut(&mut self, token: Token) -> Result<&mut ForDirective, ErrorType> {
-        if let Some(Directive::For(for_directive)) = self.active_directive.as_mut() {
-            Ok(for_directive)
-        } else {
-            Err(ErrorType::tree_builder(
+        match self.type_builder.as_mut() {
+            Some(TypeBuilder::Directive(Directive::For(for_directive))) => Ok(for_directive),
+            _ => Err(ErrorType::tree_builder(
                 "For directive directive not set.".to_owned(),
                 token,
-            ))
+            )),
         }
     }
 }
+
+enum TypeBuilder {
+    Attr(AttrBuilder),
+    Prop(PropBuilder),
+    Directive(Directive),
+    Function(Function),
+    Listener(EventListener),
+    // None,
+}
+
+// impl TypeBuilder {
+//     fn take(&mut self) -> Self {
+//         mem::replace(self, Self::None)
+//     }
+// }
