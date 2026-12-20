@@ -1,11 +1,12 @@
 mod component;
 mod config;
 mod directive;
-mod event_listener;
 mod error;
+mod event_listener;
 mod function;
 mod generator;
 mod helper;
+mod javascript;
 mod run;
 #[cfg(test)]
 mod test;
@@ -40,7 +41,8 @@ async fn main() {
     // todo support different run modes. one as a server, one as a command
     let args = Args::parse();
     let root = args.source_root;
-    let config = Config::new(PathBuf::from(root));
+    let mut config = Config::new(PathBuf::from(root));
+    config.register_internal_components();
     // config.register_component_internal("RouterLink", "a [click: go_to(link)] { @text(\"link\") }}");
     // todo parse view.config.json file to register components etc.
     let config = Arc::new(Mutex::new(config));

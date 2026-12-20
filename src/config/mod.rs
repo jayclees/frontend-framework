@@ -1,4 +1,7 @@
+mod std_components;
+
 use crate::component::ComponentType;
+use crate::config::std_components::{app, page};
 use crate::error::ErrorType;
 use std::path::PathBuf;
 
@@ -17,6 +20,10 @@ impl Config {
 
     pub fn root(&self) -> &PathBuf {
         &self.root
+    }
+
+    pub fn register_internal_components(&mut self) {
+        app(self);
     }
 
     pub fn register_component_internal(&mut self, id: &'static str, source: &'static str) {

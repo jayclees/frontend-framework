@@ -2,7 +2,7 @@ mod directive;
 mod expression;
 mod function;
 mod generator;
-// mod javascript;
+mod javascript;
 mod tokenizer;
 
 use crate::config::Config;

@@ -453,9 +453,9 @@ impl Tokenizer {
     }
 
     fn pipeline(&mut self, pipes: Vec<Pipe>) -> Result<(), ErrorType> {
-        dbg!(self.state());
+        // dbg!(self.state());
         for pipe in pipes {
-            dbg!(&pipe);
+            // dbg!(&pipe);
             #[rustfmt::skip]
             let result = match pipe {
                 Pipe::UNIMPLEMENTED => unimplemented!(),
@@ -1477,7 +1477,7 @@ State history: {:?}
     fn expect_listener_handler_start(&mut self) -> PipeResult {
         let char = self.char;
 
-        if is_valid_var_start(char) {
+        if is_valid_var_start(char) || char == '$' {
             self.reset_buffer();
             self.pop_state_type(State::ExpectListenerHandlerStart);
             self.pop_state_type(State::ParsedListenerIdentifier);
