@@ -46,9 +46,9 @@ fn test_token_len_with_val() {
 
     //
 
-    assert_eq!(10, Kind::EventListenerHandler("do_thing()".to_owned()).len());
-    assert_eq!(9, Kind::EventListenerHandler("counter++".to_owned()).len());
-    assert_eq!(13, Kind::EventListenerHandler("something = 1".to_owned()).len());
+    assert_eq!(8, Kind::EventListenerHandlerIdentifier("do_thing".to_owned()).len());
+    assert_eq!(11, Kind::EventListenerHandlerIdentifier("other_thing".to_owned()).len());
+    assert_eq!(6, Kind::EventListenerHandlerIdentifier("foobar".to_owned()).len());
 
     //
 

@@ -92,7 +92,10 @@ pub enum Kind {
     EventListenerClose,
     EventListenerIdentifier(String),
     EventListenerColon,
-    EventListenerHandler(String),
+    EventListenerHandlerIdentifier(String),
+    EventListenerHandlerOpen,
+    EventListenerHandlerArgSeparator,
+    EventListenerHandlerClose,
 
     // Functions
     FunctionIdentifierSymbol,
@@ -122,7 +125,7 @@ impl Kind {
             | Kind::PropIdentifier(str)
             | Kind::DirectiveIdentifier(str)
             | Kind::DirectiveValue(str)
-            | Kind::EventListenerHandler(str)
+            | Kind::EventListenerHandlerIdentifier(str)
             | Kind::EventListenerIdentifier(str)
             | Kind::FunctionIdentifier(str)
             | Kind::JavaScript(str) => str,
@@ -141,6 +144,9 @@ impl Kind {
             Kind::EventListenerOpen => "@[",
             Kind::EventListenerClose => "]",
             Kind::EventListenerColon => ":",
+            Kind::EventListenerHandlerOpen => "(",
+            Kind::EventListenerHandlerArgSeparator => ",",
+            Kind::EventListenerHandlerClose => ")",
             Kind::DirectiveColon => ":",
             Kind::ForDirectiveParenthesisOpen => "(",
             Kind::ForDirectiveParenthesisClose => ")",
@@ -180,7 +186,6 @@ impl Display for Kind {
             Kind::EventListenerClose => write!(f, "EventListenerClose"),
             Kind::EventListenerIdentifier(str) => write!(f, "EventListenerIdentifier({str})"),
             Kind::EventListenerColon => write!(f, "EventListenerColon"),
-            Kind::EventListenerHandler(str) => write!(f, "EventListenerHandler({str})"),
             Kind::FunctionIdentifierSymbol => write!(f, "FunctionIdentifierSymbol"),
             Kind::FunctionIdentifier(str) => write!(f, "FunctionIdentifier({str})"),
             Kind::FunctionParenthesisOpen => write!(f, "ForDirectiveParenthesisOpen"),
@@ -192,6 +197,10 @@ impl Display for Kind {
             Kind::ForDirectiveIndexComma => write!(f, "ForDirectiveIndexComma"),
             Kind::JavaScriptSectionSeparator => write!(f, "JavaScriptSectionSeparator"),
             Kind::JavaScript(js) => write!(f, "JavaScript({js})"),
+            Kind::EventListenerHandlerIdentifier(str) => write!(f, "EventListenerHandlerIdentifier({str})"),
+            Kind::EventListenerHandlerOpen => write!(f, "EventListenerHandlerOpen"),
+            Kind::EventListenerHandlerArgSeparator => write!(f, "EventListenerHandlerArgSeparator"),
+            Kind::EventListenerHandlerClose => write!(f, "EventListenerHandlerClose"),
         }
     }
 }

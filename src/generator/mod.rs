@@ -213,6 +213,7 @@ impl Generator {
         states: Vec<&Value>,
         config: &mut Config,
     ) -> Result<(), ErrorType> {
+        // todo if not a valid html tag, and no component was found, throw an error.
         let component_type = block.component_type(config)?;
         let tag = match component_type {
             Some(component_type) => component_type.tag().unwrap_or(block.tag()).to_owned(),

@@ -74,6 +74,22 @@ fn match_tokens_to_source(source: String, tokens: Vec<Token>) {
     let mut start = 0;
     // dbg!(&tokens);
     for token in tokens {
+        assert!(
+            token.start() < token.end(),
+            r#"Failed: Token "{}" start is greater or equal to token end. Token range: {}..{}."#,
+            token.start(),
+            token.end(),
+            token.kind()
+        );
+        assert!(
+            token.end() <= source.len(),
+            r#"Failed: Token "{}" at {}..{} end position exceeds source length by {}."#,
+            token.kind(),
+            token.start(),
+            token.end(),
+            token.end() - source.len()
+        );
+
         // dbg!(&token, start, token.start());
         // If there are any non-whitespace characters in the gaps between tokens, that is an error.
         let non_tokenized = &source[start..token.start()];
@@ -89,7 +105,14 @@ fn match_tokens_to_source(source: String, tokens: Vec<Token>) {
 
         // dbg!(token.kind(), token.start(), token.end());
         // dbg!(&source[token.start()..token.end()]);
-        assert!(match_token(&token, source.as_ref()));
+        assert!(
+            match_token(&token, source.as_ref()),
+            r#"Failed matching "{}" at {}..{}. Found "{}" instead."#,
+            token.kind(),
+            token.start(),
+            token.end(),
+            &source[token.start()..token.end()]
+        );
 
         start = token.end();
     }

@@ -1,10 +1,10 @@
 use crate::test::*;
-use crate::tokenizer::token::{Kind, Token};
+use crate::tokenizer::token::{ExprToken, Kind, Token};
 
 mod attribute;
 mod basic;
-mod event;
 mod expression;
+mod listener;
 mod token;
 
 fn token(start: usize, kind: Kind) -> Token {
@@ -69,7 +69,7 @@ fn token_test_method_fails_on_shifted_string_match() {
 
 #[test]
 fn test_match_tokens_to_source() {
-    let source = r#"Page [hello: "world"] @[click: do_thing()] {}"#.to_owned();
+    let source = r#"Page [hello: "world"] @[click: do_thing("arg")] {}"#.to_owned();
     let tokens = vec![
         token(0, Kind::BlockIdentifier("Page".to_owned())),
         token(5, Kind::DirectiveOpen),
@@ -80,20 +80,26 @@ fn test_match_tokens_to_source() {
         token(22, Kind::EventListenerOpen),
         token(24, Kind::EventListenerIdentifier("click".to_owned())),
         token(29, Kind::EventListenerColon),
-        token(30, Kind::EventListenerHandler(" do_thing()".to_owned())),
-        token(41, Kind::EventListenerClose),
-        token(43, Kind::BlockOpen),
-        token(44, Kind::BlockClose),
+        token(
+            31,
+            Kind::EventListenerHandlerIdentifier("do_thing".to_owned()),
+        ),
+        token(39, Kind::EventListenerHandlerOpen),
+        token(40, Kind::ExprToken(ExprToken::String("\"arg\"".to_owned()))),
+        token(45, Kind::EventListenerHandlerClose),
+        token(46, Kind::EventListenerClose),
+        token(48, Kind::BlockOpen),
+        token(49, Kind::BlockClose),
     ];
     match_tokens_to_source(source, tokens);
 }
 
 #[test]
-#[should_panic = r#"Not tokenized: "P" at 0..1"#]
+#[should_panic = r#"Not tokenized: "(" at 39..40"#]
 fn test_untokenized_non_whitespace_chars_are_caught_1() {
-    let source = r#"Page [hello: "world"] @[click: do_thing()] {}"#.to_owned();
+    let source = r#"Page [hello: "world"] @[click: do_thing("arg")] {}"#.to_owned();
     let tokens = vec![
-        token(1, Kind::BlockIdentifier("age".to_owned())),
+        token(0, Kind::BlockIdentifier("Page".to_owned())),
         token(5, Kind::DirectiveOpen),
         token(6, Kind::DirectiveIdentifier("hello".to_owned())),
         token(11, Kind::DirectiveColon),
@@ -102,10 +108,16 @@ fn test_untokenized_non_whitespace_chars_are_caught_1() {
         token(22, Kind::EventListenerOpen),
         token(24, Kind::EventListenerIdentifier("click".to_owned())),
         token(29, Kind::EventListenerColon),
-        token(30, Kind::EventListenerHandler(" do_thing()".to_owned())),
-        token(41, Kind::EventListenerClose),
-        token(43, Kind::BlockOpen),
-        token(44, Kind::BlockClose),
+        token(
+            31,
+            Kind::EventListenerHandlerIdentifier("do_thing".to_owned()),
+        ),
+        // token(39, Kind::EventListenerHandlerOpen), // not tokenized
+        token(40, Kind::ExprToken(ExprToken::String("\"arg\"".to_owned()))),
+        token(45, Kind::EventListenerHandlerClose),
+        token(46, Kind::EventListenerClose),
+        token(48, Kind::BlockOpen),
+        token(49, Kind::BlockClose),
     ];
     match_tokens_to_source(source, tokens);
 }
@@ -113,9 +125,8 @@ fn test_untokenized_non_whitespace_chars_are_caught_1() {
 #[test]
 #[should_panic = r#"Not tokenized: "P" at 0..1"#]
 fn test_untokenized_non_whitespace_chars_are_caught_2() {
-    let source = r#"Page [hello: "world"] @[click: do_thing()] {}"#.to_owned();
+    let source = r#"Page [hello: "world"] @[click: do_thing("arg")] {}"#.to_owned();
     let tokens = vec![
-        // Comment out this next line to leave it untokenized
         // token(0, Kind::BlockIdentifier("Page".to_owned())),
         token(5, Kind::DirectiveOpen),
         token(6, Kind::DirectiveIdentifier("hello".to_owned())),
@@ -125,18 +136,24 @@ fn test_untokenized_non_whitespace_chars_are_caught_2() {
         token(22, Kind::EventListenerOpen),
         token(24, Kind::EventListenerIdentifier("click".to_owned())),
         token(29, Kind::EventListenerColon),
-        token(30, Kind::EventListenerHandler(" do_thing()".to_owned())),
-        token(41, Kind::EventListenerClose),
-        token(43, Kind::BlockOpen),
-        token(44, Kind::BlockClose),
+        token(
+            31,
+            Kind::EventListenerHandlerIdentifier("do_thing".to_owned()),
+        ),
+        token(39, Kind::EventListenerHandlerOpen), // not tokenized
+        token(40, Kind::ExprToken(ExprToken::String("\"arg\"".to_owned()))),
+        token(45, Kind::EventListenerHandlerClose),
+        token(46, Kind::EventListenerClose),
+        token(48, Kind::BlockOpen),
+        token(49, Kind::BlockClose),
     ];
     match_tokens_to_source(source, tokens);
 }
 
 #[test]
-#[should_panic = r#"Not tokenized: "}" at 44..45"#]
+#[should_panic = r#"Not tokenized: "}" at 49..50"#]
 fn test_untokenized_non_whitespace_chars_are_caught_3() {
-    let source = r#"Page [hello: "world"] @[click: do_thing()] {}"#.to_owned();
+    let source = r#"Page [hello: "world"] @[click: do_thing("arg")] {}"#.to_owned();
     let tokens = vec![
         token(0, Kind::BlockIdentifier("Page".to_owned())),
         token(5, Kind::DirectiveOpen),
@@ -147,10 +164,16 @@ fn test_untokenized_non_whitespace_chars_are_caught_3() {
         token(22, Kind::EventListenerOpen),
         token(24, Kind::EventListenerIdentifier("click".to_owned())),
         token(29, Kind::EventListenerColon),
-        token(30, Kind::EventListenerHandler(" do_thing()".to_owned())),
-        token(41, Kind::EventListenerClose),
-        token(43, Kind::BlockOpen),
-        // Token::new(44, BlockClose),
+        token(
+            31,
+            Kind::EventListenerHandlerIdentifier("do_thing".to_owned()),
+        ),
+        token(39, Kind::EventListenerHandlerOpen), // not tokenized
+        token(40, Kind::ExprToken(ExprToken::String("\"arg\"".to_owned()))),
+        token(45, Kind::EventListenerHandlerClose),
+        token(46, Kind::EventListenerClose),
+        token(48, Kind::BlockOpen),
+        // token(49, Kind::BlockClose),
     ];
     match_tokens_to_source(source, tokens);
 }
@@ -169,10 +192,13 @@ fn test_untokenized_non_whitespace_chars_are_caught_4() {
         token(22, Kind::EventListenerOpen),
         token(24, Kind::EventListenerIdentifier("click".to_owned())),
         token(29, Kind::EventListenerColon),
-        token(30, Kind::EventListenerHandler(" do_thing()".to_owned())),
-        token(41, Kind::EventListenerClose),
-        token(43, Kind::BlockOpen),
-        token(44, Kind::BlockClose),
+        token(
+            30,
+            Kind::EventListenerHandlerIdentifier("do_thing".to_owned()),
+        ),
+        token(38, Kind::EventListenerClose),
+        token(40, Kind::BlockOpen),
+        token(41, Kind::BlockClose),
     ];
     match_tokens_to_source(source, tokens);
 }
@@ -191,10 +217,13 @@ fn test_untokenized_non_whitespace_chars_are_caught_5() {
         token(22, Kind::EventListenerOpen),
         token(24, Kind::EventListenerIdentifier("click".to_owned())),
         token(29, Kind::EventListenerColon),
-        token(30, Kind::EventListenerHandler(" do_thing()".to_owned())),
-        token(41, Kind::EventListenerClose),
-        token(43, Kind::BlockOpen),
-        token(44, Kind::BlockClose),
+        token(
+            30,
+            Kind::EventListenerHandlerIdentifier("do_thing".to_owned()),
+        ),
+        token(38, Kind::EventListenerClose),
+        token(40, Kind::BlockOpen),
+        token(41, Kind::BlockClose),
     ];
     match_tokens_to_source(source, tokens);
 }

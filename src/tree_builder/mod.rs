@@ -224,7 +224,7 @@ impl TreeBuilder {
                     self.active_event_listener = Some(EventListener::new(id))
                 }
                 Kind::EventListenerColon => {}
-                Kind::EventListenerHandler(id) => {
+                Kind::EventListenerHandlerIdentifier(id) => {
                     // todo change error msg to "only takes one argumenta as string"
                     let event_listener =
                         self.active_event_listener.as_mut().expect("Should be set");
@@ -232,6 +232,9 @@ impl TreeBuilder {
                         return Err(ErrorType::tree_builder(msg.to_owned(), token));
                     }
                 }
+                Kind::EventListenerHandlerOpen => {}
+                Kind::EventListenerHandlerArgSeparator => {}
+                Kind::EventListenerHandlerClose => {}
 
                 // JavaScript...
                 Kind::JavaScriptSectionSeparator => {}

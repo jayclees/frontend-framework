@@ -13,13 +13,16 @@ pub enum State {
 
     ParsingBlock,
 
+    // Attributes...
     ParsedAttrIdentifier,
     ParsedAttrColon,
 
+    // Props...
     ParsingPropIdentifier,
     ExpectPropColon,
     ParsedPropColon,
 
+    // Directives...
     ParsingDirective,
     ParsingDirectiveIdentifier,
     ParsedDirectiveIdentifier,
@@ -27,7 +30,7 @@ pub enum State {
     ExpectDirectiveClose,
 
     // For directive...
-    ExpectForItemVarParenthesisOpenOrVarStart,
+    ExpectForItemVarParenthOrVarStart,
     ParsedForParenthesisOpen,
     ExpectForItemVarParenthesisClose,
     ExpectForItemIndexVarStart,
@@ -38,10 +41,16 @@ pub enum State {
     ParsingForInKeyword,
     ForIterExprStart,
 
-    ParsingEventListenerOpen,
-    ParsedEventListenerOpen,
-    ParsingEventListenerIdentifier,
-    ParsedEventListenerIdentifier,
+    // Event listeners...
+    ParsingListenerOpen,
+    ParsedListenerOpen,
+    ParsingListenerIdentifier,
+    ParsedListenerIdentifier,
+    ExpectListenerHandlerStart,
+    ParsingListenerHandlerIdentifier,
+    ExpectListenerHandlerArgsOpen,
+    ParsingListenerHandlerArgs,
+    ExpectListenerClose,
 
     // Functions
     ParsingFunctionIdentifier,
@@ -96,8 +105,7 @@ impl Display for State {
                 State::ParsedDirectiveIdentifier => "ParsedDirectiveIdentifier",
                 State::DirectiveExprStart => "DirectiveExprStart",
                 State::ExpectDirectiveClose => "ExpectDirectiveClose",
-                State::ExpectForItemVarParenthesisOpenOrVarStart =>
-                    "ExpectForItemVarParenthesisOpenOrVarStart",
+                State::ExpectForItemVarParenthOrVarStart => "ExpectForItemVarParenthOrVarStart",
                 State::ParsedForParenthesisOpen => "ParsedForParenthesisOpen",
                 State::ExpectForItemVarParenthesisClose => "ExpectForItemVarParenthesisClose",
                 State::ExpectForItemIndexVarStart => "ExpectForItemIndexVarStart",
@@ -107,10 +115,13 @@ impl Display for State {
                 State::ParsingForItemVar => "ParsingForItemVar",
                 State::ParsingForInKeyword => "ParsingForInKeyword",
                 State::ForIterExprStart => "ForIterExprStart",
-                State::ParsingEventListenerOpen => "ParsingEventListenerOpen",
-                State::ParsedEventListenerOpen => "ParsedEventListenerOpen",
-                State::ParsingEventListenerIdentifier => "ParsingEventListenerIdentifier",
-                State::ParsedEventListenerIdentifier => "ParsedEventListenerIdentifier",
+                State::ParsingListenerOpen => "ParsingListenerOpen",
+                State::ParsedListenerOpen => "ParsedListenerOpen",
+                State::ParsingListenerIdentifier => "ParsingListenerIdentifier",
+                State::ParsedListenerIdentifier => "ParsedListenerIdentifier",
+                State::ExpectListenerHandlerStart => "ExpectListenerHandlerStart",
+                State::ParsingListenerHandlerIdentifier => "ParsingListenerHandlerIdentifier",
+                State::ParsingListenerHandlerArgs => "ParsingListenerHandlerArgs",
                 State::ParsingFunctionIdentifier => "ParsingFunctionIdentifier",
                 State::ExpectFunctionParenthesisOpen => "ExpectFunctionParenthesisOpen",
                 State::ParsingFunctionArgs => "ParsingFunctionArgs",
@@ -130,10 +141,12 @@ impl Display for State {
                 State::ExprParsedParenthesisClose => "ExprParsedParenthesisClose",
                 State::ExprResolvingDot => "ExprResolvingDot",
                 State::ExprParsedNegativeOperator => "ExprParsedNegativeOperator",
-                State::ExprParsingArray => "ParsingArray",
+                State::ExprParsingArray => "ExprParsingArray",
                 State::ExprParsedArray => "ExprParsedArray",
                 State::ParsingJavascriptSeparator => "ParsingJavascriptSeparator",
                 State::GatheringJavaScript => "GatheringJavaScript",
+                State::ExpectListenerHandlerArgsOpen => "ExpectListenerHandlerArgsOpen",
+                State::ExpectListenerClose => "ExpectListenerClose",
             }
         )
     }
@@ -157,6 +170,7 @@ pub(crate) enum Pipe {
     ParseBlockComment,
 
     ExpectBlockOpen,
+    ExpectAttrColon,
     ExpectSeparator,
     ExpectBlockClose,
 
@@ -184,14 +198,17 @@ pub(crate) enum Pipe {
     ParseForItemVar,
     ParseForInKeyword,
 
-    ExpectEventListenerOpenStart,
-    ParseEventListenerOpen,
-    ExpectEventListenerIdentifierStart,
-    ParseEventListenerIdentifier,
-    ExpectEventListenerIdentifierColon,
-    ExpectEventListenerClose,
-
-    ExpectAttrColon,
+    ExpectListenerOpenStart,
+    ParseListenerOpen,
+    ExpectListenerIdentifierStart,
+    ParseListenerIdentifier,
+    ExpectListenerIdentifierColon,
+    ExpectListenerHandlerStart,
+    ExpectListenerHandlerArgsOpen,
+    ExpectListenerHandlerArgsClose,
+    ParseListenerHandlerIdentifier,
+    ExpectListenerHandlerArgsSeparator,
+    ExpectListenerClose,
 
     // Expressions
     ExpectNumberStart,

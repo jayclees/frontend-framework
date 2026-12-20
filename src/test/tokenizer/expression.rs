@@ -234,12 +234,13 @@ fn decimal_0010_fail() -> Result<(), ErrorType> {
     assert!(result.is_err());
     assert_eq!(
         result.err().unwrap().msg(),
-        "ErrorType::Tokenizer: \
-        Pipeline finished unhandled. Unexpected token \".\".\n\
-        State history: [Start, ParsingBlock, ParsedAttrColon, ExprParsedNumber].\n\
-        p {\n    \
-        text: 1.2.3\n\
-        }:2:14"
+        "ErrorType::Tokenizer: Pipeline finished unhandled. Unexpected token \".\".
+State history: [Start, ParsingBlock, ParsedAttrColon, ExprParsedNumber].
+0001 | p {
+0002 |     text: 1.2.3
+err here -----------^
+0003 | }
+0004 | \n:2:14"
     );
     Ok(())
 }
@@ -324,12 +325,13 @@ fn neg_decimal_0010_fail() -> Result<(), ErrorType> {
     assert!(result.is_err());
     assert_eq!(
         result.err().unwrap().msg(),
-        "ErrorType::Tokenizer: \
-        Pipeline finished unhandled. Unexpected token \".\".\n\
-        State history: [Start, ParsingBlock, ParsedAttrColon, ExprParsedNumber].\n\
-        p {\n    \
-        text: -1.2.3\n\
-        }:2:15"
+        "ErrorType::Tokenizer: Pipeline finished unhandled. Unexpected token \".\".
+State history: [Start, ParsingBlock, ParsedAttrColon, ExprParsedNumber].
+0001 | p {
+0002 |     text: -1.2.3
+err here ------------^
+0003 | }
+0004 | \n:2:15"
     );
     Ok(())
 }

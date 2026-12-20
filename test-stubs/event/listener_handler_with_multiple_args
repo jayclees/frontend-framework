@@ -1,0 +1,1 @@
+a @[click: go_to("/my-page", true, 1)] { }

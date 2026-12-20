@@ -128,6 +128,14 @@ impl Tokenizer {
             Pipe::ExpectExprParenthesisOpen,
             Pipe::ExpectArrayOpen,
         ];
+        let expect_after_expr = vec![
+            (State::ExprParsedParenthesisOpen, Pipe::ExpectExprParenthesisClose),
+            (State::ExprParsingArray, Pipe::ExpectArrayClose),
+            (State::ParsingFunctionArgs, Pipe::ExpectFunctionParenthesisClose),
+            (State::ParsingDirective, Pipe::ExpectDirectiveClose),
+            (State::ParsingListenerHandlerArgs, Pipe::ExpectListenerHandlerArgsClose),
+            (State::ParsingBlock, Pipe::ExpectBlockClose),
+        ];
         fn c(mut a: Vec<Pipe>, mut b: Vec<Pipe>) -> Vec<Pipe> {
             a.append(&mut b);
             a
@@ -161,7 +169,7 @@ impl Tokenizer {
                     Pipe::ResolveIdentifierType,
                     Pipe::ExpectBlockOpen,
                     Pipe::ExpectDirectiveOpen,
-                    Pipe::ExpectEventListenerOpenStart,
+                    Pipe::ExpectListenerOpenStart,
                     Pipe::ExpectAttrColon,
                     Pipe::ExpectCommentStart,
                 ]),
@@ -170,13 +178,13 @@ impl Tokenizer {
                     Pipe::ExpectBlockOpen,
                     Pipe::ExpectAttrColon,
                     Pipe::ExpectDirectiveOpen,
-                    Pipe::ExpectEventListenerOpenStart,
+                    Pipe::ExpectListenerOpenStart,
                     Pipe::ExpectCommentStart,
                 ]),
                 State::ParsedBlockIdentifier => self.pipeline(vec![
                     Pipe::ExpectBlockOpen,
                     Pipe::ExpectDirectiveOpen,
-                    Pipe::ExpectEventListenerOpenStart,
+                    Pipe::ExpectListenerOpenStart,
                     Pipe::ExpectCommentStart,
                 ]),
                 State::ParsedAttrIdentifier => self.pipeline(vec![
@@ -240,7 +248,7 @@ impl Tokenizer {
                 ]),
 
                 // For directive...
-                State::ExpectForItemVarParenthesisOpenOrVarStart => self.pipeline(vec![
+                State::ExpectForItemVarParenthOrVarStart => self.pipeline(vec![
                     Pipe::ExpectCommentStart,
                     Pipe::ExpectForItemVarStart,
                     Pipe::ExpectForItemParenthesisOpen,
@@ -281,21 +289,45 @@ impl Tokenizer {
                 ]),
 
                 // Event listeners...
-                State::ParsingEventListenerOpen => self.pipeline(vec![
-                    Pipe::ParseEventListenerOpen
+                State::ParsingListenerOpen => self.pipeline(vec![
+                    Pipe::ParseListenerOpen
                 ]),
-                State::ParsedEventListenerOpen => self.pipeline(vec![
+                State::ParsedListenerOpen => self.pipeline(vec![
                     Pipe::ExpectCommentStart,
-                    Pipe::ExpectEventListenerIdentifierStart,
+                    Pipe::ExpectListenerIdentifierStart,
                 ]),
-                State::ParsingEventListenerIdentifier => self.pipeline(vec![
+                State::ParsingListenerIdentifier => self.pipeline(vec![
                     Pipe::ExpectCommentStart,
-                    Pipe::ParseEventListenerIdentifier,
-                    Pipe::ExpectEventListenerIdentifierColon,
+                    Pipe::ParseListenerIdentifier,
+                    Pipe::ExpectListenerIdentifierColon,
                 ]),
-                State::ParsedEventListenerIdentifier => self.pipeline(vec![
+                State::ParsedListenerIdentifier => self.pipeline(vec![
                     Pipe::ExpectCommentStart,
-                    Pipe::ExpectEventListenerIdentifierColon,
+                    Pipe::ExpectListenerIdentifierColon,
+                ]),
+                State::ExpectListenerHandlerStart => self.pipeline(vec![
+                    Pipe::ExpectCommentStart,
+                    Pipe::ExpectListenerHandlerStart,
+                ]),
+                State::ParsingListenerHandlerIdentifier => self.pipeline(vec![
+                    Pipe::ParseListenerHandlerIdentifier,
+                    Pipe::ExpectListenerHandlerArgsOpen,
+                ]),
+                State::ExpectListenerHandlerArgsOpen => self.pipeline(vec![
+                    Pipe::ExpectListenerHandlerArgsOpen,
+                ]),
+                State::ParsingListenerHandlerArgs => self.pipeline(c(expr_start.clone(), vec![
+                    Pipe::ExpectCommentStart,
+                    Pipe::ExpectListenerHandlerArgsSeparator,
+                    self.expect_conditional(vec![
+                        (State::ExprParsedParenthesisOpen, Pipe::ExpectExprParenthesisClose),
+                        (State::ExprParsingArray, Pipe::ExpectArrayClose),
+                    ]),
+                    Pipe::ExpectListenerHandlerArgsClose,
+                ])),
+                State::ExpectListenerClose => self.pipeline(vec![
+                    Pipe::ExpectCommentStart,
+                    Pipe::ExpectListenerClose,
                 ]),
 
                 // Expressions...
@@ -305,19 +337,13 @@ impl Tokenizer {
                     Pipe::ExpectOperatorStart,
                     Pipe::ExpectDot,
                     Pipe::ExpectSeparator,
-                    self.expect_close_type(vec![
-                        (State::ExprParsedParenthesisOpen, Pipe::ExpectExprParenthesisClose),
-                        (State::ExprParsingArray, Pipe::ExpectArrayClose),
-                        (State::ParsingFunctionArgs, Pipe::ExpectFunctionParenthesisClose),
-                        (State::ParsingDirective, Pipe::ExpectDirectiveClose),
-                        (State::ParsingBlock, Pipe::ExpectBlockClose),
-                    ]),
+                    self.expect_conditional(expect_after_expr.clone()),
                 ]),
                 State::ExprParsedNumber => self.pipeline(vec![
                     Pipe::ExpectSlash,
                     Pipe::ExpectOperatorStart,
                     Pipe::ExpectSeparator,
-                    self.expect_close_type(vec![
+                    self.expect_conditional(vec![
                         (State::ExprParsedParenthesisOpen, Pipe::ExpectExprParenthesisClose),
                         (State::ExprParsingArray, Pipe::ExpectArrayClose),
                         (State::ParsingFunctionArgs, Pipe::ExpectFunctionParenthesisClose),
@@ -330,13 +356,7 @@ impl Tokenizer {
                     Pipe::ExpectSlash,
                     Pipe::ExpectOperatorStart,
                     Pipe::ExpectSeparator,
-                    self.expect_close_type(vec![
-                        (State::ExprParsedParenthesisOpen, Pipe::ExpectExprParenthesisClose),
-                        (State::ExprParsingArray, Pipe::ExpectArrayClose),
-                        (State::ParsingFunctionArgs, Pipe::ExpectFunctionParenthesisClose),
-                        (State::ParsingDirective, Pipe::ExpectDirectiveClose),
-                        (State::ParsingBlock, Pipe::ExpectBlockClose),
-                    ]),
+                    self.expect_conditional(expect_after_expr.clone()),
                 ]),
                 State::ExprExpectStringStart => self.pipeline(vec![
                     Pipe::ExpectStringStart,
@@ -349,40 +369,21 @@ impl Tokenizer {
                     Pipe::ExpectConcatenationOperator,
                     Pipe::ExpectVarAccessor,
                     Pipe::ExpectSeparator,
-                    self.expect_close_type(vec![
-                        (State::ExprParsedParenthesisOpen, Pipe::ExpectExprParenthesisClose),
-                        (State::ExprParsingArray, Pipe::ExpectArrayClose),
-                        (State::ParsingDirective, Pipe::ExpectDirectiveClose),
-                        (State::ParsedEventListenerOpen, Pipe::ExpectEventListenerClose),
-                        (State::ParsingFunctionArgs, Pipe::ExpectFunctionParenthesisClose),
-                        (State::ParsingBlock, Pipe::ExpectBlockClose),
-                    ]),
+                    self.expect_conditional(expect_after_expr.clone()),
                 ]),
                 State::ExprParsingVarOrKeyword => self.pipeline(vec![
                     Pipe::ParseVarOrKeyword,
                     Pipe::ExpectSlash,
                     Pipe::ExpectVarAccessor,
                     Pipe::ExpectSeparator,
-                    self.expect_close_type(vec![
-                        (State::ExprParsedParenthesisOpen, Pipe::ExpectExprParenthesisClose),
-                        (State::ExprParsingArray, Pipe::ExpectArrayClose),
-                        (State::ParsingFunctionArgs, Pipe::ExpectFunctionParenthesisClose),
-                        (State::ParsingDirective, Pipe::ExpectDirectiveClose),
-                        (State::ParsingBlock, Pipe::ExpectBlockClose),
-                    ]),
+                    self.expect_conditional(expect_after_expr.clone()),
                 ]),
                 State::ExprParsedVarOrKeyword => self.pipeline(vec![
                     Pipe::ExpectOperatorStart,
                     Pipe::ExpectSlash,
                     Pipe::ExpectVarAccessor,
                     Pipe::ExpectSeparator,
-                    self.expect_close_type(vec![
-                        (State::ExprParsedParenthesisOpen, Pipe::ExpectExprParenthesisClose),
-                        (State::ExprParsingArray, Pipe::ExpectArrayClose),
-                        (State::ParsingFunctionArgs, Pipe::ExpectFunctionParenthesisClose),
-                        (State::ParsingDirective, Pipe::ExpectDirectiveClose),
-                        (State::ParsingBlock, Pipe::ExpectBlockClose),
-                    ]),
+                    self.expect_conditional(expect_after_expr.clone()),
                 ]),
                 State::ExprParsingOperator => self.pipeline(c(vec![
                     Pipe::ParseOperator,
@@ -397,26 +398,14 @@ impl Tokenizer {
                     Pipe::ExpectOperatorStart,
                     Pipe::ExpectVarAccessor,
                     Pipe::ExpectSeparator,
-                    self.expect_close_type(vec![
-                        (State::ExprParsedParenthesisOpen, Pipe::ExpectExprParenthesisClose),
-                        (State::ExprParsingArray, Pipe::ExpectArrayClose),
-                        (State::ParsingFunctionArgs, Pipe::ExpectFunctionParenthesisClose),
-                        (State::ParsingDirective, Pipe::ExpectDirectiveClose),
-                        (State::ParsingBlock, Pipe::ExpectBlockClose),
-                    ]),
+                    self.expect_conditional(expect_after_expr.clone()),
                 ]),
                 State::ExprResolvingDot => self.pipeline(vec![
                     Pipe::ResolveDot,
                     Pipe::ExpectFractionalNumberStart,
                     Pipe::ExpectVarOrKeywordStart,
                     Pipe::ExpectSeparator,
-                    self.expect_close_type(vec![
-                        (State::ExprParsedParenthesisOpen, Pipe::ExpectExprParenthesisClose),
-                        (State::ExprParsingArray, Pipe::ExpectArrayClose),
-                        (State::ParsingFunctionArgs, Pipe::ExpectFunctionParenthesisClose),
-                        (State::ParsingDirective, Pipe::ExpectDirectiveClose),
-                        (State::ParsingBlock, Pipe::ExpectBlockClose),
-                    ]),
+                    self.expect_conditional(expect_after_expr.clone()),
                 ]),
                 State::ExprParsedNegativeOperator => self.pipeline(vec![
                     Pipe::ExpectNumberStart,
@@ -429,13 +418,7 @@ impl Tokenizer {
                 State::ExprParsedArray => self.pipeline(vec![
                     Pipe::ExpectCommentStart,
                     Pipe::ExpectSeparator,
-                    self.expect_close_type(vec![
-                        (State::ExprParsedParenthesisOpen, Pipe::ExpectExprParenthesisClose),
-                        (State::ExprParsingArray, Pipe::ExpectArrayClose),
-                        (State::ParsingFunctionArgs, Pipe::ExpectFunctionParenthesisClose),
-                        (State::ParsingDirective, Pipe::ExpectDirectiveClose),
-                        (State::ParsingBlock, Pipe::ExpectBlockClose),
-                    ]),
+                    self.expect_conditional(expect_after_expr.clone()),
                 ]),
 
                 // Etc...
@@ -471,9 +454,9 @@ impl Tokenizer {
     }
 
     fn pipeline(&mut self, pipes: Vec<Pipe>) -> Result<(), ErrorType> {
-        // dbg!(self.state());
+        dbg!(self.state());
         for pipe in pipes {
-            // dbg!(&pipe);
+            dbg!(&pipe);
             #[rustfmt::skip]
             let result = match pipe {
                 Pipe::UNIMPLEMENTED => unimplemented!(),
@@ -487,6 +470,7 @@ impl Tokenizer {
                 Pipe::ParseBlockComment => self.parse_block_comment(),
                 Pipe::ExpectBlockOpen => self.expect_block_open(),
                 Pipe::ExpectBlockClose => self.expect_block_close(),
+                Pipe::ExpectAttrColon => self.expect_attr_colon(),
                 Pipe::ExpectSeparator => self.expect_separator(),
 
                 // Props
@@ -519,13 +503,17 @@ impl Tokenizer {
                 Pipe::ParseForInKeyword => self.parse_for_in_keyword(),
 
                 // Event listeners...
-                Pipe::ExpectEventListenerOpenStart => self.expect_event_listener_open_start(),
-                Pipe::ParseEventListenerOpen => self.parse_event_listener_open(),
-                Pipe::ExpectEventListenerIdentifierStart => self.expect_event_listener_identifier_start(),
-                Pipe::ParseEventListenerIdentifier => self.parse_event_listener_identifier(),
-                Pipe::ExpectEventListenerIdentifierColon => self.expect_event_listener_identifier_colon(),
-                Pipe::ExpectEventListenerClose => self.expect_event_listener_close(),
-                Pipe::ExpectAttrColon => self.expect_attr_colon(),
+                Pipe::ExpectListenerOpenStart => self.expect_listener_open_start(),
+                Pipe::ParseListenerOpen => self.parse_listener_open(),
+                Pipe::ExpectListenerIdentifierStart => self.expect_listener_identifier_start(),
+                Pipe::ParseListenerIdentifier => self.parse_listener_identifier(),
+                Pipe::ExpectListenerIdentifierColon => self.expect_listener_identifier_colon(),
+                Pipe::ExpectListenerClose => self.expect_listener_close(),
+                Pipe::ExpectListenerHandlerStart => self.expect_listener_handler_start(),
+                Pipe::ParseListenerHandlerIdentifier => self.parse_listener_handler_identifier(),
+                Pipe::ExpectListenerHandlerArgsOpen => self.expect_listener_args_open(),
+                Pipe::ExpectListenerHandlerArgsSeparator => self.expect_listener_handler_args_separator(),
+                Pipe::ExpectListenerHandlerArgsClose => self.expect_listener_handler_args_close(),
 
                 // Expressions
                 Pipe::ExpectStringStart => self.expect_string_start(),
@@ -572,7 +560,7 @@ State history: {:?}.
 {}:{}:{}"#,
                 self.char,
                 self.state_history,
-                self.resolve_source()?.trim_end(),
+                add_meta_info(self.resolve_source()?, self.line, self.column),
                 self.line,
                 self.column,
             )));
@@ -582,7 +570,7 @@ State history: {:?}.
     }
 
     /// Order matters
-    fn expect_close_type(&self, map: Vec<(State, Pipe)>) -> Pipe {
+    fn expect_conditional(&self, map: Vec<(State, Pipe)>) -> Pipe {
         for (state, pipe) in map {
             if self.state_history_has(state) {
                 return pipe;
@@ -960,6 +948,20 @@ State history: {:?}
         PipeResult::Continue
     }
 
+    fn expect_attr_colon(&mut self) -> PipeResult {
+        let char = self.char;
+
+        if char == ':' {
+            self.reset_buffer();
+            self.push_token(Kind::AttrColon);
+            self.pop_state_type(State::ParsedAttrIdentifier);
+            self.push_state(State::ParsedAttrColon, None);
+            return PipeResult::Handled;
+        }
+
+        PipeResult::Continue
+    }
+
     fn expect_separator(&mut self) -> PipeResult {
         let char = self.char;
 
@@ -970,6 +972,8 @@ State history: {:?}
                 self.push_token(Kind::ExprToken(ExprToken::ArrayItemSeparator))
             } else if self.state_history_has(State::ParsingFunctionArgs) {
                 self.push_token(Kind::FunctionArgSeparator)
+            } else if self.state_history_has(State::ParsingListenerHandlerArgs) {
+                self.push_token(Kind::EventListenerHandlerArgSeparator)
             } else if self.state_history_has(State::ParsingBlock) {
                 self.push_token(Kind::BlockItemSeparator)
             }
@@ -1175,7 +1179,7 @@ State history: {:?}
                 DirectiveValueType::None => self.push_state(State::ExpectDirectiveClose, None),
                 DirectiveValueType::String => self.push_state(State::ExprExpectStringStart, None),
                 DirectiveValueType::ForStatement => {
-                    self.push_state(State::ExpectForItemVarParenthesisOpenOrVarStart, None)
+                    self.push_state(State::ExpectForItemVarParenthOrVarStart, None)
                 }
             }
             return PipeResult::Handled;
@@ -1256,18 +1260,6 @@ State history: {:?}
         PipeResult::Continue
     }
 
-    fn expect_event_listener_open_start(&mut self) -> PipeResult {
-        let char = self.char;
-
-        if char == '@' {
-            self.reset_buffer();
-            self.push_state(State::ParsingEventListenerOpen, Some(char));
-            return PipeResult::Handled;
-        }
-
-        PipeResult::Continue
-    }
-
     // For directive...
 
     fn expect_for_item_var_start(&mut self) -> PipeResult {
@@ -1277,7 +1269,7 @@ State history: {:?}
             self.reset_buffer();
             self.pop_state_any(vec![
                 State::ExpectForItemVarStart,
-                State::ExpectForItemVarParenthesisOpenOrVarStart,
+                State::ExpectForItemVarParenthOrVarStart,
             ]);
             self.push_state(State::ParsingForItemVar, Some(char));
             return PipeResult::Handled;
@@ -1292,7 +1284,7 @@ State history: {:?}
         if char == '(' {
             self.reset_buffer();
             self.push_token(Kind::ForDirectiveParenthesisOpen);
-            self.pop_state_type(State::ExpectForItemVarParenthesisOpenOrVarStart);
+            self.pop_state_type(State::ExpectForItemVarParenthOrVarStart);
             self.push_state(State::ParsedForParenthesisOpen, None);
             self.push_state(State::ExpectForItemIndexVarStart, None);
             return PipeResult::Handled;
@@ -1402,34 +1394,46 @@ State history: {:?}
         }
     }
 
-    // End for directive...
+    // Event Listeners
 
-    fn parse_event_listener_open(&mut self) -> PipeResult {
+    fn expect_listener_open_start(&mut self) -> PipeResult {
         let char = self.char;
 
-        if char == '[' {
-            self.push_token(Kind::EventListenerOpen);
-            self.pop_state_type(State::ParsingEventListenerOpen);
-            self.push_state(State::ParsedEventListenerOpen, None);
-            return PipeResult::Handled;
-        }
-
-        PipeResult::ErrUnexpected
-    }
-
-    fn expect_event_listener_identifier_start(&mut self) -> PipeResult {
-        let char = self.char;
-
-        if char.is_ascii_alphabetic() {
+        if char == '@' {
             self.reset_buffer();
-            self.push_state(State::ParsingEventListenerIdentifier, Some(char));
+            self.push_state(State::ParsingListenerOpen, Some(char));
             return PipeResult::Handled;
         }
 
         PipeResult::Continue
     }
 
-    fn parse_event_listener_identifier(&mut self) -> PipeResult {
+    fn parse_listener_open(&mut self) -> PipeResult {
+        let char = self.char;
+
+        if char == '[' {
+            self.push_token(Kind::EventListenerOpen);
+            self.pop_state_type(State::ParsingListenerOpen);
+            self.push_state(State::ParsedListenerOpen, None);
+            return PipeResult::Handled;
+        }
+
+        PipeResult::ErrUnexpected
+    }
+
+    fn expect_listener_identifier_start(&mut self) -> PipeResult {
+        let char = self.char;
+
+        if char.is_ascii_alphabetic() {
+            self.reset_buffer();
+            self.push_state(State::ParsingListenerIdentifier, Some(char));
+            return PipeResult::Handled;
+        }
+
+        PipeResult::Continue
+    }
+
+    fn parse_listener_identifier(&mut self) -> PipeResult {
         let char = self.char;
 
         if char.is_ascii_alphanumeric() {
@@ -1438,48 +1442,107 @@ State history: {:?}
         }
 
         self.push_token(Kind::EventListenerIdentifier(self.buf.clone()));
-        self.pop_state_type(State::ParsingEventListenerIdentifier);
-        self.push_state(State::ParsedEventListenerIdentifier, None);
+        self.pop_state_type(State::ParsingListenerIdentifier);
+        self.push_state(State::ParsedListenerIdentifier, None);
 
         PipeResult::Continue
     }
 
-    fn expect_event_listener_identifier_colon(&mut self) -> PipeResult {
+    fn expect_listener_identifier_colon(&mut self) -> PipeResult {
         let char = self.char;
 
         if char == ':' {
             self.reset_buffer();
             self.push_token(Kind::EventListenerColon);
-            self.push_state(State::ExprExpectStringStart, None);
+            self.push_state(State::ExpectListenerHandlerStart, None);
             return PipeResult::Handled;
         }
 
         PipeResult::Continue
     }
 
-    fn expect_event_listener_close(&mut self) -> PipeResult {
+    fn expect_listener_close(&mut self) -> PipeResult {
         let char = self.char;
 
         if char == ']' {
             self.reset_buffer();
             self.push_token(Kind::EventListenerClose);
-            self.pop_state_type(State::ExprParsedString);
-            self.pop_state_type(State::ParsedEventListenerIdentifier);
-            self.pop_state_type(State::ParsedEventListenerOpen);
+            self.pop_state_type(State::ExpectListenerClose);
+            self.pop_state_type(State::ParsedListenerOpen);
             return PipeResult::Handled;
         }
 
         PipeResult::Continue
     }
 
-    fn expect_attr_colon(&mut self) -> PipeResult {
+    fn expect_listener_handler_start(&mut self) -> PipeResult {
         let char = self.char;
 
-        if char == ':' {
+        if is_valid_var_start(char) {
             self.reset_buffer();
-            self.push_token(Kind::AttrColon);
-            self.pop_state_type(State::ParsedAttrIdentifier);
-            self.push_state(State::ParsedAttrColon, None);
+            self.pop_state_type(State::ExpectListenerHandlerStart);
+            self.pop_state_type(State::ParsedListenerIdentifier);
+            self.push_state(State::ParsingListenerHandlerIdentifier, Some(char));
+            return PipeResult::Handled;
+        }
+
+        PipeResult::Continue
+    }
+
+    fn parse_listener_handler_identifier(&mut self) -> PipeResult {
+        let char = self.char;
+
+        if is_valid_var_char(char) {
+            self.buf.push(char);
+            return PipeResult::Handled;
+        }
+
+        self.push_token(Kind::EventListenerHandlerIdentifier(self.buf.clone()));
+        self.pop_state_type(State::ParsingListenerHandlerIdentifier);
+        self.push_state(State::ExpectListenerHandlerArgsOpen, None);
+
+        PipeResult::Continue
+    }
+
+    fn expect_listener_args_open(&mut self) -> PipeResult {
+        let char = self.char;
+
+        if char == '(' {
+            self.reset_buffer();
+            self.push_token(Kind::EventListenerHandlerOpen);
+            self.pop_state_type(State::ExpectListenerHandlerArgsOpen);
+            self.push_state(State::ParsingListenerHandlerArgs, None);
+            return PipeResult::Handled;
+        }
+
+        PipeResult::Continue
+    }
+
+    fn expect_listener_handler_args_separator(&mut self) -> PipeResult {
+        let char = self.char;
+
+        if char == ',' {
+            self.reset_buffer();
+            self.push_token(Kind::EventListenerHandlerArgSeparator);
+            self.pop_state_type(State::ExpectListenerHandlerArgsOpen);
+            self.push_state(State::ParsingListenerHandlerArgs, None);
+            return PipeResult::Handled;
+        }
+
+        PipeResult::Continue
+    }
+
+    fn expect_listener_handler_args_close(&mut self) -> PipeResult {
+        let char = self.char;
+
+        if char == ')' {
+            self.reset_buffer();
+            self.push_token(Kind::EventListenerHandlerClose);
+            if self.state_operand_parsed() {
+                self.pop_parsed_operand_state();
+            }
+            self.pop_state_type(State::ParsingListenerHandlerArgs);
+            self.push_state(State::ExpectListenerClose, None);
             return PipeResult::Handled;
         }
 

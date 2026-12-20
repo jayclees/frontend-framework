@@ -97,12 +97,14 @@ fn attribute_0011_fail() -> Result<(), ErrorType> {
     assert!(result.is_err());
     assert_eq!(
         result.err().unwrap().msg(),
-        "ErrorType::Tokenizer: Pipeline finished unhandled. Unexpected token \"c\".\n\
-        State history: [Start, ParsingBlock, ParsedAttrColon, ExprParsedString].\n\
-        Page {\n    \
-        class: \"test\"\n    \
-        class: \"test\"\n\
-        }:3:5",
+        "ErrorType::Tokenizer: Pipeline finished unhandled. Unexpected token \"c\".
+State history: [Start, ParsingBlock, ParsedAttrColon, ExprParsedString].
+0001 | Page {
+0002 |     class: \"test\"
+0003 |     class: \"test\"
+err here --^
+0004 | }
+0005 | \n:3:5",
     );
     Ok(())
 }
