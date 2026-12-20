@@ -1,6 +1,6 @@
 use crate::directive::Directive;
+use crate::event_listener::EventListener;
 use crate::function::Function;
-use crate::tokenizer::event_listener::EventListener;
 use crate::tree_builder::TreeItem;
 use crate::tree_builder::block::{Attr, Block, Prop};
 use crate::tree_builder::infix::Infix;

@@ -2,8 +2,8 @@ use crate::component::ComponentType;
 use crate::config::Config;
 use crate::directive::Directive;
 use crate::error::ErrorType;
+use crate::event_listener::EventListener;
 use crate::function::Function;
-use crate::tokenizer::event_listener::EventListener;
 use crate::tree_builder::postfix::{Postfix, ValueType};
 use serde_json::Value;
 

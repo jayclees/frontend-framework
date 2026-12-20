@@ -5,12 +5,11 @@ pub(crate) mod postfix;
 pub(crate) mod transformer;
 pub(crate) mod tree;
 
-use crate::config::Config;
 use crate::directive::Directive;
 use crate::directive::for_directive::{ForDirective, Receiving};
 use crate::error::ErrorType;
-use crate::function::{Function, PropsFunction};
-use crate::tokenizer::event_listener::EventListener;
+use crate::event_listener::EventListener;
+use crate::function::Function;
 use crate::tokenizer::token::{Kind, Token};
 use crate::tree_builder::block::TreeItem;
 use crate::tree_builder::item_builder::{AttrBuilder, BlockBuilder, PropBuilder, TreeItemBuilder};

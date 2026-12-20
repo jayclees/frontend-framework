@@ -1,6 +1,7 @@
 mod component;
 mod config;
 mod directive;
+mod event_listener;
 mod error;
 mod function;
 mod generator;
@@ -36,6 +37,7 @@ type Response = Result<Html<String>, ErrorType>;
 
 #[tokio::main]
 async fn main() {
+    // todo support different run modes. one as a server, one as a command
     let args = Args::parse();
     let root = args.source_root;
     let config = Config::new(PathBuf::from(root));
