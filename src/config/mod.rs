@@ -1,21 +1,23 @@
 mod std_components;
 
+use crate::Env;
 use crate::component::ComponentType;
 use crate::config::std_components::app;
 use crate::error::ErrorType;
 use std::path::PathBuf;
-use serde_json::{Map, Value};
 
 #[derive(Debug)]
 pub struct Config {
+    env: Env,
     lang: String,
     root: PathBuf,
     component_registry: Vec<ComponentType>,
 }
 
 impl Config {
-    pub fn new(lang: String, root: PathBuf) -> Self {
+    pub fn new(env: Env, lang: String, root: PathBuf) -> Self {
         Self {
+            env,
             lang: lang.clone(),
             root,
             component_registry: vec![],
@@ -25,6 +27,7 @@ impl Config {
     #[cfg(test)]
     pub fn testing() -> Self {
         Self {
+            env: Env::Dev,
             lang: "en".to_owned(),
             root: PathBuf::from("test-stubs"),
             component_registry: vec![],
@@ -62,11 +65,13 @@ impl Config {
             .position(|component| component.id() == id);
 
         if let Some(index) = found {
-            // Build it if not built yet.
-            if let Some(component_type) = self.component_registry.get_mut(index)
-                && !component_type.built()
-            {
-                component_type.build()?;
+            // Build it if not built yet, or if in dev mode, build it always.
+            if let Some(component_type) = self.component_registry.get_mut(index) {
+                if !component_type.built() {
+                    component_type.build()?;
+                } else if let Env::Dev = self.env {
+                    component_type.build()?;
+                }
             }
 
             return Ok(self.component_registry.get(index));

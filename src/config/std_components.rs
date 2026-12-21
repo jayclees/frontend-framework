@@ -15,7 +15,16 @@ html {
         @slot("body")
 
         script { src: framework_src, type: "module" }
+        @slot("scripts")
     }
 }"#,
+    );
+}
+
+
+pub(super) fn router_link(config: &mut Config) {
+    config.register_component_internal(
+        "RouterLink",
+        r#"a [click: __go_to(link)] { @text(\"link\") }}"#,
     );
 }

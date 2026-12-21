@@ -20,7 +20,7 @@ use crate::run::run;
 use axum::response::Html;
 use axum::routing::post;
 use axum::{Json, Router};
-use clap::Parser;
+use clap::{Parser, ValueEnum};
 use serde::Deserialize;
 use serde_json::Value;
 use std::fs::read_to_string;
@@ -32,27 +32,36 @@ use tokio::sync::Mutex;
 #[derive(Parser, Debug)]
 #[command(version, about, long_about = None)]
 struct Args {
+    #[arg(short, long, help = "Default: dev")]
+    env: Option<Env>,
+
+    #[arg(short, long, help = "Default: en")]
+    lang: Option<String>,
+
     #[arg(short, long, default_value = "view.config.json")]
     config: PathBuf,
 
-    #[arg(short, long, default_value = "0.0.0.0")]
-    host: String,
+    #[arg(short, long, help = "Default: 0.0.0.0")]
+    host: Option<String>,
 
-    #[arg(short, long, default_value = "3131")]
-    port: u16,
+    #[arg(short, long, help = "Default: 3131")]
+    port: Option<u16>,
 
-    #[arg(short, long)]
-    source_root: PathBuf,
+    #[arg(short, long, help = "Source root for your template files.")]
+    source_root: Option<PathBuf>,
 
-    #[arg(short, long)]
+    #[arg(short, long, help = "Data to be passed into your templates.")]
     data: Option<String>,
 }
 
 #[derive(Deserialize, Debug)]
 struct ConfigSchema {
+    env: Option<Env>,
     lang: Option<String>,
     source_root: Option<PathBuf>,
     dist_path: PathBuf,
+    host: Option<String>,
+    port: Option<u16>,
     components: Vec<ComponentDefinition>,
 }
 
@@ -60,6 +69,12 @@ struct ConfigSchema {
 struct ComponentDefinition {
     tag: String,
     path: PathBuf,
+}
+
+#[derive(Debug, Clone, ValueEnum, Deserialize)]
+enum Env {
+    Dev,
+    Prod,
 }
 
 #[derive(Deserialize, Debug)]
@@ -71,21 +86,31 @@ struct RenderPayload {
 type Response = Result<Html<String>, ErrorType>;
 
 #[tokio::main]
-async fn main() {
+async fn main() -> Result<(), ErrorType> {
     // todo support different run modes. one as a server, one as a command
-    let args = Args::parse();
-    // let root = args.source_root;
+    let cli_args = Args::parse();
     let user_config: ConfigSchema =
-        serde_json::from_str(read_to_string(args.config).unwrap().as_str()).unwrap();
+        serde_json::from_str(read_to_string(&cli_args.config).unwrap().as_str()).unwrap();
+    let source_root = if let Some(source_root) = cli_args.source_root {
+        source_root
+    } else if let Some(source_root) = user_config.source_root {
+        source_root
+    } else {
+        return Err(ErrorType::generic(
+            format!("You must pass --source-root argument or define it in {}", cli_args.config.display())
+        ));
+    };
     let mut config = Config::new(
-        user_config.lang.unwrap_or("en".to_owned()),
-        user_config.source_root.unwrap_or(args.source_root),
+        cli_args.env.unwrap_or(user_config.env.unwrap_or(Env::Dev)),
+        cli_args
+            .lang
+            .unwrap_or(user_config.lang.unwrap_or("en".to_owned())),
+        source_root,
     );
     config.register_internal_components();
     for component in user_config.components {
         config.register_component(component.tag, component.path);
     }
-    // config.register_component_internal("RouterLink", "a [click: go_to(link)] { @text(\"link\") }}");
     let config = Arc::new(Mutex::new(config));
     // todo create internal state that updates over time which handles the js framework generation
 
@@ -105,8 +130,15 @@ async fn main() {
         }),
     );
 
-    let addr = format!("{}:{}", args.host, args.port);
+    let addr = format!(
+        "{}:{}",
+        cli_args
+            .host
+            .unwrap_or(user_config.host.unwrap_or("0.0.0.0".to_owned())),
+        cli_args.port.unwrap_or(user_config.port.unwrap_or(3131))
+    );
     let listener = TcpListener::bind(&addr).await.unwrap();
     println!("Starting server at http://{addr}...");
     axum::serve(listener, app).await.unwrap();
+    Ok(())
 }

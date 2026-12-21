@@ -228,45 +228,6 @@ impl TreeBuilder {
         Ok(Tree::new(std::mem::take(&mut self.items)))
     }
 
-    // fn active_attr_builder(&mut self) -> &mut AttrBuilder {
-    //     match &mut self.type_builder {
-    //         TypeBuilder::Attr(attr_builder) => attr_builder,
-    //         TypeBuilder::None => panic!("Should be set."),
-    //         _ => panic!("Unhandled builder."),
-    //     }
-    // }
-
-    // fn active_attr_builder_take(&mut self) -> AttrBuilder {
-    //     match self.type_builder.take() {
-    //         TypeBuilder::Attr(attr_builder) => attr_builder,
-    //         TypeBuilder::None => panic!("Should be set."),
-    //         _ => panic!("Unhandled builder."),
-    //     }
-    // }
-
-    // fn active_prop_builder(&mut self) -> &mut PropBuilder {
-    //     match &mut self.type_builder {
-    //         TypeBuilder::Prop(prop_builder) => prop_builder,
-    //         TypeBuilder::None => panic!("Should be set."),
-    //         _ => panic!("Unhandled builder."),
-    //     }
-    // }
-
-    // fn active_prop_builder_take(&mut self) -> PropBuilder {
-    //     match self.type_builder.take() {
-    //         TypeBuilder::Prop(prop_builder) => prop_builder,
-    //         TypeBuilder::None => panic!("Should be set."),
-    //         _ => panic!("Unhandled builder."),
-    //     }
-    // }
-
-    fn active_directive(&mut self) -> &mut Directive {
-        match &mut self.type_builder {
-            TypeBuilder::Directive(directive) => directive,
-            TypeBuilder::None => panic!("Should be set."),
-            _ => panic!("Unhandled builder."),
-        }
-    }
 
     fn active_directive_take(&mut self) -> Directive {
         match self.type_builder.take() {
@@ -287,14 +248,6 @@ impl TreeBuilder {
     fn active_listener_take(&mut self) -> EventListener {
         match self.type_builder.take() {
             TypeBuilder::Listener(listener) => listener,
-            TypeBuilder::None => panic!("Should be set."),
-            _ => panic!("Unhandled builder."),
-        }
-    }
-
-    fn active_function(&mut self) -> &mut Function {
-        match &mut self.type_builder {
-            TypeBuilder::Function(func) => func,
             TypeBuilder::None => panic!("Should be set."),
             _ => panic!("Unhandled builder."),
         }
