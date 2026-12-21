@@ -24,6 +24,7 @@ pub struct Block {
     event_listeners: Vec<EventListener>,
     component_transmuted: bool,
     is_phantom: bool,
+    replaced_slot: Option<String>,
 }
 
 impl Block {
@@ -46,6 +47,7 @@ impl Block {
             event_listeners,
             component_transmuted: false,
             is_phantom: false,
+            replaced_slot: None,
         }
     }
 
@@ -60,6 +62,7 @@ impl Block {
             event_listeners: vec![],
             component_transmuted: false,
             is_phantom: true,
+            replaced_slot: None,
         }
     }
 
@@ -222,6 +225,17 @@ impl Block {
         // self.directives = other.directives_take();
         // self.event_listeners = other.event_listeners_take();
         self.original_tag = other.original_tag_take();
+    }
+
+    pub fn set_replaced_slot(&mut self, slot_target: String) {
+        self.replaced_slot = Some(slot_target);
+    }
+
+    pub fn filled_this_slot(&mut self, slot_target: &String) -> bool {
+        if let Some(name) = &self.replaced_slot {
+            return name == slot_target;
+        }
+        false
     }
 }
 

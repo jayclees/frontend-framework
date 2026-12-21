@@ -132,16 +132,26 @@ impl Transformer {
                 let mut component_tree = component.tree();
 
                 for child in block.children_take() {
-                    if let TreeItem::Block(child) = child
+                    if let TreeItem::Block(mut child) = child
                         && let Some(Directive::Slot(directive)) = child.slot_directive()
                     {
                         let target = directive.target();
-                        let slot = self.find_slot_target(&mut component_tree, &target.to_lowercase());
+                        let slot = self.find_slot_target(
+                            &mut component_tree,
+                            &target.to_lowercase(),
+                            component.id(),
+                        )?;
                         if let Some(slot) = slot {
+                            child.set_replaced_slot(target.to_owned());
                             *slot = TreeItem::Block(child);
                         } else {
+                            // This can happen if you have two slots with the same
+                            // name trying to transmute into the same slot.
+                            // todo don't replace slot function, rather create a phantom block with metadata?
+                            // todo or add metadata to the block itself.
                             return Err(ErrorType::transformer(format!(
-                                "No slot target \"{target}\" found."
+                                "No slot target \"{target}\" found in {} component.",
+                                component.id(),
                             )));
                         }
                     }
@@ -162,24 +172,32 @@ impl Transformer {
         &self,
         component_tree: &'a mut [TreeItem],
         target: &String,
-    ) -> Option<&'a mut TreeItem> {
+        component_id: &str,
+    ) -> Result<Option<&'a mut TreeItem>, ErrorType> {
         for item in component_tree.iter_mut() {
             match item {
                 TreeItem::Block(block) => {
-                    let result = self.find_slot_target(block.children_mut(), target);
+                    if block.filled_this_slot(target) {
+                        return Err(ErrorType::transformer(format!(
+                            "This slot \"{target}\" was already replaced in {component_id} component."
+                        )));
+                    }
+
+                    let result =
+                        self.find_slot_target(block.children_mut(), target, component_id)?;
                     if result.is_some() {
-                        return result;
+                        return Ok(result);
                     };
                 }
                 TreeItem::Function(Function::Slot(func)) => {
                     if &func.name().to_lowercase() == target {
-                        return Some(item);
+                        return Ok(Some(item));
                     }
                 }
                 TreeItem::Function(_) => {}
             }
         }
-        None
+        Ok(None)
     }
 
     fn parse_includes(&self, tree: &mut [TreeItem], config: &mut Config) -> Result<(), ErrorType> {
