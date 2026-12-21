@@ -202,7 +202,13 @@ fn use_page_component_that_extends_app() -> Result<(), ErrorType> {
     )?;
     assert_eq!(
         html,
-        r#"<!doctype html><html><head><title>test app</title></head><body><h1>foobar</h1><script src="/dist/framework.mjs" type="module"></script></body></html>"#,
+        "<!doctype html>\
+        <html lang=\"en\">\
+        <head><title>test app</title></head>\
+        <body>\
+        <h1>foobar</h1><script src=\"/dist/framework.mjs\" type=\"module\"></script>\
+        </body>\
+        </html>",
     );
     Ok(())
 }

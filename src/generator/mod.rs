@@ -33,7 +33,7 @@ impl Generator {
         state: &Value,
         config: &mut Config,
     ) -> Result<String, ErrorType> {
-        self.render_blocks(tree.inner(), vec![state], config)?;
+        self.render_blocks(tree.inner(), vec![&globals(config), state], config)?;
 
         Ok(std::mem::take(&mut self.html))
     }
@@ -375,4 +375,12 @@ fn is_self_closing(tag: &str) -> bool {
             | "track"
             | "wbr"
     )
+}
+
+fn globals(config: &mut Config) -> Value {
+    let mut globals = Map::new();
+    let mut config_obj = Map::new();
+    config_obj.insert("lang".to_owned(), Value::String(config.lang().to_owned()));
+    globals.insert("__config".to_owned(), Value::Object(config_obj));
+    Value::Object(globals)
 }

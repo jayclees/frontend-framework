@@ -190,10 +190,10 @@ impl Part {
 pub(crate) fn query_display(query: &[ExprToken]) -> String {
     query
         .iter()
+        .filter(|q| matches!(q, ExprToken::Var(_) | ExprToken::VarAccessorVar(_)))
         .map(|q| match q {
-            ExprToken::Var(str) => str.to_owned(),
-            ExprToken::VarAccessorDot => ".".to_owned(),
-            _ => panic!("Invalid token in query vec."),
+            ExprToken::Var(str) | ExprToken::VarAccessorVar(str) => str.to_owned(),
+            _ => unreachable!()
         })
         .collect::<Vec<String>>()
         .join(".")

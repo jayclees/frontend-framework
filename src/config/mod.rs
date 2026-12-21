@@ -4,6 +4,7 @@ use crate::component::ComponentType;
 use crate::config::std_components::app;
 use crate::error::ErrorType;
 use std::path::PathBuf;
+use serde_json::{Map, Value};
 
 #[derive(Debug)]
 pub struct Config {
@@ -15,12 +16,12 @@ pub struct Config {
 impl Config {
     pub fn new(lang: String, root: PathBuf) -> Self {
         Self {
-            lang,
+            lang: lang.clone(),
             root,
             component_registry: vec![],
         }
     }
-    
+
     #[cfg(test)]
     pub fn testing() -> Self {
         Self {
@@ -28,6 +29,10 @@ impl Config {
             root: PathBuf::from("test-stubs"),
             component_registry: vec![],
         }
+    }
+
+    pub(crate) fn lang(&self) -> &String {
+        &self.lang
     }
 
     pub fn root(&self) -> &PathBuf {
