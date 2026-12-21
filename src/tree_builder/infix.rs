@@ -1,4 +1,3 @@
-use std::ops::Deref;
 use crate::tokenizer::token::{ExprToken, Operator};
 use crate::tree_builder::postfix::{Part, Postfix};
 
@@ -52,14 +51,12 @@ impl Infix {
                 | ExprToken::Null => {
                     self.infix.push(Part::Operand(expr_tok));
                     None
-                },
+                }
                 ExprToken::Operator(op) => {
                     self.infix.push(Part::Operator(op));
                     None
                 }
-                ExprToken::Var(_)
-                | ExprToken::VarAccessorVar(_)
-                | ExprToken::VarAccessorDot => {
+                ExprToken::Var(_) | ExprToken::VarAccessorVar(_) | ExprToken::VarAccessorDot => {
                     self.var_query_buffer.push(expr_tok);
                     None
                 }
@@ -71,7 +68,7 @@ impl Infix {
                 ExprToken::ArrayOpen => {
                     self.arr_item = Some(Box::new(Infix::new()));
                     None
-                },
+                }
                 ExprToken::ArrayItemSeparator => {
                     if self.arr_item.is_none() {
                         Some(expr_tok)
@@ -92,7 +89,7 @@ impl Infix {
                         None
                     }
                 }
-            }
+            };
         }
 
         None

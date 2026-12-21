@@ -5,15 +5,27 @@ use crate::config::std_components::app;
 use crate::error::ErrorType;
 use std::path::PathBuf;
 
+#[derive(Debug)]
 pub struct Config {
+    lang: String,
     root: PathBuf,
     component_registry: Vec<ComponentType>,
 }
 
 impl Config {
-    pub fn new(root: PathBuf) -> Self {
+    pub fn new(lang: String, root: PathBuf) -> Self {
         Self {
+            lang,
             root,
+            component_registry: vec![],
+        }
+    }
+    
+    #[cfg(test)]
+    pub fn testing() -> Self {
+        Self {
+            lang: "en".to_owned(),
+            root: PathBuf::from("test-stubs"),
             component_registry: vec![],
         }
     }

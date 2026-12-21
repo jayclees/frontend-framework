@@ -1,0 +1,7 @@
+App {
+    >title: "test app",
+    >description: "description",
+    >framework_src: "/dist/framework.mjs",
+    template [slot: "head"] [flat] {}
+    template [slot: "body"] [flat] { @slot("content") }
+}

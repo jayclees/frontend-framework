@@ -22,6 +22,7 @@ use else_directive::ElseDirective;
 use else_if_directive::ElseIfDirective;
 use for_directive::ForDirective;
 use if_directive::IfDirective;
+use serde::Serialize;
 use serde_json::Value;
 use std::fmt::Debug;
 

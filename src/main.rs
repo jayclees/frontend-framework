@@ -29,17 +29,29 @@ use std::sync::Arc;
 use tokio::net::TcpListener;
 use tokio::sync::Mutex;
 
-#[derive(Deserialize, Debug)]
-struct RenderPayload {
-    view: String,
-    data: Value,
-}
+#[derive(Parser, Debug)]
+#[command(version, about, long_about = None)]
+struct Args {
+    #[arg(short, long, default_value = "view.config.json")]
+    config: PathBuf,
 
-type Response = Result<Html<String>, ErrorType>;
+    #[arg(short, long, default_value = "0.0.0.0")]
+    host: String,
+
+    #[arg(short, long, default_value = "3131")]
+    port: u16,
+
+    #[arg(short, long)]
+    source_root: PathBuf,
+
+    #[arg(short, long)]
+    data: Option<String>,
+}
 
 #[derive(Deserialize, Debug)]
 struct ConfigSchema {
-    source_root: PathBuf,
+    lang: Option<String>,
+    source_root: Option<PathBuf>,
     dist_path: PathBuf,
     components: Vec<ComponentDefinition>,
 }
@@ -50,14 +62,25 @@ struct ComponentDefinition {
     path: PathBuf,
 }
 
+#[derive(Deserialize, Debug)]
+struct RenderPayload {
+    view: String,
+    data: Value,
+}
+
+type Response = Result<Html<String>, ErrorType>;
+
 #[tokio::main]
 async fn main() {
     // todo support different run modes. one as a server, one as a command
     let args = Args::parse();
-    let root = args.source_root;
+    // let root = args.source_root;
     let user_config: ConfigSchema =
         serde_json::from_str(read_to_string(args.config).unwrap().as_str()).unwrap();
-    let mut config = Config::new(PathBuf::from(root));
+    let mut config = Config::new(
+        user_config.lang.unwrap_or("en".to_owned()),
+        user_config.source_root.unwrap_or(args.source_root),
+    );
     config.register_internal_components();
     for component in user_config.components {
         config.register_component(component.tag, component.path);
@@ -86,23 +109,4 @@ async fn main() {
     let listener = TcpListener::bind(&addr).await.unwrap();
     println!("Starting server at http://{addr}...");
     axum::serve(listener, app).await.unwrap();
-}
-
-#[derive(Parser, Debug)]
-#[command(version, about, long_about = None)]
-struct Args {
-    #[arg(short, long, default_value = "view.config.json")]
-    config: PathBuf,
-
-    #[arg(short, long, default_value = "0.0.0.0")]
-    host: String,
-
-    #[arg(short, long, default_value = "3131")]
-    port: u16,
-
-    #[arg(short, long)]
-    source_root: String,
-
-    #[arg(short, long)]
-    data: Option<String>,
 }

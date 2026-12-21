@@ -128,40 +128,31 @@ impl Transformer {
         if let TreeItem::Block(block) = item
             && let Some(component) = block.component_type(config)?
         {
-            let mut component_tree = component.tree();
+            if !block.is_transmuted() {
+                let mut component_tree = component.tree();
 
-            for child in block.children_take() {
-                if let TreeItem::Block(child) = child
-                    && let Some(Directive::Slot(directive)) = child.slot_directive()
-                {
-                    let target = directive.target();
-                    let slot = self.find_slot_target(&mut component_tree, &target.to_lowercase());
-                    match slot {
-                        Some(slot) => *slot = TreeItem::Block(child),
-                        None => {
+                for child in block.children_take() {
+                    if let TreeItem::Block(child) = child
+                        && let Some(Directive::Slot(directive)) = child.slot_directive()
+                    {
+                        let target = directive.target();
+                        let slot = self.find_slot_target(&mut component_tree, &target.to_lowercase());
+                        if let Some(slot) = slot {
+                            *slot = TreeItem::Block(child);
+                        } else {
                             return Err(ErrorType::transformer(format!(
                                 "No slot target \"{target}\" found."
                             )));
                         }
                     }
                 }
-            }
 
-            if component_tree.len() == 1 {
-                let mut new_item = component_tree.pop().unwrap();
-                if let TreeItem::Block(new_block) = &mut new_item {
-                    new_block.steal(block);
-                    new_block.set_transmuted(true);
-                }
-
-                *item = new_item;
-            } else if component_tree.is_empty() {
                 block.set_phantom(true);
-            } else {
                 block.set_transmuted(true);
-                block.set_phantom(true);
                 block.set_children(component_tree);
             }
+
+            self.transmute_components(block.children_mut(), config)?;
         }
 
         Ok(())

@@ -119,7 +119,7 @@ impl Postfix {
                         })
                     }
                     buffer.push(Value::Array(evaluated))
-                },
+                }
                 Part::ArrOperand(_) => unreachable!(),
                 operand => {
                     dbg!(&operand);

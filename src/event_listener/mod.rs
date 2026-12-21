@@ -11,7 +11,7 @@ impl EventListener {
 
     pub fn set_handler(&mut self, id: String) -> Result<(), &str> {
         if self.handler.is_some() {
-            return Err("Can only set handler once.")
+            return Err("Can only set handler once.");
         }
         self.handler = Some(id);
         Ok(())

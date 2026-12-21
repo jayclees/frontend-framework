@@ -1695,7 +1695,9 @@ State history: {:?}
             self.last_token().kind(),
             Kind::ExprToken(ExprToken::VarAccessorDot)
         ) {
-            return PipeResult::Err("Cannot use reserved keyword as var field accessor.".to_owned());
+            return PipeResult::Err(
+                "Cannot use reserved keyword as var field accessor.".to_owned(),
+            );
         }
 
         match self.buf.to_lowercase().as_str() {

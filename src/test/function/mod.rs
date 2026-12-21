@@ -6,7 +6,7 @@ use std::path::PathBuf;
 
 #[test]
 fn test_prop_data_injection() -> Result<(), ErrorType> {
-    let mut config = Config::new(PathBuf::from("test-stubs"));
+    let mut config = Config::testing();
     config.register_component(
         "Post".to_owned(),
         PathBuf::from("function/component/post_component_receive_props"),

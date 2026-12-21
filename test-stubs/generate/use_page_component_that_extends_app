@@ -1,0 +1,5 @@
+PageThatUsesApp {
+    template [slot: "content"] [flat] {
+        h1 { @text("foobar") }
+    }
+}

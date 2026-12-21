@@ -138,13 +138,13 @@ impl Generator {
                                 .to_owned()
                         ));
                     }
-                    Function::Slot(_) => {
+                    Function::Slot(slot_func) => {
                         // todo add more info
                         // add slot name, line/column, child/parent info to message
-                        return Err(ErrorType::generator(
-                            "Unhandled slot function. Must have accompanying `slot` directive from child view."
-                                .to_owned()
-                        ));
+                        return Err(ErrorType::generator(format!(
+                            "Unhandled slot function \"{}\". Must have accompanying `slot` directive from child view.",
+                            slot_func.name()
+                        )));
                     }
                     Function::Include(_) => panic!("Unhandled include function."),
                     Function::Props(_) => { /* Do nothing. */ }

@@ -1,9 +1,9 @@
 use crate::tokenizer::token::Token;
-use std::fmt::Formatter;
-use axum::http::StatusCode;
 use axum::Json;
+use axum::http::StatusCode;
 use axum::response::IntoResponse;
-use serde_json::{json, Value};
+use serde_json::json;
+use std::fmt::Formatter;
 
 pub(crate) enum ErrorType {
     Generic(GenericError),
@@ -44,8 +44,12 @@ impl ErrorType {
         match self {
             ErrorType::Generic(err) => format!("ErrorType::Generic: {}", err.msg.to_owned()),
             ErrorType::Tokenizer(err) => format!("ErrorType::Tokenizer: {}", err.msg.to_owned()),
-            ErrorType::TreeBuilder(err) => format!("ErrorType::TreeBuilder: {}", err.msg.to_owned()),
-            ErrorType::Transformer(err) => format!("ErrorType::Transformer: {}", err.msg.to_owned()),
+            ErrorType::TreeBuilder(err) => {
+                format!("ErrorType::TreeBuilder: {}", err.msg.to_owned())
+            }
+            ErrorType::Transformer(err) => {
+                format!("ErrorType::Transformer: {}", err.msg.to_owned())
+            }
             ErrorType::Generator(err) => format!("ErrorType::Generator: {}", err.msg.to_owned()),
             ErrorType::Expression(err) => format!("ErrorType::Expression: {}", err.msg.to_owned()),
         }
@@ -54,10 +58,14 @@ impl ErrorType {
 
 impl IntoResponse for ErrorType {
     fn into_response(self) -> axum::response::Response {
-        (StatusCode::INTERNAL_SERVER_ERROR, Json(json!({
-            "status": StatusCode::INTERNAL_SERVER_ERROR.as_u16(),
-            "message": self.msg(),
-        }))).into_response()
+        (
+            StatusCode::INTERNAL_SERVER_ERROR,
+            Json(json!({
+                "status": StatusCode::INTERNAL_SERVER_ERROR.as_u16(),
+                "message": self.msg(),
+            })),
+        )
+            .into_response()
     }
 }
 

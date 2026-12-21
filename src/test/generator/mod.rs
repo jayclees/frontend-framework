@@ -6,7 +6,7 @@ use std::path::PathBuf;
 
 #[test]
 fn basic_html() -> Result<(), ErrorType> {
-    let mut config = Config::new(PathBuf::from("test-stubs"));
+    let mut config = Config::testing();
     let html = generate("generate/basic_html", &mut config, &json!({}))?;
     assert_eq!(html, "<div></div>");
     Ok(())
@@ -14,7 +14,7 @@ fn basic_html() -> Result<(), ErrorType> {
 
 #[test]
 fn html_attr() -> Result<(), ErrorType> {
-    let mut config = Config::new(PathBuf::from("test-stubs"));
+    let mut config = Config::testing();
     let html = generate("generate/html_attr", &mut config, &json!({}))?;
     assert_eq!(html, "<div class=\"foo\"></div>");
     Ok(())
@@ -22,7 +22,7 @@ fn html_attr() -> Result<(), ErrorType> {
 
 #[test]
 fn html_nested() -> Result<(), ErrorType> {
-    let mut config = Config::new(PathBuf::from("test-stubs"));
+    let mut config = Config::testing();
     let html = generate("generate/html_nested", &mut config, &json!({}))?;
     assert_eq!(html, "<div class=\"foo\"><p></p></div>");
     Ok(())
@@ -30,7 +30,7 @@ fn html_nested() -> Result<(), ErrorType> {
 
 #[test]
 fn html_nested_attr() -> Result<(), ErrorType> {
-    let mut config = Config::new(PathBuf::from("test-stubs"));
+    let mut config = Config::testing();
     let html = generate("generate/html_nested_attr", &mut config, &json!({}))?;
     assert_eq!(html, r#"<div class="foo"><p id="bar"></p></div>"#);
     Ok(())
@@ -38,7 +38,7 @@ fn html_nested_attr() -> Result<(), ErrorType> {
 
 #[test]
 fn html_nested_attr_deep() -> Result<(), ErrorType> {
-    let mut config = Config::new(PathBuf::from("test-stubs"));
+    let mut config = Config::testing();
     let html = generate("generate/html_nested_attr_deep", &mut config, &json!({}))?;
     assert_eq!(
         html,
@@ -49,7 +49,7 @@ fn html_nested_attr_deep() -> Result<(), ErrorType> {
 
 #[test]
 fn basic_extend() -> Result<(), ErrorType> {
-    let mut config = Config::new(PathBuf::from("test-stubs"));
+    let mut config = Config::testing();
     let html = generate("generate/basic_extend", &mut config, &json!({}))?;
     assert_eq!(html, r#"<div><p>hello world</p></div>"#);
     Ok(())
@@ -57,7 +57,7 @@ fn basic_extend() -> Result<(), ErrorType> {
 
 #[test]
 fn extend_nested() -> Result<(), ErrorType> {
-    let mut config = Config::new(PathBuf::from("test-stubs"));
+    let mut config = Config::testing();
     let html = generate("generate/extend_nested", &mut config, &json!({}))?;
     assert_eq!(
         html,
@@ -68,7 +68,7 @@ fn extend_nested() -> Result<(), ErrorType> {
 
 #[test]
 fn basic_slot_component() -> Result<(), ErrorType> {
-    let mut config = Config::new(PathBuf::from("test-stubs"));
+    let mut config = Config::testing();
     config.register_component(
         "BasicWithSlot".to_owned(),
         PathBuf::from("generate/component/basic_with_slot_component"),
@@ -84,7 +84,7 @@ fn basic_slot_component() -> Result<(), ErrorType> {
 
 #[test]
 fn use_profile_card_component() -> Result<(), ErrorType> {
-    let mut config = Config::new(PathBuf::from("test-stubs"));
+    let mut config = Config::testing();
     config.register_component(
         "ProfileCard".to_owned(),
         PathBuf::from("generate/component/profile_card_component"),
@@ -103,7 +103,7 @@ fn use_profile_card_component() -> Result<(), ErrorType> {
 
 #[test]
 fn use_profile_card_component_in_page() -> Result<(), ErrorType> {
-    let mut config = Config::new(PathBuf::from("test-stubs"));
+    let mut config = Config::testing();
     config.register_component(
         "Page".to_owned(),
         PathBuf::from("generate/component/page_component"),
@@ -126,7 +126,7 @@ fn use_profile_card_component_in_page() -> Result<(), ErrorType> {
 
 #[test]
 fn plain_include() -> Result<(), ErrorType> {
-    let mut config = Config::new(PathBuf::from("test-stubs"));
+    let mut config = Config::testing();
     let html = generate("generate/plain_include", &mut config, &json!({}))?;
     assert_eq!(html, r#"<p>foo</p>"#);
     Ok(())
@@ -134,7 +134,7 @@ fn plain_include() -> Result<(), ErrorType> {
 
 #[test]
 fn nested_include() -> Result<(), ErrorType> {
-    let mut config = Config::new(PathBuf::from("test-stubs"));
+    let mut config = Config::testing();
     let html = generate("generate/nested_include", &mut config, &json!({}))?;
     assert_eq!(
         html,
@@ -145,7 +145,7 @@ fn nested_include() -> Result<(), ErrorType> {
 
 #[test]
 fn use_component_with_include() -> Result<(), ErrorType> {
-    let mut config = Config::new(PathBuf::from("test-stubs"));
+    let mut config = Config::testing();
     config.register_component(
         "ComponentWithInclude".to_owned(),
         PathBuf::from("generate/component/component_with_include"),
@@ -161,7 +161,7 @@ fn use_component_with_include() -> Result<(), ErrorType> {
 
 #[test]
 fn use_include_with_component() -> Result<(), ErrorType> {
-    let mut config = Config::new(PathBuf::from("test-stubs"));
+    let mut config = Config::testing();
     config.register_component(
         "Foobar".to_owned(),
         PathBuf::from("generate/component/foobar_component"),
@@ -177,12 +177,32 @@ fn use_include_with_component() -> Result<(), ErrorType> {
 
 #[test]
 fn use_internal_component() -> Result<(), ErrorType> {
-    let mut config = Config::new(PathBuf::from("test-stubs"));
+    let mut config = Config::testing();
     config.register_component_internal(
         "RouterLink",
         "a { href: \"/about\", @text(\"about page\") }",
     );
     let html = generate("generate/use_internal_component", &mut config, &json!({}))?;
     assert_eq!(html, r#"<a href="/about">about page</a>"#,);
+    Ok(())
+}
+
+#[test]
+fn use_page_component_that_extends_app() -> Result<(), ErrorType> {
+    let mut config = Config::testing();
+    config.register_internal_components();
+    config.register_component(
+        "PageThatUsesApp".to_owned(),
+        PathBuf::from("generate/component/page_component_that_uses_app"),
+    );
+    let html = generate(
+        "generate/use_page_component_that_extends_app",
+        &mut config,
+        &json!({}),
+    )?;
+    assert_eq!(
+        html,
+        r#"<!doctype html><html><head><title>test app</title></head><body><h1>foobar</h1><script src="/dist/framework.mjs" type="module"></script></body></html>"#,
+    );
     Ok(())
 }
