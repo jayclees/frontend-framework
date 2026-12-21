@@ -70,8 +70,8 @@ fn extend_nested() -> Result<(), ErrorType> {
 fn basic_slot_component() -> Result<(), ErrorType> {
     let mut config = Config::new(PathBuf::from("test-stubs"));
     config.register_component(
-        "BasicWithSlot",
-        PathBuf::from("test-stubs/generate/component/basic_with_slot_component"),
+        "BasicWithSlot".to_owned(),
+        PathBuf::from("generate/component/basic_with_slot_component"),
     );
     let html = generate(
         "generate/use_basic_with_slot_component",
@@ -86,8 +86,8 @@ fn basic_slot_component() -> Result<(), ErrorType> {
 fn use_profile_card_component() -> Result<(), ErrorType> {
     let mut config = Config::new(PathBuf::from("test-stubs"));
     config.register_component(
-        "ProfileCard",
-        PathBuf::from("test-stubs/generate/component/profile_card_component"),
+        "ProfileCard".to_owned(),
+        PathBuf::from("generate/component/profile_card_component"),
     );
     let html = generate(
         "generate/use_profile_card_component",
@@ -105,12 +105,12 @@ fn use_profile_card_component() -> Result<(), ErrorType> {
 fn use_profile_card_component_in_page() -> Result<(), ErrorType> {
     let mut config = Config::new(PathBuf::from("test-stubs"));
     config.register_component(
-        "Page",
-        PathBuf::from("test-stubs/generate/component/page_component"),
+        "Page".to_owned(),
+        PathBuf::from("generate/component/page_component"),
     );
     config.register_component(
-        "ProfileCard",
-        PathBuf::from("test-stubs/generate/component/profile_card_component"),
+        "ProfileCard".to_owned(),
+        PathBuf::from("generate/component/profile_card_component"),
     );
     let html = generate(
         "generate/use_profile_card_component_in_page",
@@ -147,8 +147,8 @@ fn nested_include() -> Result<(), ErrorType> {
 fn use_component_with_include() -> Result<(), ErrorType> {
     let mut config = Config::new(PathBuf::from("test-stubs"));
     config.register_component(
-        "ComponentWithInclude",
-        PathBuf::from("test-stubs/generate/component/component_with_include"),
+        "ComponentWithInclude".to_owned(),
+        PathBuf::from("generate/component/component_with_include"),
     );
     let html = generate(
         "generate/use_component_with_include",
@@ -163,8 +163,8 @@ fn use_component_with_include() -> Result<(), ErrorType> {
 fn use_include_with_component() -> Result<(), ErrorType> {
     let mut config = Config::new(PathBuf::from("test-stubs"));
     config.register_component(
-        "Foobar",
-        PathBuf::from("test-stubs/generate/component/foobar_component"),
+        "Foobar".to_owned(),
+        PathBuf::from("generate/component/foobar_component"),
     );
     let html = generate(
         "generate/use_include_with_component",

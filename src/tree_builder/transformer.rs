@@ -1,4 +1,3 @@
-use axum::http::header::ORIGIN;
 use crate::config::Config;
 use crate::directive::Directive;
 use crate::error::ErrorType;
@@ -192,11 +191,7 @@ impl Transformer {
         None
     }
 
-    fn parse_includes(
-        &self,
-        tree: &mut [TreeItem],
-        config: &mut Config,
-    ) -> Result<(), ErrorType> {
+    fn parse_includes(&self, tree: &mut [TreeItem], config: &mut Config) -> Result<(), ErrorType> {
         for item in tree {
             match item {
                 TreeItem::Function(Function::Include(func)) => {

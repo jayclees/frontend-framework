@@ -1,7 +1,7 @@
 mod std_components;
 
 use crate::component::ComponentType;
-use crate::config::std_components::{app, page};
+use crate::config::std_components::app;
 use crate::error::ErrorType;
 use std::path::PathBuf;
 
@@ -31,10 +31,11 @@ impl Config {
             .push(ComponentType::internal(id.to_owned(), source))
     }
 
-    pub fn register_component(&mut self, id: &'static str, source: PathBuf) {
+    pub fn register_component(&mut self, id: String, source: PathBuf) {
         // todo disallow using standard html5 tags for component names
-        self.component_registry
-            .push(ComponentType::new(id.to_owned(), source))
+        let mut path = self.root.clone();
+        path.push(source);
+        self.component_registry.push(ComponentType::new(id, path))
     }
 
     pub fn get_component_type(&mut self, id: &String) -> Result<Option<&ComponentType>, ErrorType> {
