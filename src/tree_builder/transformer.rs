@@ -1,3 +1,4 @@
+use crate::component::ComponentType;
 use crate::config::Config;
 use crate::directive::Directive;
 use crate::error::ErrorType;
@@ -109,11 +110,13 @@ impl Transformer {
         config: &mut Config,
     ) -> Result<(), ErrorType> {
         for item in tree.iter_mut() {
-            self.transmute_component(item, config)?;
             if let TreeItem::Block(block) = item {
-                for child in block.children_mut() {
-                    self.transmute_component(child, config)?;
+                if let Some(component) = block.component_type(config)?
+                    && !block.is_transmuted()
+                {
+                    self.transmute_component(block, component)?;
                 }
+                self.transmute_components(block.children_mut(), config)?;
             }
         }
 
@@ -122,48 +125,40 @@ impl Transformer {
 
     fn transmute_component(
         &self,
-        item: &mut TreeItem,
-        config: &mut Config,
+        block: &mut Block,
+        component: &ComponentType,
     ) -> Result<(), ErrorType> {
-        if let TreeItem::Block(block) = item
-            && let Some(component) = block.component_type(config)?
-        {
-            if !block.is_transmuted() {
-                let mut component_tree = component.tree();
+        let mut component_tree = component.tree();
 
-                for child in block.children_take() {
-                    if let TreeItem::Block(mut child) = child
-                        && let Some(Directive::Slot(directive)) = child.slot_directive()
-                    {
-                        let target = directive.target();
-                        let slot = self.find_slot_target(
-                            &mut component_tree,
-                            &target.to_lowercase(),
-                            component.id(),
-                        )?;
-                        if let Some(slot) = slot {
-                            child.set_replaced_slot(target.to_owned());
-                            *slot = TreeItem::Block(child);
-                        } else {
-                            // This can happen if you have two slots with the same
-                            // name trying to transmute into the same slot.
-                            // todo don't replace slot function, rather create a phantom block with metadata?
-                            // todo or add metadata to the block itself.
-                            return Err(ErrorType::transformer(format!(
-                                "No slot target \"{target}\" found in {} component.",
-                                component.id(),
-                            )));
-                        }
-                    }
+        for child in block.children_take() {
+            if let TreeItem::Block(mut child) = child
+                && let Some(Directive::Slot(directive)) = child.slot_directive()
+            {
+                let target = directive.target();
+                let slot = self.find_slot_target(
+                    &mut component_tree,
+                    &target.to_lowercase(),
+                    component.id(),
+                )?;
+                if let Some(slot) = slot {
+                    child.set_replaced_slot(target.to_owned());
+                    *slot = TreeItem::Block(child);
+                } else {
+                    // This can happen if you have two slots with the same
+                    // name trying to transmute into the same slot.
+                    // todo don't replace slot function, rather create a phantom block with metadata?
+                    // todo or add metadata to the block itself.
+                    return Err(ErrorType::transformer(format!(
+                        "No slot target \"{target}\" found in {} component.",
+                        component.id(),
+                    )));
                 }
-
-                block.set_phantom(true);
-                block.set_transmuted(true);
-                block.set_children(component_tree);
             }
-
-            self.transmute_components(block.children_mut(), config)?;
         }
+
+        block.set_phantom(true);
+        block.set_transmuted(true);
+        block.set_children(component_tree);
 
         Ok(())
     }
