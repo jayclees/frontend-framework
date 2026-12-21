@@ -144,6 +144,30 @@ fn nested_include() -> Result<(), ErrorType> {
 }
 
 #[test]
+fn include_with_multiple_root_items() -> Result<(), ErrorType> {
+    let mut config = Config::testing();
+    let html = generate(
+        "generate/include_with_multiple_root_items",
+        &mut config,
+        &json!({}),
+    )?;
+    assert_eq!(html, r#"<p>item 1</p><p>item 2</p><p>item 3</p>"#);
+    Ok(())
+}
+
+#[test]
+fn include_into_block_with_multiple_root_items() -> Result<(), ErrorType> {
+    let mut config = Config::testing();
+    let html = generate(
+        "generate/include_into_block_with_multiple_root_items",
+        &mut config,
+        &json!({}),
+    )?;
+    assert_eq!(html, r#"<section><p>item 1</p><p>item 2</p><p>item 3</p></section>"#);
+    Ok(())
+}
+
+#[test]
 fn use_component_with_include() -> Result<(), ErrorType> {
     let mut config = Config::testing();
     config.register_component(

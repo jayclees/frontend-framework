@@ -212,11 +212,9 @@ impl Transformer {
                     } else if include_tree.is_empty() {
                         *item = TreeItem::Block(Block::phantom(None, None))
                     } else if !include_tree.is_empty() {
-                        todo!(
-                            "create \"phantom\" block that will be removed \
-                            during render and add component tree items to it."
-                        )
-                        // todo also create test for include file with multiple root children
+                        let mut phantom = Block::phantom(None, None);
+                        phantom.set_children(include_tree);
+                        *item = TreeItem::Block(phantom);
                     }
                 }
                 TreeItem::Block(block) => {
