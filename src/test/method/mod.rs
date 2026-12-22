@@ -7,7 +7,7 @@ use crate::test::generate;
 fn array_len() -> Result<(), ErrorType> {
     let mut config = Config::testing();
     let html = generate("method/array_len", &mut config, &json!({
-        "array": ["a", "b", "c", "d", "e"],
+        "array": ["a", "b", "c", "d"],
     }))?;
     assert_eq!(html, r#"<p>4</p>"#);
     Ok(())

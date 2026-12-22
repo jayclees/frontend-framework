@@ -3,6 +3,7 @@ mod config;
 mod directive;
 mod error;
 mod event_listener;
+mod expression;
 mod function;
 mod generator;
 mod helper;
@@ -96,9 +97,10 @@ async fn main() -> Result<(), ErrorType> {
     } else if let Some(source_root) = user_config.source_root {
         source_root
     } else {
-        return Err(ErrorType::generic(
-            format!("You must pass --source-root argument or define it in {}", cli_args.config.display())
-        ));
+        return Err(ErrorType::generic(format!(
+            "You must pass --source-root argument or define it in {}",
+            cli_args.config.display()
+        )));
     };
     let mut config = Config::new(
         cli_args.env.unwrap_or(user_config.env.unwrap_or(Env::Dev)),

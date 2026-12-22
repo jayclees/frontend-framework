@@ -1,8 +1,8 @@
 use crate::directive::{add_expr_token, evaluate_is_true};
 use crate::error::ErrorType;
+use crate::expression::infix::Infix;
+use crate::expression::postfix::Postfix;
 use crate::tokenizer::token::ExprToken;
-use crate::tree_builder::infix::Infix;
-use crate::tree_builder::postfix::Postfix;
 use serde_json::Value;
 
 #[derive(Debug, Clone)]

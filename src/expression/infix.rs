@@ -1,15 +1,11 @@
+use crate::expression::postfix::Postfix;
+use crate::expression::{MethodCall, Part, VarQueryPart};
 use crate::tokenizer::token::{ExprToken, Operator};
-use crate::tree_builder::postfix::{Part, Postfix, VarQueryPart};
 
 #[derive(Debug, Clone)]
 pub(crate) struct Infix {
     infix: Vec<Part>,
-    // var_query_buffer: Vec<VarQueryPart>,
-    // method_call: Option<MethodCall>,
-    // arr_buffer: Vec<Infix>,
-    // arr_item: Option<Box<Infix>>,
     part_builders: Vec<PartBuilder>,
-    closed: bool,
     converted: bool,
 }
 
@@ -25,7 +21,6 @@ impl Infix {
         Infix {
             infix: vec![],
             part_builders: vec![],
-            closed: false,
             converted: false,
         }
     }
@@ -151,108 +146,6 @@ impl Infix {
         }
     }
 
-    // pub fn add(&mut self, expr_tok: ExprToken) -> Option<ExprToken> {
-    //     if self.closed {
-    //         return Some(expr_tok);
-    //     }
-    //
-    //     // If there are inner array infix items, attempt to add to them. If it fails, add to self.
-    //     let returned = if let Some(arr_item) = self.arr_item.as_mut() {
-    //         arr_item.add(expr_tok)
-    //     } else {
-    //         Some(expr_tok)
-    //     };
-    //
-    //     if let Some(expr_tok) = returned {
-    //         if !matches!(
-    //             expr_tok,
-    //             ExprToken::Var(_)
-    //                 | ExprToken::FieldAccessorVar(_)
-    //                 | ExprToken::FieldAccessorDot
-    //                 | ExprToken::MethodArgOpen
-    //                 | ExprToken::MethodArgSeparator
-    //                 | ExprToken::MethodArgClose
-    //         ) {
-    //             self.process_var_query_buffer();
-    //         }
-    //
-    //         match expr_tok {
-    //             ExprToken::String(_)
-    //             | ExprToken::Number(_)
-    //             | ExprToken::True
-    //             | ExprToken::False
-    //             | ExprToken::Null => {
-    //                 self.infix.push(Part::Operand(expr_tok));
-    //             }
-    //             ExprToken::Operator(op) => {
-    //                 self.infix.push(Part::Operator(op));
-    //             }
-    //             ExprToken::Var(_)
-    //             | ExprToken::FieldAccessorVar(_)
-    //             | ExprToken::FieldAccessorDot => {
-    //                 if !matches!(expr_tok, ExprToken::FieldAccessorDot) {
-    //                     self.var_query_buffer.push(VarQueryPart::Var(expr_tok));
-    //                 }
-    //             }
-    //             ExprToken::UnresolvedDot => unreachable!(),
-    //             ExprToken::BracketAccessorOpen => todo!(),
-    //             ExprToken::BracketAccessorClose => todo!(),
-    //             ExprToken::FunctionArgsOpen => todo!(),
-    //             ExprToken::FunctionArgsClose => todo!(),
-    //             ExprToken::ArrayOpen => {
-    //                 self.arr_item = Some(Box::new(Infix::new()));
-    //             }
-    //             ExprToken::ArrayItemSeparator => {
-    //                 if self.arr_item.is_none() {
-    //                     return Some(expr_tok);
-    //                 } else {
-    //                     self.arr_buffer.push(*self.arr_item.take().unwrap());
-    //                     self.arr_item = Some(Box::new(Infix::new()));
-    //                 }
-    //             }
-    //             ExprToken::ArrayClose => {
-    //                 if self.arr_item.is_none() {
-    //                     return Some(expr_tok);
-    //                 } else {
-    //                     self.arr_buffer.push(*self.arr_item.take().unwrap());
-    //                     self.infix
-    //                         .push(Part::ArrOperand(std::mem::take(&mut self.arr_buffer)));
-    //                     self.closed = true;
-    //                 }
-    //             }
-    //             ExprToken::MethodArgOpen => {
-    //                 let last = match self.var_query_buffer.pop() {
-    //                     Some(VarQueryPart::Var(expr_tok)) => expr_tok,
-    //                     _ => unreachable!(),
-    //                 };
-    //                 self.method_call = Some(MethodCall {
-    //                     identifier: last.string_trimmed(),
-    //                     args: vec![],
-    //                 });
-    //             }
-    //             ExprToken::MethodArgSeparator => {}
-    //             ExprToken::MethodArgClose => {
-    //                 let method_call = match self.method_call.take() {
-    //                     Some(method_call) => method_call,
-    //                     None => unreachable!(),
-    //                 };
-    //                 self.var_query_buffer
-    //                     .push(VarQueryPart::MethodCall(method_call));
-    //             }
-    //         };
-    //     }
-    //
-    //     None
-    // }
-
-    fn convert_conditional(&mut self) -> Option<Postfix> {
-        if self.infix.is_empty() {
-            return None;
-        }
-
-        Some(self.convert())
-    }
-
     pub fn convert(&mut self) -> Postfix {
         // Process remaining items in buffer
         self.process_var_query_builder();
@@ -337,34 +230,18 @@ impl Infix {
         Postfix::new(postfix)
     }
 
+    fn convert_conditional(&mut self) -> Option<Postfix> {
+        if self.infix.is_empty() {
+            return None;
+        }
+        Some(self.convert())
+    }
+
     fn process_var_query_builder(&mut self) {
         if let Some(builder) = self.part_builders.pop()
             && let PartBuilder::VarQuery(query) = builder
         {
             self.infix.push(Part::VarQuery(query));
         }
-    }
-
-    // fn set_array_item_infix(&mut self) {
-    //     self.arr_item = Some(Box::new(Infix::new()));
-    // }
-}
-
-#[derive(Debug, Clone)]
-pub(super) struct MethodCall {
-    identifier: String,
-    args: Vec<Postfix>,
-    arg_buffer: Option<Infix>,
-}
-
-impl MethodCall {
-    pub(super) fn identifier(&self) -> &String {
-        &self.identifier
-    }
-
-    pub(super) fn args_display(&self) -> String {
-        let str = String::new();
-        for vec in &self.args {}
-        str
     }
 }

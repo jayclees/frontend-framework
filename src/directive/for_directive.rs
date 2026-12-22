@@ -1,7 +1,8 @@
 use crate::error::ErrorType;
+use crate::expression::ValueType;
+use crate::expression::infix::Infix;
+use crate::expression::postfix::Postfix;
 use crate::tokenizer::token::ExprToken;
-use crate::tree_builder::infix::Infix;
-use crate::tree_builder::postfix::{Postfix, ValueType};
 use serde_json::{Value, json};
 use std::assert_matches;
 

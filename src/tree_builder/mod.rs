@@ -1,7 +1,5 @@
 pub mod block;
-pub(crate) mod infix;
 mod item_builder;
-pub(crate) mod postfix;
 pub(crate) mod transformer;
 pub(crate) mod tree;
 
@@ -10,7 +8,7 @@ use crate::directive::for_directive::{ForDirective, Receiving};
 use crate::error::ErrorType;
 use crate::event_listener::EventListener;
 use crate::function::Function;
-use crate::tokenizer::token::{ExprToken, Kind, Token};
+use crate::tokenizer::token::{Kind, Token};
 use crate::tree_builder::block::TreeItem;
 use crate::tree_builder::item_builder::{AttrBuilder, BlockBuilder, PropBuilder, TreeItemBuilder};
 use crate::tree_builder::tree::Tree;
@@ -227,7 +225,6 @@ impl TreeBuilder {
 
         Ok(Tree::new(std::mem::take(&mut self.items)))
     }
-
 
     fn active_directive_take(&mut self) -> Directive {
         match self.type_builder.take() {

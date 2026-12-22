@@ -3,8 +3,9 @@ use crate::config::Config;
 use crate::directive::Directive;
 use crate::error::ErrorType;
 use crate::event_listener::EventListener;
+use crate::expression::ValueType;
+use crate::expression::postfix::Postfix;
 use crate::function::Function;
-use crate::tree_builder::postfix::{Postfix, ValueType};
 use serde_json::Value;
 
 #[derive(Debug, Clone)]

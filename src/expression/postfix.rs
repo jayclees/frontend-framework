@@ -1,7 +1,7 @@
 use crate::error::ErrorType;
+use crate::expression::{Part, ValueType, VarQueryPart};
 use crate::helper::value_as_string;
 use crate::tokenizer::token::{ExprToken, Operator};
-use crate::tree_builder::infix::{Infix, MethodCall};
 use serde_json::{Number, Value};
 
 /// Read:
@@ -137,55 +137,6 @@ impl Postfix {
     }
 }
 
-#[derive(Debug, Clone)]
-pub(crate) enum Part {
-    Operand(ExprToken),
-    VarQuery(Vec<VarQueryPart>),
-    ArrOperand(Vec<Postfix>),
-    Operator(Operator),
-}
-
-// impl Part {
-//     pub(crate) fn append_var_part(&mut self, token: ExprToken) {
-//         match self {
-//             Part::VarQuery(vec) => match token {
-//                 ExprToken::Var(_) => {
-//                     if vec.is_empty() {
-//                         vec.push(token);
-//                     } else {
-//                         panic!("Cannot add ExprToken::Var to non empty vec here.")
-//                     }
-//                 }
-//                 ExprToken::FieldAccessorDot => match vec.last() {
-//                     Some(ExprToken::Var(_) | ExprToken::FieldAccessorVar(_)) => {
-//                         vec.push(token);
-//                     }
-//                     _ => {
-//                         dbg!(&vec);
-//                         panic!("Cannot push {token} to vec.")
-//                     }
-//                 },
-//                 ExprToken::FieldAccessorVar(_) => {
-//                     if let Some(ExprToken::FieldAccessorDot) = vec.last() {
-//                         vec.push(token);
-//                     } else {
-//                         dbg!(&vec);
-//                         panic!("Cannot push {token} to vec.")
-//                     }
-//                 }
-//                 _ => {
-//                     dbg!(&vec, token);
-//                     panic!("Invalid state.")
-//                 }
-//             },
-//             Part::Operand(_) => {}
-//             Part::Operator(_) => {}
-//             Part::ArrOperand(_) => {}
-//             Part::ArrOperandConverted(_) => {}
-//         }
-//     }
-// }
-
 pub(crate) fn query_display(query: &[VarQueryPart]) -> String {
     query
         .iter()
@@ -195,18 +146,6 @@ pub(crate) fn query_display(query: &[VarQueryPart]) -> String {
         })
         .collect::<Vec<String>>()
         .join(".")
-}
-
-#[derive(Debug, Clone)]
-pub(crate) enum VarQueryPart {
-    Var(String),
-    MethodCall(MethodCall),
-}
-
-#[derive(Debug)]
-pub(crate) enum ValueType<'state> {
-    Reference(&'state Value),
-    New(Value),
 }
 
 fn add(left: Value, right: Value) -> Value {
