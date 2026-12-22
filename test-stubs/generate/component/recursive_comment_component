@@ -1,0 +1,8 @@
+div {
+    p { @text(comment.body) }
+    section [for: (i, child) in comment.children] {
+        Comment {
+            >comment: child,
+        }
+    }
+}

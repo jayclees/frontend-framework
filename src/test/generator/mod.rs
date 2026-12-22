@@ -163,7 +163,10 @@ fn include_into_block_with_multiple_root_items() -> Result<(), ErrorType> {
         &mut config,
         &json!({}),
     )?;
-    assert_eq!(html, r#"<section><p>item 1</p><p>item 2</p><p>item 3</p></section>"#);
+    assert_eq!(
+        html,
+        r#"<section><p>item 1</p><p>item 2</p><p>item 3</p></section>"#
+    );
     Ok(())
 }
 
@@ -207,7 +210,7 @@ fn use_internal_component() -> Result<(), ErrorType> {
         "a { href: \"/about\", @text(\"about page\") }",
     );
     let html = generate("generate/use_internal_component", &mut config, &json!({}))?;
-    assert_eq!(html, r#"<a href="/about">about page</a>"#,);
+    assert_eq!(html, r#"<a href="/about">about page</a>"#);
     Ok(())
 }
 
@@ -236,3 +239,43 @@ fn use_page_component_that_extends_app() -> Result<(), ErrorType> {
     );
     Ok(())
 }
+
+// #[test]
+// fn use_recursive_comment_component() -> Result<(), ErrorType> {
+//     let mut config = Config::testing();
+//     config.register_component(
+//         "Comment".to_owned(),
+//         PathBuf::from("generate/component/recursive_comment_component"),
+//     );
+//     let html = generate("generate/use_recursive_comment_component", &mut config, &json!({
+//         "comment": {
+//             "body": "level 1",
+//             "children": [
+//                 {
+//                     "body": "level 2 - 1",
+//                     "children": [
+//                        {
+//                             "body": "level 3 - 1",
+//                             "children": []
+//                         }
+//                     ]
+//                 },
+//                 {
+//                     "body": "level 2 - 2",
+//                     "children": [
+//                        {
+//                             "body": "level 3 - 2",
+//                             "children": []
+//                         },
+//                         {
+//                             "body": "level 3 - 3",
+//                             "children": []
+//                         },
+//                     ]
+//                 },
+//             ]
+//         }
+//     }))?;
+//     assert_eq!(html, r#"test"#,);
+//     Ok(())
+// }

@@ -3,6 +3,7 @@ mod expression;
 mod function;
 mod generator;
 mod javascript;
+mod method;
 mod tokenizer;
 
 use crate::config::Config;

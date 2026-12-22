@@ -56,7 +56,6 @@ pub enum State {
     ParsingFunctionIdentifier,
     ExpectFunctionParenthesisOpen,
     ParsingFunctionArgs,
-    ExpectFunctionArgCommaOrClose,
 
     // Expressions
     ExprParsingNumber,
@@ -65,6 +64,7 @@ pub enum State {
     ExprExpectStringStart,
     ExprParsingString,
     ExprParsedString,
+    ExprExpectVarOrKeywordStart,
     ExprParsingVarOrKeyword,
     ExprParsedVarOrKeyword,
     ExprParsingOperator,
@@ -76,6 +76,10 @@ pub enum State {
     ExprParsedNegativeOperator,
     ExprParsingArray,
     ExprParsedArray,
+
+    // Methods
+    ParsingMethodArgs,
+    ParsedMethod,
 
     ParsingJavascriptSeparator,
     GatheringJavaScript,
@@ -125,7 +129,6 @@ impl Display for State {
                 State::ParsingFunctionIdentifier => "ParsingFunctionIdentifier",
                 State::ExpectFunctionParenthesisOpen => "ExpectFunctionParenthesisOpen",
                 State::ParsingFunctionArgs => "ParsingFunctionArgs",
-                State::ExpectFunctionArgCommaOrClose => "ExpectFunctionArgCommaOrClose",
                 State::ExprParsingNumber => "ExprParsingNumber",
                 State::ExprParsingFractionalNumber => "ExprParsingFractionalNumber",
                 State::ExprParsedNumber => "ExprParsedNumber",
@@ -147,6 +150,9 @@ impl Display for State {
                 State::GatheringJavaScript => "GatheringJavaScript",
                 State::ExpectListenerHandlerArgsOpen => "ExpectListenerHandlerArgsOpen",
                 State::ExpectListenerClose => "ExpectListenerClose",
+                State::ParsingMethodArgs => "ParsingMethodArgs",
+                State::ExprExpectVarOrKeywordStart => "ExprExpectVarOrKeywordStart",
+                State::ParsedMethod => "ParsedMethod",
             }
         )
     }
@@ -181,7 +187,7 @@ pub(crate) enum Pipe {
     ExpectFunctionStart,
     ParseFunctionIdentifier,
     ExpectFunctionParenthesisOpen,
-    ExpectFunctionArgComma,
+    ExpectFunctionArgSeparator,
 
     ExpectDirectiveOpen,
     ExpectDirectiveIdentifierStart,
@@ -235,9 +241,15 @@ pub(crate) enum Pipe {
     ExpectArrayClose,
     ExpectArrayItemSeparator,
 
+    // Methods
+    ExpectMethodAccessorDot,
+    ExpectMethodArgsOpen,
+    ExpectMethodArgSeparator,
+    ExpectMethodArgsClose,
+
     // JavaScript section
     ExpectJavaScriptSeparatorStart,
     ParseJavaScriptSeparator,
     GatherJavaScript,
-    ExpectFunctionParenthesisClose,
+    ExpectFunctionArgsClose,
 }

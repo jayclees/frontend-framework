@@ -1,7 +1,7 @@
 use crate::error::ErrorType;
 use crate::helper::value_as_string;
 use crate::tokenizer::token::{ExprToken, Operator};
-use crate::tree_builder::infix::Infix;
+use crate::tree_builder::infix::{Infix, MethodCall};
 use serde_json::{Number, Value};
 
 /// Read:
@@ -36,17 +36,14 @@ impl Postfix {
             .filter(|p| matches!(p, Part::Operator(_)))
             .collect::<Vec<&Part>>()
             .is_empty();
-        if no_operations && let Some(Part::VarOperand(query)) = self.postfix.first() {
-            let val = match resolve_var_value(query, states) {
-                Some(val) => val,
-                None => {
-                    return Err(ErrorType::expression(format!(
-                        "Variable query ({}) not found in data.",
-                        query_display(query)
-                    )));
-                }
+        if no_operations && let Some(Part::VarQuery(query)) = self.postfix.first() {
+            return match resolve_var_value(query, states) {
+                Some(val) => Ok(val),
+                None => Err(ErrorType::expression(format!(
+                    "Variable query ({}) not found in data.",
+                    query_display(query)
+                ))),
             };
-            return Ok(ValueType::Reference(val));
         }
 
         let mut buffer: Vec<Value> = vec![];
@@ -98,9 +95,12 @@ impl Postfix {
                         operator => unimplemented!("Operator ({operator}) not implemented."),
                     }
                 }
-                Part::VarOperand(query) => {
+                Part::VarQuery(query) => {
                     buffer.push(match resolve_var_value(query, states) {
-                        Some(val) => val.to_owned(),
+                        Some(val_type) => match val_type {
+                            ValueType::Reference(val) => val.to_owned(),
+                            ValueType::New(val) => val,
+                        },
                         None => {
                             return Err(ErrorType::expression(format!(
                                 "Variable query ({}) not found in data.",
@@ -109,7 +109,7 @@ impl Postfix {
                         }
                     });
                 }
-                Part::ArrOperandConverted(arr) => {
+                Part::ArrOperand(arr) => {
                     let mut evaluated: Vec<Value> = vec![];
 
                     for postfix in arr {
@@ -140,63 +140,67 @@ impl Postfix {
 #[derive(Debug, Clone)]
 pub(crate) enum Part {
     Operand(ExprToken),
-    VarOperand(Vec<ExprToken>),
-    ArrOperand(Vec<Infix>),
-    ArrOperandConverted(Vec<Postfix>),
+    VarQuery(Vec<VarQueryPart>),
+    ArrOperand(Vec<Postfix>),
     Operator(Operator),
 }
 
-impl Part {
-    pub(crate) fn append_var_part(&mut self, token: ExprToken) {
-        match self {
-            Part::VarOperand(vec) => match token {
-                ExprToken::Var(_) => {
-                    if vec.is_empty() {
-                        vec.push(token);
-                    } else {
-                        panic!("Cannot add ExprToken::Var to non empty vec here.")
-                    }
-                }
-                ExprToken::VarAccessorDot => match vec.last() {
-                    Some(ExprToken::Var(_) | ExprToken::VarAccessorVar(_)) => {
-                        vec.push(token);
-                    }
-                    _ => {
-                        dbg!(&vec);
-                        panic!("Cannot push {token} to vec.")
-                    }
-                },
-                ExprToken::VarAccessorVar(_) => {
-                    if let Some(ExprToken::VarAccessorDot) = vec.last() {
-                        vec.push(token);
-                    } else {
-                        dbg!(&vec);
-                        panic!("Cannot push {token} to vec.")
-                    }
-                }
-                _ => {
-                    dbg!(&vec, token);
-                    panic!("Invalid state.")
-                }
-            },
-            Part::Operand(_) => {}
-            Part::Operator(_) => {}
-            Part::ArrOperand(_) => {}
-            Part::ArrOperandConverted(_) => {}
-        }
-    }
-}
+// impl Part {
+//     pub(crate) fn append_var_part(&mut self, token: ExprToken) {
+//         match self {
+//             Part::VarQuery(vec) => match token {
+//                 ExprToken::Var(_) => {
+//                     if vec.is_empty() {
+//                         vec.push(token);
+//                     } else {
+//                         panic!("Cannot add ExprToken::Var to non empty vec here.")
+//                     }
+//                 }
+//                 ExprToken::FieldAccessorDot => match vec.last() {
+//                     Some(ExprToken::Var(_) | ExprToken::FieldAccessorVar(_)) => {
+//                         vec.push(token);
+//                     }
+//                     _ => {
+//                         dbg!(&vec);
+//                         panic!("Cannot push {token} to vec.")
+//                     }
+//                 },
+//                 ExprToken::FieldAccessorVar(_) => {
+//                     if let Some(ExprToken::FieldAccessorDot) = vec.last() {
+//                         vec.push(token);
+//                     } else {
+//                         dbg!(&vec);
+//                         panic!("Cannot push {token} to vec.")
+//                     }
+//                 }
+//                 _ => {
+//                     dbg!(&vec, token);
+//                     panic!("Invalid state.")
+//                 }
+//             },
+//             Part::Operand(_) => {}
+//             Part::Operator(_) => {}
+//             Part::ArrOperand(_) => {}
+//             Part::ArrOperandConverted(_) => {}
+//         }
+//     }
+// }
 
-pub(crate) fn query_display(query: &[ExprToken]) -> String {
+pub(crate) fn query_display(query: &[VarQueryPart]) -> String {
     query
         .iter()
-        .filter(|q| matches!(q, ExprToken::Var(_) | ExprToken::VarAccessorVar(_)))
         .map(|q| match q {
-            ExprToken::Var(str) | ExprToken::VarAccessorVar(str) => str.to_owned(),
-            _ => unreachable!()
+            VarQueryPart::Var(identifier) => identifier.to_owned(),
+            VarQueryPart::MethodCall(method_call) => format!("{}", method_call.identifier()),
         })
         .collect::<Vec<String>>()
         .join(".")
+}
+
+#[derive(Debug, Clone)]
+pub(crate) enum VarQueryPart {
+    Var(String),
+    MethodCall(MethodCall),
 }
 
 #[derive(Debug)]
@@ -318,9 +322,9 @@ fn should_concat(left: &Value, right: &Value) -> bool {
 }
 
 fn resolve_var_value<'state>(
-    query: &[ExprToken],
+    query: &[VarQueryPart],
     states: &Vec<&'state Value>,
-) -> Option<&'state Value> {
+) -> Option<ValueType<'state>> {
     assert!(!query.is_empty(), "Var accessor query is empty.");
 
     for state in states.iter().rev() {
@@ -329,19 +333,31 @@ fn resolve_var_value<'state>(
         let mut x = *state;
         for (i, part) in query.iter().enumerate() {
             match part {
-                ExprToken::Var(str) | ExprToken::VarAccessorVar(str) => match x.get(str) {
+                VarQueryPart::Var(str) => match x.get(str) {
                     Some(result) => x = result,
                     None => break,
                 },
-                ExprToken::VarAccessorDot => { /* Do nothing */ }
-                tok => {
-                    dbg!(tok);
-                    unimplemented!()
+                VarQueryPart::MethodCall(method_call) => {
+                    match x {
+                        Value::Null => {}      // check if method exists for null, then call
+                        Value::Bool(_) => {}   // check if method exists for bool, then call
+                        Value::Number(_) => {} // check if method exists for number, then call
+                        Value::String(_) => {} // check if method exists for string, then call
+                        Value::Array(arr) => {
+                            match method_call.identifier().as_ref() {
+                                "len" => {
+                                    return Some(ValueType::New(Value::Number(arr.len().into())));
+                                } // todo validate args and arg count.
+                                _ => todo!("method not found for array. todo percolate error up."),
+                            };
+                        }
+                        Value::Object(_) => {} // check if method exists for object, then call
+                    }
                 }
             }
 
             if i == query.len() - 1 {
-                return Some(x);
+                return Some(ValueType::Reference(x));
             }
         }
     }

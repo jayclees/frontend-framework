@@ -63,7 +63,6 @@ impl Token {
 }
 
 #[derive(Debug)]
-#[allow(unused)]
 pub enum Kind {
     // Keyword(KeywordEnum),
     BlockIdentifier(String),
@@ -97,14 +96,14 @@ pub enum Kind {
     EventListenerHandlerArgSeparator,
     EventListenerHandlerClose,
 
-    // Functions
+    // Functions...
     FunctionIdentifierSymbol,
     FunctionIdentifier(String),
     FunctionParenthesisOpen,
     FunctionParenthesisClose,
     FunctionArgSeparator,
 
-    // For directive tokens
+    // For directive...
     ForDirectiveParenthesisOpen,
     ForDirectiveParenthesisClose,
     ForDirectiveInKeyword,
@@ -197,7 +196,9 @@ impl Display for Kind {
             Kind::ForDirectiveIndexComma => write!(f, "ForDirectiveIndexComma"),
             Kind::JavaScriptSectionSeparator => write!(f, "JavaScriptSectionSeparator"),
             Kind::JavaScript(js) => write!(f, "JavaScript({js})"),
-            Kind::EventListenerHandlerIdentifier(str) => write!(f, "EventListenerHandlerIdentifier({str})"),
+            Kind::EventListenerHandlerIdentifier(str) => {
+                write!(f, "EventListenerHandlerIdentifier({str})")
+            }
             Kind::EventListenerHandlerOpen => write!(f, "EventListenerHandlerOpen"),
             Kind::EventListenerHandlerArgSeparator => write!(f, "EventListenerHandlerArgSeparator"),
             Kind::EventListenerHandlerClose => write!(f, "EventListenerHandlerClose"),
@@ -206,19 +207,22 @@ impl Display for Kind {
 }
 
 #[derive(Debug, PartialEq, Clone)]
-#[allow(unused)]
 pub enum ExprToken {
     String(String),
     Number(String),
     Operator(Operator),
     Var(String),
-    VarAccessorVar(String),
-    VarAccessorDot,
+    FieldAccessorVar(String),
+    FieldAccessorDot,
     UnresolvedDot,
     BracketAccessorOpen,
     BracketAccessorClose,
     FunctionArgsOpen,
     FunctionArgsClose,
+    // Methods...
+    MethodArgOpen,
+    MethodArgSeparator,
+    MethodArgClose,
     ArrayOpen,
     ArrayClose,
     ArrayItemSeparator,
@@ -234,9 +238,9 @@ impl ExprToken {
             ExprToken::String(str)
             | ExprToken::Number(str)
             | ExprToken::Var(str)
-            | ExprToken::VarAccessorVar(str) => str,
+            | ExprToken::FieldAccessorVar(str) => str,
             ExprToken::Operator(op) => op.symbol(),
-            ExprToken::VarAccessorDot => ".",
+            ExprToken::FieldAccessorDot => ".",
             ExprToken::UnresolvedDot => ".",
             ExprToken::BracketAccessorOpen => "[",
             ExprToken::BracketAccessorClose => "]",
@@ -248,6 +252,9 @@ impl ExprToken {
             ExprToken::True => "true",
             ExprToken::False => "false",
             ExprToken::Null => "null",
+            ExprToken::MethodArgOpen => "(",
+            ExprToken::MethodArgSeparator => ",",
+            ExprToken::MethodArgClose => ")",
         }
     }
 
@@ -260,7 +267,14 @@ impl ExprToken {
                 string.remove(0);
                 string
             }
-            _ => panic!("Can only call this method on string token."),
+            _ => unreachable!(),
+        }
+    }
+
+    pub(crate) fn unwrap_op(self) -> Operator {
+        match self {
+            ExprToken::Operator(op) => op,
+            _ => unreachable!(),
         }
     }
 }
@@ -272,8 +286,8 @@ impl Display for ExprToken {
             ExprToken::Number(str) => write!(f, "Number({str})"),
             ExprToken::Operator(op) => write!(f, "Operator({op})"),
             ExprToken::Var(str) => write!(f, "Var({str})"),
-            ExprToken::VarAccessorVar(str) => write!(f, "VarAccessorVar({str})"),
-            ExprToken::VarAccessorDot => write!(f, "VarAccessorDot"),
+            ExprToken::FieldAccessorVar(str) => write!(f, "FieldAccessorVar({str})"),
+            ExprToken::FieldAccessorDot => write!(f, "FieldAccessorDot"),
             ExprToken::UnresolvedDot => write!(f, "UnresolvedDot"),
             ExprToken::BracketAccessorOpen => write!(f, "BracketAccessorOpen"),
             ExprToken::BracketAccessorClose => write!(f, "BracketAccessorClose"),
@@ -285,12 +299,14 @@ impl Display for ExprToken {
             ExprToken::True => write!(f, "True"),
             ExprToken::False => write!(f, "False"),
             ExprToken::Null => write!(f, "Null"),
+            ExprToken::MethodArgOpen => write!(f, "MethodArgOpen"),
+            ExprToken::MethodArgSeparator => write!(f, "MethodArgSeparator"),
+            ExprToken::MethodArgClose => write!(f, "MethodArgClose"),
         }
     }
 }
 
 #[derive(Debug, Clone, PartialEq)]
-#[allow(unused)]
 pub enum Operator {
     // Arithmetic
     Plus,
