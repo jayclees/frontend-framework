@@ -6,7 +6,8 @@ use crate::function::Function;
 use crate::helper::value_as_string;
 use crate::tree_builder::block::{Attr, Block, ControlFlowResult, TreeItem};
 use crate::tree_builder::postfix::ValueType;
-use crate::tree_builder::tree::Transformed;
+use crate::tree_builder::transformer::Transformer;
+use crate::tree_builder::tree::{Transformed, Tree};
 use serde_json::{Map, Value};
 use std::fs::OpenOptions;
 use std::io::Write;
@@ -215,58 +216,68 @@ impl Generator {
     ) -> Result<(), ErrorType> {
         // todo if not a valid html tag, and no component was found, throw an error.
         let component_type = block.component_type(config)?;
-        let tag = match component_type {
-            Some(component_type) => component_type.tag().unwrap_or(block.tag()).to_owned(),
-            None => block.tag().to_owned(),
-        };
-        let mut content: Vec<String> = vec![];
-        let mut states = states.clone();
-        let mut prop_state = Value::Object(Map::new());
 
-        if let Some(component_type) = component_type {
-            for prop in block.props() {
-                let prop_handle = prop.handle().replace(">", "");
-                if let Value::Object(map) = &mut prop_state
-                    && component_type
-                        .prop_definitions()
-                        .iter()
-                        .find(|def| **def == prop_handle)
-                        .is_some()
-                {
-                    map.insert(
-                        prop_handle,
-                        match prop.evaluate(&states)? {
-                            ValueType::Reference(val) => val.to_owned(),
-                            ValueType::New(val) => val,
-                        },
-                    );
-                }
-            }
-        }
-        states.push(&prop_state);
-
-        if block.flat_directive().is_none() && !block.is_phantom() {
-            self.html.push_str(format!("<{}", tag).as_str());
+        if let Some(component) = component_type
+            && !block.is_transmuted()
+        {
+            let transformed = Transformer::new().transform(Tree::new(component.tree()), config)?;
+            self.render_blocks(transformed.inner(), states, config)?;
+        } else {
+            let tag = match component_type {
+                Some(component_type) => component_type.tag().unwrap_or(block.tag()).to_owned(),
+                None => block.tag().to_owned(),
+            };
+            let mut content: Vec<String> = vec![];
+            let mut states = states.clone();
+            let mut prop_state = Value::Object(Map::new());
 
             if let Some(component_type) = component_type {
-                self.render_attrs(component_type.default_attributes(), &states, &mut content)?;
+                for prop in block.props() {
+                    let prop_handle = prop.handle().replace(">", "");
+                    if let Value::Object(map) = &mut prop_state
+                        && component_type
+                            .prop_definitions()
+                            .iter()
+                            .find(|def| **def == prop_handle)
+                            .is_some()
+                    {
+                        map.insert(
+                            prop_handle,
+                            match prop.evaluate(&states)? {
+                                ValueType::Reference(val) => val.to_owned(),
+                                ValueType::New(val) => val,
+                            },
+                        );
+                    }
+                }
             }
-            self.render_attrs(block.attributes(), &states, &mut content)?;
+            states.push(&prop_state);
 
-            self.html.push('>');
-        } else {
-            // todo warn of unused attributes if flat directive is used
-        }
+            if block.flat_directive().is_none() && !block.is_phantom() {
+                self.html.push_str(format!("<{}", tag).as_str());
 
-        for item in content {
-            self.html.push_str(item.as_ref());
-        }
+                if let Some(component_type) = component_type {
+                    self.render_attrs(component_type.default_attributes(), &states, &mut content)?;
+                }
+                self.render_attrs(block.attributes(), &states, &mut content)?;
 
-        self.render_blocks(block.children(), states.clone(), config)?;
+                self.html.push('>');
+            } else {
+                // todo warn of unused attributes if flat directive is used
+            }
 
-        if block.flat_directive().is_none() && !block.is_phantom() && !is_self_closing(block.tag())
-        {
-            self.html.push_str(format!("</{}>", tag).as_str());
+            for item in content {
+                self.html.push_str(item.as_ref());
+            }
+
+            self.render_blocks(block.children(), states.clone(), config)?;
+
+            if block.flat_directive().is_none()
+                && !block.is_phantom()
+                && !is_self_closing(block.tag())
+            {
+                self.html.push_str(format!("</{}>", tag).as_str());
+            }
         }
 
         Ok(())

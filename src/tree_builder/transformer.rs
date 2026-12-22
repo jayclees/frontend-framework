@@ -44,7 +44,7 @@ impl Transformer {
             None => tree,
         };
 
-        self.transmute_components(&mut tree, config)?;
+        self.transmute_components(&mut tree, config, &mut vec![])?;
 
         self.parse_includes(&mut tree, config)?;
 
@@ -108,15 +108,21 @@ impl Transformer {
         &self,
         tree: &mut [TreeItem],
         config: &mut Config,
+        parent_component_ids: &mut Vec<String>,
     ) -> Result<(), ErrorType> {
         for item in tree.iter_mut() {
             if let TreeItem::Block(block) = item {
                 if let Some(component) = block.component_type(config)?
                     && !block.is_transmuted()
                 {
-                    self.transmute_component(block, component)?;
+                    if !parent_component_ids.contains(&component.id().to_owned()) {
+                        self.transmute_component(block, component)?;
+                        parent_component_ids.push(component.id().to_owned())
+                    } else {
+                        block.set_transmutable(false);
+                    }
                 }
-                self.transmute_components(block.children_mut(), config)?;
+                self.transmute_components(block.children_mut(), config, parent_component_ids)?;
             }
         }
 
@@ -225,7 +231,10 @@ impl Transformer {
         for item in tree {
             match item {
                 TreeItem::Block(block) => {
-                    if block.component_type(config)?.is_some() && !block.is_transmuted() {
+                    if block.component_type(config)?.is_some()
+                        && !block.is_transmuted()
+                        && block.transmutable()
+                    {
                         return Ok(true);
                     }
                     if self.needs_rerun(block.children(), config)? {

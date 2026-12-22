@@ -22,6 +22,7 @@ pub struct Block {
     children: Vec<TreeItem>,
     directives: Vec<Directive>,
     event_listeners: Vec<EventListener>,
+    transmutable: bool,
     component_transmuted: bool,
     is_phantom: bool,
     replaced_slot: Option<String>,
@@ -45,6 +46,7 @@ impl Block {
             children,
             directives,
             event_listeners,
+            transmutable: true,
             component_transmuted: false,
             is_phantom: false,
             replaced_slot: None,
@@ -60,6 +62,7 @@ impl Block {
             children: vec![],
             directives: vec![],
             event_listeners: vec![],
+            transmutable: false,
             component_transmuted: false,
             is_phantom: true,
             replaced_slot: None,
@@ -201,6 +204,14 @@ impl Block {
             }
         }
         None
+    }
+
+    pub fn transmutable(&self) -> bool {
+        self.transmutable
+    }
+
+    pub fn set_transmutable(&mut self, bool: bool) {
+        self.transmutable = bool;
     }
 
     pub fn is_transmuted(&self) -> bool {
