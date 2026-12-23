@@ -78,8 +78,8 @@ pub enum State {
     ExprParsedArray,
 
     // Methods
-    ParsingMethodArgs,
-    ParsedMethod,
+    ExprParsingMethodArgs,
+    ExprParsedMethod,
 
     ParsingJavascriptSeparator,
     GatheringJavaScript,
@@ -150,9 +150,9 @@ impl Display for State {
                 State::GatheringJavaScript => "GatheringJavaScript",
                 State::ExpectListenerHandlerArgsOpen => "ExpectListenerHandlerArgsOpen",
                 State::ExpectListenerClose => "ExpectListenerClose",
-                State::ParsingMethodArgs => "ParsingMethodArgs",
+                State::ExprParsingMethodArgs => "ExprParsingMethodArgs",
                 State::ExprExpectVarOrKeywordStart => "ExprExpectVarOrKeywordStart",
-                State::ParsedMethod => "ParsedMethod",
+                State::ExprParsedMethod => "ExprParsedMethod",
             }
         )
     }
@@ -225,7 +225,7 @@ pub(crate) enum Pipe {
     ParseNumber,
     ParseVarOrKeyword,
     ParseOperator,
-    ExpectVarAccessor,
+    ExpectFieldAccessorDot,
     // ExpectFunctionArgsOpen,
     // ExpectFunctionArgsClose,
     ExpectNegativeOperator,
@@ -242,7 +242,6 @@ pub(crate) enum Pipe {
     ExpectArrayItemSeparator,
 
     // Methods
-    ExpectMethodAccessorDot,
     ExpectMethodArgsOpen,
     ExpectMethodArgSeparator,
     ExpectMethodArgsClose,

@@ -130,8 +130,8 @@ impl Tokenizer {
         let expect_after_expr = vec![
             (State::ExprParsedParenthesisOpen, Pipe::ExpectExprParenthesisClose),
             (State::ExprParsingArray, Pipe::ExpectArrayClose),
+            (State::ExprParsingMethodArgs, Pipe::ExpectMethodArgsClose),
             (State::ParsingFunctionArgs, Pipe::ExpectFunctionArgsClose),
-            (State::ParsingMethodArgs, Pipe::ExpectMethodArgsClose),
             (State::ParsingDirective, Pipe::ExpectDirectiveClose),
             (State::ParsingListenerHandlerArgs, Pipe::ExpectListenerHandlerArgsClose),
             (State::ParsingBlock, Pipe::ExpectBlockClose),
@@ -352,7 +352,6 @@ impl Tokenizer {
                     Pipe::ExpectSlash,
                     Pipe::ExpectOperatorStart,
                     Pipe::ExpectSeparator,
-                    Pipe::ExpectMethodAccessorDot,
                     self.expect_conditional(expect_after_expr.clone()),
                 ]),
                 State::ExprExpectStringStart => self.pipeline(vec![
@@ -365,9 +364,8 @@ impl Tokenizer {
                 State::ExprParsedString => self.pipeline(vec![
                     Pipe::ExpectCommentStart,
                     Pipe::ExpectConcatenationOperator,
-                    Pipe::ExpectVarAccessor,
+                    Pipe::ExpectFieldAccessorDot,
                     Pipe::ExpectSeparator,
-                    Pipe::ExpectMethodAccessorDot,
                     self.expect_conditional(expect_after_expr.clone()),
                 ]),
                 State::ExprExpectVarOrKeywordStart => self.pipeline(vec![
@@ -377,9 +375,8 @@ impl Tokenizer {
                 State::ExprParsingVarOrKeyword => self.pipeline(vec![
                     Pipe::ParseVarOrKeyword,
                     Pipe::ExpectSlash,
-                    Pipe::ExpectVarAccessor,
+                    Pipe::ExpectFieldAccessorDot,
                     Pipe::ExpectSeparator,
-                    Pipe::ExpectMethodAccessorDot,
                     Pipe::ExpectMethodArgsOpen,
                     Pipe::ExpectCommentStart,
                     self.expect_conditional(expect_after_expr.clone()),
@@ -387,7 +384,7 @@ impl Tokenizer {
                 State::ExprParsedVarOrKeyword => self.pipeline(vec![
                     Pipe::ExpectOperatorStart,
                     Pipe::ExpectSlash,
-                    Pipe::ExpectVarAccessor,
+                    Pipe::ExpectFieldAccessorDot,
                     Pipe::ExpectSeparator,
                     Pipe::ExpectMethodArgsOpen,
                     Pipe::ExpectCommentStart,
@@ -404,7 +401,7 @@ impl Tokenizer {
                 State::ExprParsedParenthesisClose => self.pipeline(vec![
                     Pipe::ExpectSlash,
                     Pipe::ExpectOperatorStart,
-                    Pipe::ExpectVarAccessor,
+                    Pipe::ExpectFieldAccessorDot,
                     Pipe::ExpectSeparator,
                     self.expect_conditional(expect_after_expr.clone()),
                 ]),
@@ -431,10 +428,10 @@ impl Tokenizer {
                 ]),
 
                 // Methods...
-                State::ParsingMethodArgs => self.pipeline(c(expr_start.clone(), vec![
+                State::ExprParsingMethodArgs => self.pipeline(c(expr_start.clone(), vec![
                     Pipe::ExpectMethodArgsClose,
                 ])),
-                State::ParsedMethod => self.pipeline(vec![
+                State::ExprParsedMethod => self.pipeline(vec![
                     Pipe::ExpectCommentStart,
                     Pipe::ExpectSeparator,
                     self.expect_conditional(expect_after_expr.clone())
@@ -467,7 +464,7 @@ impl Tokenizer {
             return Err(self.err_eof());
         }
 
-        // self.match_with_source();
+        // self._match_with_source();
 
         Ok(std::mem::take(&mut self.tokens))
     }
@@ -544,7 +541,7 @@ impl Tokenizer {
                 Pipe::ParseNumber => self.parse_number(),
                 Pipe::ParseVarOrKeyword => self.parse_var_or_keyword(),
                 Pipe::ParseOperator => self.parse_operator(),
-                Pipe::ExpectVarAccessor => self.expect_var_accessor(),
+                Pipe::ExpectFieldAccessorDot => self.expect_field_accessor_dot(),
                 Pipe::ExpectNegativeOperator => self.expect_negative_operator(),
                 Pipe::ExpectOperatorStart => self.expect_operator_start(),
                 Pipe::ExpectSlash => self.expect_slash(),
@@ -557,7 +554,6 @@ impl Tokenizer {
                 Pipe::ExpectArrayClose => self.expect_array_close(),
                 Pipe::ExpectArrayItemSeparator => self.expect_array_item_separator(),
 
-                Pipe::ExpectMethodAccessorDot => self.expect_field_accessor_dot(),
                 Pipe::ExpectMethodArgsOpen => self.expect_method_args_open(),
                 Pipe::ExpectMethodArgSeparator => self.expect_method_arg_separator(),
                 Pipe::ExpectMethodArgsClose => self.expect_method_args_close(),
@@ -593,15 +589,32 @@ State history: {:?}.
         Ok(())
     }
 
-    /// Order matters
     fn expect_conditional(&self, map: Vec<(State, Pipe)>) -> Pipe {
+        let mut highest_opt: Option<(State, Pipe, usize)> = None;
+
         for (state, pipe) in map {
-            if self.state_history_has(state) {
-                return pipe;
+            if let Some(new_index) = self.state_history.iter().rposition(|s| s == &state) {
+                // if self.state() == &State::ExprParsedString {
+                //     if &state == &State::ExprParsingMethodArgs {
+                //         dbg!(new_index);
+                //     }
+                // }
+
+                match highest_opt.as_ref() {
+                    Some((_, _, current_highest)) => {
+                        if &new_index > current_highest {
+                            highest_opt = Some((state, pipe, new_index));
+                        }
+                    }
+                    None => highest_opt = Some((state, pipe, new_index)),
+                }
             }
         }
 
-        Pipe::NOOP
+        match highest_opt {
+            Some((state, pipe, _)) => pipe,
+            None => Pipe::NOOP,
+        }
     }
 
     fn state_history_has(&self, state: State) -> bool {
@@ -680,7 +693,7 @@ State history: {:?}.
             State::ExprParsedArray,
             State::ExprParsedVarOrKeyword,
             State::ExprParsedParenthesisClose,
-            State::ParsedMethod
+            State::ExprParsedMethod,
         ]);
     }
 
@@ -770,7 +783,7 @@ State history: {:?}
     }
 
     fn _match_with_source(&self) {
-        let source = read_to_string("../../test-stubs/welcome.app").unwrap();
+        let source = read_to_string(PathBuf::from(self.source_path.as_ref().unwrap())).unwrap();
         let mut source = RefCell::new(source.chars());
         let mut highlighted = String::new();
         let mut prev: Option<&Token> = None;
@@ -784,17 +797,11 @@ State history: {:?}
             let whitespace = string.take(ws_stop - ws_start).collect::<String>();
             let token_string = string.take(token.end() - token.start()).collect::<String>();
 
-            let token_type = token.kind().to_string();
-            let display = if let Some(i) = token_type.find("(") {
-                token_type[..i].to_owned()
-            } else {
-                token_type
-            };
             highlighted.push_str(
                 format!(
                     r#"{}<span class="{}">{}</span>"#,
                     whitespace,
-                    display,
+                    html_escape::encode_double_quoted_attribute(&token.kind().to_string()),
                     html_escape::encode_text(&token_string).as_ref()
                 )
                 .as_str(),
@@ -811,7 +818,7 @@ State history: {:?}
             .as_str(),
         );
 
-        let layout = read_to_string("../../generated/layout.html")
+        let layout = read_to_string("generated/layout.html")
             .unwrap()
             .replace("{REPLACE}", highlighted.as_str());
         let bytes = layout.as_bytes();
@@ -819,22 +826,22 @@ State history: {:?}
             .create(true)
             .truncate(true)
             .write(true)
-            .open("../../generated/generated.html")
+            .open("dist/generated.html")
             .unwrap()
             .write(bytes);
 
         if let Ok(written) = written {
             if written == bytes.len() {
-                println!("{written} bytes written to generated/generated.html");
+                println!("{written} bytes written to dist/generated.html");
             } else {
                 eprintln!(
-                    "Failed to successfully write to generated/generated.html. {}/{} bytes written.",
+                    "Failed to successfully write to dist/generated.html. {}/{} bytes written.",
                     bytes.len(),
                     written
                 );
             }
         } else {
-            dbg!("Failed to write to generated/generated.html");
+            dbg!("Failed to write to dist/generated.html");
         }
     }
 
@@ -1003,17 +1010,23 @@ State history: {:?}
 
         if char == ',' {
             self.reset_buffer();
+            let mut kind = None;
 
-            if self.state_history_has(State::ExprParsingArray) {
-                self.push_token(Kind::ExprToken(ExprToken::ArrayItemSeparator))
-            } else if self.state_history_has(State::ParsingFunctionArgs) {
-                self.push_token(Kind::FunctionArgSeparator)
-            } else if self.state_history_has(State::ParsingListenerHandlerArgs) {
-                self.push_token(Kind::EventListenerHandlerArgSeparator)
-            } else if self.state_history_has(State::ParsingMethodArgs) {
-                self.push_token(Kind::ExprToken(ExprToken::MethodArgSeparator))
-            } else if self.state_history_has(State::ParsingBlock) {
-                self.push_token(Kind::BlockItemSeparator)
+            for state in self.state_history.iter().rev() {
+                kind = match state {
+                    State::ExprParsingArray => Some(Kind::ExprToken(ExprToken::ArrayItemSeparator)),
+                    State::ParsingFunctionArgs => Some(Kind::FunctionArgSeparator),
+                    State::ParsingListenerHandlerArgs => Some(Kind::EventListenerHandlerArgSeparator),
+                    State::ExprParsingMethodArgs => Some(Kind::ExprToken(ExprToken::MethodArgSeparator)),
+                    State::ParsingBlock => Some(Kind::BlockItemSeparator),
+                    _ => None,
+                };
+                if kind.is_some() {
+                    break;
+                }
+            }
+            if let Some(kind) = kind {
+                self.push_token(kind);
             }
 
             self.pop_state_any(vec![
@@ -1021,6 +1034,7 @@ State history: {:?}
                 State::ExprParsedNumber,
                 State::ExprParsedVarOrKeyword,
                 State::ExprParsedArray,
+                State::ExprParsedMethod,
             ]);
 
             self.pop_state_any_conditional(vec![State::ParsedAttrColon, State::ParsedPropColon]);
@@ -1720,6 +1734,9 @@ State history: {:?}
         let char = self.char;
 
         if is_valid_var_char(char) {
+            if self.buf.is_empty() {
+                self.reset_buffer();
+            }
             self.buf.push(char);
             return PipeResult::Handled;
         }
@@ -1846,7 +1863,7 @@ State history: {:?}
         }
     }
 
-    fn expect_var_accessor(&mut self) -> PipeResult {
+    fn expect_field_accessor_dot(&mut self) -> PipeResult {
         let char = self.char;
 
         if char == '.' {
@@ -2023,23 +2040,6 @@ State history: {:?}
 
     // Methods...
 
-    fn expect_field_accessor_dot(&mut self) -> PipeResult {
-        let char = self.char;
-
-        if char == '.' {
-            self.reset_buffer();
-            self.push_token(Kind::ExprToken(ExprToken::FieldAccessorDot));
-            self.pop_state_any(vec![
-                State::ExprParsedString,
-                State::ExprParsedVarOrKeyword,
-            ]);
-            self.push_state(State::ExprExpectVarOrKeywordStart, None);
-            return PipeResult::Handled;
-        }
-
-        PipeResult::Continue
-    }
-
     fn expect_method_args_open(&mut self) -> PipeResult {
         let char = self.char;
 
@@ -2047,7 +2047,7 @@ State history: {:?}
             self.reset_buffer();
             self.push_token(Kind::ExprToken(ExprToken::MethodArgOpen));
             self.pop_state_type(State::ExprParsedVarOrKeyword);
-            self.push_state(State::ParsingMethodArgs, None);
+            self.push_state(State::ExprParsingMethodArgs, None);
             return PipeResult::Handled;
         }
 
@@ -2073,9 +2073,12 @@ State history: {:?}
         if char == ')' {
             self.reset_buffer();
             self.push_token(Kind::ExprToken(ExprToken::MethodArgClose));
-            self.pop_state_type(State::ParsingMethodArgs);
-            self.push_state(State::ParsedMethod, None);
-            return PipeResult::Handled
+            if self.state_operand_parsed() {
+                self.pop_parsed_operand_state();
+            }
+            self.pop_state_type(State::ExprParsingMethodArgs);
+            self.push_state(State::ExprParsedMethod, None);
+            return PipeResult::Handled;
         }
 
         PipeResult::Continue
