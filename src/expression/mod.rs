@@ -7,23 +7,42 @@ use crate::tokenizer::token::{ExprToken, Operator};
 use serde_json::Value;
 
 #[derive(Debug, Clone)]
-pub(crate) struct MethodCall {
+pub(super) struct MethodCall {
     identifier: String,
     args: Vec<Postfix>,
     arg_buffer: Option<Infix>,
 }
 
 impl MethodCall {
-    pub(crate) fn identifier(&self) -> &String {
+    pub(super) fn new(id: String) -> Self {
+        Self {
+            identifier: id,
+            args: vec![],
+            arg_buffer: Some(Infix::new()),
+        }
+    }
+
+    pub(super) fn consume_buffer(&mut self) {
+        if let Some(postfix) = self
+            .arg_buffer
+            .replace(Infix::new())
+            .unwrap()
+            .convert_conditional()
+        {
+            self.args.push(postfix);
+        }
+    }
+
+    pub(super) fn identifier(&self) -> &String {
         &self.identifier
     }
 
-    pub(crate) fn _args_display(&self) -> String {
-        let str = String::new();
-        for vec in &self.args {
-            // todo
-        }
-        str
+    pub(super) fn args_display(&self) -> String {
+        self.args
+            .iter()
+            .map(|arg| "(postfix_expr)".to_owned())
+            .collect::<Vec<String>>()
+            .join(", ")
     }
 }
 
@@ -39,6 +58,15 @@ pub(crate) enum Part {
 pub(crate) enum VarQueryPart {
     Var(String),
     MethodCall(MethodCall),
+}
+
+impl VarQueryPart {
+    pub(super) fn get_identifier(&self) -> &String {
+        match self {
+            VarQueryPart::Var(str) => str,
+            _ => unreachable!(),
+        }
+    }
 }
 
 #[derive(Debug)]

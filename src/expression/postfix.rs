@@ -37,13 +37,7 @@ impl Postfix {
             .collect::<Vec<&Part>>()
             .is_empty();
         if no_operations && let Some(Part::VarQuery(query)) = self.postfix.first() {
-            return match resolve_var_value(query, states) {
-                Some(val) => Ok(val),
-                None => Err(ErrorType::expression(format!(
-                    "Variable query ({}) not found in data.",
-                    query_display(query)
-                ))),
-            };
+            return Ok(resolve_var_value(query, states)?);
         }
 
         let mut buffer: Vec<Value> = vec![];
@@ -96,17 +90,9 @@ impl Postfix {
                     }
                 }
                 Part::VarQuery(query) => {
-                    buffer.push(match resolve_var_value(query, states) {
-                        Some(val_type) => match val_type {
-                            ValueType::Reference(val) => val.to_owned(),
-                            ValueType::New(val) => val,
-                        },
-                        None => {
-                            return Err(ErrorType::expression(format!(
-                                "Variable query ({}) not found in data.",
-                                query_display(query)
-                            )));
-                        }
+                    buffer.push(match resolve_var_value(query, states)? {
+                        ValueType::Reference(val) => val.to_owned(),
+                        ValueType::New(val) => val,
                     });
                 }
                 Part::ArrOperand(arr) => {
@@ -120,7 +106,6 @@ impl Postfix {
                     }
                     buffer.push(Value::Array(evaluated))
                 }
-                Part::ArrOperand(_) => unreachable!(),
                 operand => {
                     dbg!(&operand);
                     panic!("Operand not implemented.")
@@ -142,7 +127,11 @@ pub(crate) fn query_display(query: &[VarQueryPart]) -> String {
         .iter()
         .map(|q| match q {
             VarQueryPart::Var(identifier) => identifier.to_owned(),
-            VarQueryPart::MethodCall(method_call) => format!("{}", method_call.identifier()),
+            VarQueryPart::MethodCall(method_call) => format!(
+                "{}({})",
+                method_call.identifier(),
+                method_call.args_display()
+            ),
         })
         .collect::<Vec<String>>()
         .join(".")
@@ -263,8 +252,13 @@ fn should_concat(left: &Value, right: &Value) -> bool {
 fn resolve_var_value<'state>(
     query: &[VarQueryPart],
     states: &Vec<&'state Value>,
-) -> Option<ValueType<'state>> {
+) -> Result<ValueType<'state>, ErrorType> {
     assert!(!query.is_empty(), "Var accessor query is empty.");
+    fn no_method_err(id: &str, val_type: String) -> Result<(), ErrorType> {
+        Err(ErrorType::expression(format!(
+            "No method \".{id}()\" found for {val_type}."
+        )))
+    }
 
     for state in states.iter().rev() {
         // Query this state, if any part of query returns
@@ -277,6 +271,8 @@ fn resolve_var_value<'state>(
                     None => break,
                 },
                 VarQueryPart::MethodCall(method_call) => {
+                    // todo create method definition structs or enum.
+                    // e.g. Arr::Len {identifier: String, args: Vec<ArgDef>}
                     match x {
                         Value::Null => {}      // check if method exists for null, then call
                         Value::Bool(_) => {}   // check if method exists for bool, then call
@@ -285,9 +281,15 @@ fn resolve_var_value<'state>(
                         Value::Array(arr) => {
                             match method_call.identifier().as_ref() {
                                 "len" => {
-                                    return Some(ValueType::New(Value::Number(arr.len().into())));
+                                    return Ok(ValueType::New(Value::Number(arr.len().into())));
                                 } // todo validate args and arg count.
-                                _ => todo!("method not found for array. todo percolate error up."),
+                                id => no_method_err(
+                                    id,
+                                    format!(
+                                        "var \"{}\" (Array)",
+                                        query.get(i - 1).unwrap().get_identifier()
+                                    ),
+                                )?,
                             };
                         }
                         Value::Object(_) => {} // check if method exists for object, then call
@@ -296,9 +298,12 @@ fn resolve_var_value<'state>(
             }
 
             if i == query.len() - 1 {
-                return Some(ValueType::Reference(x));
+                return Ok(ValueType::Reference(x));
             }
         }
     }
-    None
+    Err(ErrorType::expression(format!(
+        "Variable query ({}) not found in data.",
+        query_display(query)
+    )))
 }
