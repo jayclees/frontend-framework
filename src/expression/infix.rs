@@ -18,6 +18,7 @@ enum PartBuilder {
     MethodCall(MethodCall),
 }
 
+#[derive(Debug)]
 pub(crate) enum AddResult {
     Handled,
     NotHandled(ExprToken),
@@ -165,9 +166,13 @@ impl Infix {
             | ExprToken::Number(_)
             | ExprToken::True
             | ExprToken::False
-            | ExprToken::Null
-            | ExprToken::Operator(_) => {
+            | ExprToken::Null => {
                 self.infix.push(Part::Operand(expr_tok));
+                AddResult::Handled
+            }
+
+            ExprToken::Operator(op) => {
+                self.infix.push(Part::Operator(op));
                 AddResult::Handled
             }
 
@@ -259,7 +264,12 @@ impl Infix {
                             if let Some(postfix) = item_buf.take().unwrap().convert_conditional() {
                                 arr.push(postfix);
                             }
-                            AddResult::HandleArr(arr)
+                            if level == 0 {
+                                self.infix.push(Part::ArrOperand(arr));
+                                AddResult::Handled
+                            } else {
+                                AddResult::HandleArr(arr)
+                            }
                         }
                         _ => AddResult::NotHandled(expr_tok)
                     }
@@ -376,18 +386,24 @@ impl Infix {
 
     fn process_var_query_builder(&mut self) {
         match self.part_builders.pop() {
+            Some(PartBuilder::VarQuery(query)) => {
+                self.infix.push(Part::VarQuery(query))
+            }
             Some(PartBuilder::MethodCall(mut mc)) => {
                 mc.consume_buffer();
                 match self.part_builders.pop().unwrap() {
-                    PartBuilder::Arr(_) => {}
-                    PartBuilder::ArrItem(_) => {}
+                    PartBuilder::Arr(_) => unreachable!(),
+                    PartBuilder::ArrItem(_) => unreachable!(),
                     PartBuilder::VarQuery(mut query) => query.push(VarQueryPart::MethodCall(mc)),
-                    PartBuilder::MethodCall(_) => {}
+                    PartBuilder::MethodCall(_) => unreachable!(),
                 }
             }
             None => {}
             // If any other type of builder is set and not handled, that is a bug.
-            _ => unreachable!(),
+            t => {
+                dbg!(t);
+                unreachable!()
+            },
         }
         // if let Some(builder) = self.part_builders.pop()
         //     && let PartBuilder::VarQuery(mut query) = builder

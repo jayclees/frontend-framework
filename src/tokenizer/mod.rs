@@ -1029,13 +1029,7 @@ State history: {:?}
                 self.push_token(kind);
             }
 
-            self.pop_state_any(vec![
-                State::ExprParsedString,
-                State::ExprParsedNumber,
-                State::ExprParsedVarOrKeyword,
-                State::ExprParsedArray,
-                State::ExprParsedMethod,
-            ]);
+            self.pop_parsed_operand_state();
 
             self.pop_state_any_conditional(vec![State::ParsedAttrColon, State::ParsedPropColon]);
 
@@ -2011,12 +2005,9 @@ State history: {:?}
         if char == ']' {
             self.reset_buffer();
             self.push_token(Kind::ExprToken(ExprToken::ArrayClose));
-            self.pop_state_any_conditional(vec![
-                State::ExprParsedNumber,
-                State::ExprParsedString,
-                State::ExprParsedVarOrKeyword,
-                State::ExprParsedArray,
-            ]);
+            if self.state_operand_parsed() {
+                self.pop_parsed_operand_state();
+            }
             self.pop_state_type(State::ExprParsingArray);
             self.push_state(State::ExprParsedArray, None);
             return PipeResult::Handled;

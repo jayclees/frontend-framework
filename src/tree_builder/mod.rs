@@ -87,6 +87,8 @@ impl TreeBuilder {
                     self.type_builder = TypeBuilder::Prop(PropBuilder::new(id));
                 }
                 Kind::PropColon => {}
+
+                // Direct expr token...
                 Kind::ExprToken(expr_tok) => {
                     match &mut self.type_builder {
                         TypeBuilder::Attr(attr_builder) => {
