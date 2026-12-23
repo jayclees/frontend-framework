@@ -6,8 +6,8 @@ use crate::function::Function;
 use crate::run::run;
 use crate::tokenizer::Tokenizer;
 use crate::tree_builder::block::Block;
-use crate::tree_builder::tree::{Transformed, Tree};
-use crate::tree_builder::{TreeBuilder, TreeItem};
+use crate::tree_builder::builder::TreeBuilder;
+use crate::tree_builder::tree::{Transformed, Tree, TreeItem};
 
 #[derive(Debug)]
 pub(crate) struct Transformer;

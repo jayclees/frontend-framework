@@ -11,7 +11,7 @@ use crate::error::ErrorType;
 use crate::generator::Generator;
 use crate::tokenizer::Tokenizer;
 use crate::tokenizer::token::Token;
-use crate::tree_builder::TreeBuilder;
+use crate::tree_builder::builder::TreeBuilder;
 use crate::tree_builder::transformer::Transformer;
 use serde_json::Value;
 use std::fs::{OpenOptions, create_dir_all, read_to_string};

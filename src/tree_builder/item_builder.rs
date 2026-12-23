@@ -2,8 +2,8 @@ use crate::directive::Directive;
 use crate::event_listener::EventListener;
 use crate::expression::infix::Infix;
 use crate::function::Function;
-use crate::tree_builder::TreeItem;
 use crate::tree_builder::block::{Attr, Block, Prop};
+use crate::tree_builder::tree::TreeItem;
 
 #[derive(Debug)]
 pub(crate) enum TreeItemBuilder {
