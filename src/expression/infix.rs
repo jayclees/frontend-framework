@@ -40,7 +40,6 @@ impl Infix {
         self.process_inner(expr_tok, 0);
     }
 
-    // todo figure out if there is a cleaner way to handle complex recursive expressions
     fn process_inner(&mut self, expr_tok: ExprToken, level: usize) -> Result {
         // This handles the recursive part
         let returned = match self.part_builders.last_mut() {
