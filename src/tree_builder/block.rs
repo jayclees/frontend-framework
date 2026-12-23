@@ -5,14 +5,8 @@ use crate::error::ErrorType;
 use crate::event_listener::EventListener;
 use crate::expression::ValueType;
 use crate::expression::postfix::Postfix;
-use crate::function::Function;
 use serde_json::Value;
-
-#[derive(Debug, Clone)]
-pub(crate) enum TreeItem {
-    Block(Block),
-    Function(Function),
-}
+use crate::tree_builder::tree::TreeItem;
 
 #[derive(Debug, Clone)]
 pub struct Block {

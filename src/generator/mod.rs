@@ -5,9 +5,9 @@ use crate::error::ErrorType;
 use crate::expression::ValueType;
 use crate::function::Function;
 use crate::helper::value_as_string;
-use crate::tree_builder::block::{Attr, Block, ControlFlowResult, TreeItem};
+use crate::tree_builder::block::{Attr, Block, ControlFlowResult};
 use crate::tree_builder::transformer::Transformer;
-use crate::tree_builder::tree::{Transformed, Tree};
+use crate::tree_builder::tree::{Transformed, Tree, TreeItem};
 use serde_json::{Map, Value};
 use std::fs::OpenOptions;
 use std::io::Write;
@@ -39,7 +39,7 @@ impl Generator {
         Ok(std::mem::take(&mut self.html))
     }
 
-    pub fn generate(
+    pub fn _generate(
         &mut self,
         target_dir: PathBuf,
         tree: Transformed,

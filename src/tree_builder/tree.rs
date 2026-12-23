@@ -1,4 +1,11 @@
-use crate::tree_builder::TreeItem;
+use crate::function::Function;
+use crate::tree_builder::block::Block;
+
+#[derive(Debug, Clone)]
+pub(crate) enum TreeItem {
+    Block(Block),
+    Function(Function),
+}
 
 pub(crate) struct Tree {
     tree: Vec<TreeItem>,

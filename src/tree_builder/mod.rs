@@ -1,5 +1,6 @@
 pub mod block;
 mod item_builder;
+mod phantom;
 pub(crate) mod transformer;
 pub(crate) mod tree;
 
@@ -9,9 +10,8 @@ use crate::error::ErrorType;
 use crate::event_listener::EventListener;
 use crate::function::Function;
 use crate::tokenizer::token::{Kind, Token};
-use crate::tree_builder::block::TreeItem;
 use crate::tree_builder::item_builder::{AttrBuilder, BlockBuilder, PropBuilder, TreeItemBuilder};
-use crate::tree_builder::tree::Tree;
+use crate::tree_builder::tree::{Tree, TreeItem};
 
 pub struct TreeBuilder {
     items: Vec<TreeItem>,
@@ -90,7 +90,6 @@ impl TreeBuilder {
 
                 // Direct expr token...
                 Kind::ExprToken(expr_tok) => {
-                    dbg!(&expr_tok);
                     match &mut self.type_builder {
                         TypeBuilder::Attr(attr_builder) => {
                             attr_builder.infix.as_mut().unwrap().process(expr_tok);
