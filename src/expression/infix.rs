@@ -48,13 +48,6 @@ impl Infix {
         }
     }
 
-    fn arr_item_buf_pop(&mut self) -> Infix {
-        match self.part_builders.pop().unwrap() {
-            PartBuilder::ArrItem(mut option) => option.take().unwrap(),
-            _ => unreachable!(),
-        }
-    }
-
     fn arr_builder(&mut self) -> &mut Vec<Postfix> {
         match self.part_builders.last_mut().unwrap() {
             PartBuilder::Arr(items) => items,
@@ -69,13 +62,6 @@ impl Infix {
         }
     }
 
-    fn method_call(&mut self) -> &mut MethodCall {
-        match self.part_builders.last_mut().unwrap() {
-            PartBuilder::MethodCall(mc) => mc,
-            _ => unreachable!(),
-        }
-    }
-
     fn add_part(&mut self, part: Part) {
         self.infix.push(part)
     }
@@ -84,6 +70,7 @@ impl Infix {
         self.add_inner(expr_tok, 0);
     }
 
+    // todo figure out if there is a cleaner way to handle complex recursive expressions
     fn add_inner(&mut self, expr_tok: ExprToken, level: usize) -> AddResult {
         // This handles the recursive part
         let returned = match self.part_builders.last_mut() {
@@ -98,6 +85,7 @@ impl Infix {
             None => AddResult::NotHandled(expr_tok),
         };
 
+        // Attempt to add to inner level, return token if not handled.
         let expr_tok = match returned {
             AddResult::Handled => return AddResult::Handled,
             AddResult::NotHandled(expr_tok) => expr_tok,
@@ -117,6 +105,8 @@ impl Infix {
             }
         };
 
+        // Attempt to handle token at this level, or return to upper level
+        // unhandled, or partially handle, then return to upper level.
         match expr_tok {
             ExprToken::String(_)
             | ExprToken::Number(_)
