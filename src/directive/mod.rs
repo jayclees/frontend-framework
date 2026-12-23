@@ -101,7 +101,7 @@ pub(crate) enum DirectiveValueType {
 }
 
 fn add_expr_token(infix: &mut Infix, token: ExprToken) {
-    infix.add(token);
+    infix.add(token, 0);
 }
 
 fn set_string(string: &mut Option<String>, token: ExprToken) {

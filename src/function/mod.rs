@@ -45,10 +45,10 @@ impl Function {
     ) -> Result<(), String> {
         match self {
             Function::Text { infix, .. } => {
-                infix.add(option.take().unwrap());
+                infix.add(option.take().unwrap(), 0);
             }
             Function::Raw { infix, .. } => {
-                infix.add(option.take().unwrap());
+                infix.add(option.take().unwrap(), 0);
             }
             Function::Extend(func) => {
                 if let ExprToken::String(_) = option.as_ref().unwrap() {

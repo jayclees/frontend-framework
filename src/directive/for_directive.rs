@@ -78,7 +78,7 @@ impl ForDirective {
                 self.item_var = Some(token);
             }
             Receiving::IterExpr => {
-                self.infix.add(token);
+                self.infix.add(token, 0);
             }
         }
     }

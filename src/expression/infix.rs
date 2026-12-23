@@ -1,3 +1,4 @@
+use std::fmt::Formatter;
 use crate::expression::postfix::Postfix;
 use crate::expression::{MethodCall, Part, VarQueryPart};
 use crate::tokenizer::token::{ExprToken, Operator};
@@ -12,10 +13,28 @@ pub(crate) struct Infix {
 #[derive(Debug, Clone)]
 enum PartBuilder {
     Arr(Vec<Postfix>),
-    ArrItem(Infix),
+    ArrItem(Option<Infix>),
     VarQuery(Vec<VarQueryPart>),
     MethodCall(MethodCall),
 }
+
+pub(crate) enum AddResult {
+    Handled,
+    NotHandled(ExprToken),
+    HandleArrItemBuf(Postfix),
+    HandleArr(Vec<Postfix>),
+}
+
+// impl std::fmt::Debug for PartBuilder {
+//     fn fmt(&self, f: &mut Formatter<'_>) -> std::fmt::Result {
+//         match self {
+//             PartBuilder::Arr(items) => write!(f, "PartBuilder::Arr({})", items.len()),
+//             PartBuilder::ArrItem(_) => write!(f, "PartBuilder::ArrItem()"),
+//             PartBuilder::VarQuery(q) => write!(f, "PartBuilder::VarQuery({})", q.len()),
+//             PartBuilder::MethodCall(mc) => write!(f, "PartBuilder::MethodCall({})", mc.args.len()),
+//         }
+//     }
+// }
 
 impl Infix {
     pub fn new() -> Infix {
@@ -26,132 +45,52 @@ impl Infix {
         }
     }
 
-    fn process_expr_tok(&mut self, expr_tok: ExprToken) {
-        match self.part_builders.last_mut() {
-            None => self.infix.push(Part::Operand(expr_tok)),
-            Some(builder) => match builder {
-                PartBuilder::Arr(_) => unreachable!(),
-                PartBuilder::ArrItem(infix) => infix.add(expr_tok),
-                PartBuilder::VarQuery(query) => match expr_tok {
-                    ExprToken::Var(str) | ExprToken::FieldAccessorVar(str) => {
-                        query.push(VarQueryPart::Var(str))
-                    }
-                    _ => unreachable!(),
-                },
-                PartBuilder::MethodCall(mc) => mc.arg_buffer.as_mut().unwrap().add(expr_tok),
-            },
-        }
-    }
-
-    fn create_var_query_buffer(&mut self, id: String) {
-        self.part_builders
-            .push(PartBuilder::VarQuery(vec![VarQueryPart::Var(id)]));
-    }
-
-    fn append_to_var_query(&mut self, id: String) {
+    fn var_query(&mut self) -> &mut Vec<VarQueryPart> {
         match self.part_builders.last_mut().unwrap() {
-            PartBuilder::VarQuery(query) => query.push(VarQueryPart::Var(id)),
+            PartBuilder::VarQuery(query) => query,
             _ => unreachable!(),
         }
     }
 
-    fn create_method_call_builder(&mut self) {
-        let id = match self.part_builders.last_mut().unwrap() {
-            PartBuilder::VarQuery(query) => match query.pop().unwrap() {
-                VarQueryPart::Var(str) => str,
-                _ => unreachable!(),
-            },
-            _ => unreachable!(),
-        };
-        self.part_builders
-            .push(PartBuilder::MethodCall(MethodCall::new(id)))
-    }
-
-    fn consume_method_call_arg_buffer(&mut self) {
-        match self.part_builders.last_mut() {
-            Some(PartBuilder::MethodCall(method_call)) => method_call.consume_buffer(),
+    fn var_query_pop(&mut self) -> Vec<VarQueryPart> {
+        match self.part_builders.pop().unwrap() {
+            PartBuilder::VarQuery(query) => query,
             _ => unreachable!(),
         }
     }
 
-    fn consume_method_call_into_var_query(&mut self) {
-        let mut method_call = match self.part_builders.pop().unwrap() {
-            PartBuilder::MethodCall(method_call) => method_call,
-            _ => unreachable!(),
-        };
+    fn arr_item_buf_replace(&mut self) -> Infix {
         match self.part_builders.last_mut().unwrap() {
-            PartBuilder::VarQuery(query) => {
-                method_call.consume_buffer();
-                query.push(VarQueryPart::MethodCall(method_call))
-            }
+            PartBuilder::ArrItem(option) => option.replace(Infix::new()).unwrap(),
             _ => unreachable!(),
         }
     }
 
-    fn create_array_builder(&mut self) {
-        self.part_builders.push(PartBuilder::Arr(vec![]));
-        self.part_builders.push(PartBuilder::ArrItem(Infix::new()));
+    fn arr_item_buf_pop(&mut self) -> Infix {
+        match self.part_builders.pop().unwrap() {
+            PartBuilder::ArrItem(mut option) => option.take().unwrap(),
+            _ => unreachable!(),
+        }
     }
 
-    fn consume_array_item_buffer(&mut self) {
-        let mut item_buffer = match self.part_builders.pop().unwrap() {
-            PartBuilder::ArrItem(infix) => infix,
-            _ => unreachable!(),
-        };
+    fn arr_builder(&mut self) -> &mut Vec<Postfix> {
         match self.part_builders.last_mut().unwrap() {
-            PartBuilder::Arr(items) => items.push(item_buffer.convert()),
-            _ => unreachable!(),
-        }
-
-        // while let Some(builder) = self.part_builders.pop() {
-        //     match builder {
-        //         PartBuilder::Arr(mut items, mut item_buffer) => {
-        //             if let Some(postfix) = item_buffer.unwrap().convert_conditional() {
-        //                 items.push(postfix);
-        //             }
-        //             match self.part_builders.last_mut() {
-        //                 None => self.infix.push(Part::ArrOperand(items)),
-        //                 Some(_) => {
-        //                     // self.consume_array_item_buffer();
-        //                 }
-        //             }
-        //         }
-        //         PartBuilder::VarQuery(mut query, method_call) => {
-        //             if let Some(mut method_call) = method_call {
-        //                 method_call.consume_buffer();
-        //                 query.push(VarQueryPart::MethodCall(method_call));
-        //             }
-        //             match self.part_builders.last_mut() {
-        //                 None => self.infix.push(Part::VarQuery(query)),
-        //                 Some(_) => {
-        //                     // self.consume_array_item_buffer();
-        //                 }
-        //             }
-        //         }
-        //     }
-        // }
-
-        // match self.part_builders.last_mut() {
-        //     Some(PartBuilder::Arr(items, item_buffer)) => {
-        //         items.push(item_buffer.replace(Infix::new()).unwrap().convert())
-        //     }
-        //     what => {
-        //         dbg!(what);
-        //         unreachable!()
-        //     },
-        // }
-    }
-
-    fn consume_array_builder(&mut self) {
-        let items = match self.part_builders.pop().unwrap() {
             PartBuilder::Arr(items) => items,
-            _ => unreachable!(),
-        };
+            _ => unreachable!()
+        }
+    }
+
+    fn arr_builder_pop(&mut self) -> Vec<Postfix> {
+        match self.part_builders.pop().unwrap() {
+            PartBuilder::Arr(items) => items,
+            _ => unreachable!()
+        }
+    }
+
+    fn method_call(&mut self) -> &mut MethodCall {
         match self.part_builders.last_mut().unwrap() {
-            PartBuilder::Arr(_) => unreachable!(),
-            PartBuilder::ArrItem(infix) => infix.add_part(Part::ArrOperand(items)),
-            PartBuilder::VarQuery(_) => unreachable!(),
-            PartBuilder::MethodCall(_) => unreachable!(),
+            PartBuilder::MethodCall(mc) => mc,
+            _ => unreachable!(),
         }
     }
 
@@ -159,23 +98,65 @@ impl Infix {
         self.infix.push(part)
     }
 
-    pub fn add(&mut self, expr_tok: ExprToken) {
-        if matches!(self.part_builders.last(), Some(PartBuilder::VarQuery(_)))
-            && !matches!(
-                expr_tok,
-                ExprToken::Var(_)
-                    | ExprToken::FieldAccessorVar(_)
-                    | ExprToken::FieldAccessorDot
-                    | ExprToken::MethodArgOpen
-                    | ExprToken::MethodArgSeparator
-                    | ExprToken::MethodArgClose
-            )
-        {
-            match self.part_builders.pop().unwrap() {
-                PartBuilder::Arr(_) => {}
-                PartBuilder::ArrItem(_) => {}
-                PartBuilder::VarQuery(query) => self.infix.push(Part::VarQuery(query)),
-                PartBuilder::MethodCall(_) => {}
+    pub fn add(&mut self, expr_tok: ExprToken, level: usize) -> AddResult {
+        // if level == 0 {
+        //     dbg!(&self.part_builders);
+        // }
+        if level > 100 {
+            panic!("too many runs.")
+        }
+        // This handles the recursive part
+        let returned = match self.part_builders.last_mut() {
+            Some(PartBuilder::Arr(_)) => AddResult::NotHandled(expr_tok),
+            Some(PartBuilder::ArrItem(arr_item_buf)) => {
+                arr_item_buf.as_mut().unwrap().add(expr_tok, level + 1)
+            },
+            Some(PartBuilder::VarQuery(_)) => AddResult::NotHandled(expr_tok),
+            Some(PartBuilder::MethodCall(mc)) => {
+                mc.arg_buffer.as_mut().unwrap().add(expr_tok, level + 1)
+            },
+            None => AddResult::NotHandled(expr_tok),
+        };
+
+        let expr_tok = match returned {
+            AddResult::Handled => return AddResult::Handled,
+            AddResult::NotHandled(expr_tok) => expr_tok,
+            AddResult::HandleArrItemBuf(postfix) => {
+                match self.part_builders.last_mut() {
+                    Some(builder) => match builder {
+                        PartBuilder::Arr(arr) => {
+                            arr.push(postfix);
+                            return AddResult::Handled
+                        }
+                        PartBuilder::ArrItem(_) => {
+                            dbg!(builder);
+                            panic!("whoops")
+                        },
+                        PartBuilder::VarQuery(_) => {
+                            dbg!(builder);
+                            panic!("whoops")
+                        }
+                        PartBuilder::MethodCall(_) => {
+                            dbg!(builder);
+                            panic!("whoops")
+                        }
+                    },
+                    None => return AddResult::HandleArrItemBuf(postfix),
+                }
+            }
+            AddResult::HandleArr(vec) => {
+                match self.part_builders.last_mut().unwrap() {
+                    PartBuilder::Arr(_) => unreachable!(),
+                    PartBuilder::ArrItem(item_buf) => {
+                        item_buf.as_mut().unwrap().add_part(Part::ArrOperand(vec));
+                        return AddResult::Handled;
+                    },
+                    PartBuilder::VarQuery(_) => unreachable!(),
+                    PartBuilder::MethodCall(mc) => {
+                        mc.arg_buffer.as_mut().unwrap().add_part(Part::ArrOperand(vec));
+                        return AddResult::Handled;
+                    }
+                }
             }
         };
 
@@ -185,23 +166,106 @@ impl Infix {
             | ExprToken::True
             | ExprToken::False
             | ExprToken::Null
-            | ExprToken::Operator(_) => self.process_expr_tok(expr_tok),
+            | ExprToken::Operator(_) => {
+                self.infix.push(Part::Operand(expr_tok));
+                AddResult::Handled
+            }
 
             ExprToken::Var(id) => {
-                self.create_var_query_buffer(id);
+                self.part_builders
+                    .push(PartBuilder::VarQuery(vec![VarQueryPart::Var(id)]));
+                AddResult::Handled
             }
             ExprToken::FieldAccessorVar(id) => {
-                self.append_to_var_query(id);
+                self.var_query().push(VarQueryPart::Var(id));
+                AddResult::Handled
             }
-            ExprToken::FieldAccessorDot => {}
+            ExprToken::FieldAccessorDot => AddResult::Handled,
+
             ExprToken::MethodArgOpen => {
-                self.create_method_call_builder();
+                let query = self.var_query();
+                match query.pop().unwrap() {
+                    VarQueryPart::Var(id) => self
+                        .part_builders
+                        .push(PartBuilder::MethodCall(MethodCall::new(id))),
+                    VarQueryPart::MethodCall(_) => unreachable!(),
+                }
+                AddResult::Handled
             }
             ExprToken::MethodArgSeparator => {
-                self.consume_method_call_arg_buffer();
+                match self.part_builders.last_mut() {
+                    Some(PartBuilder::MethodCall(mc)) => {
+                        mc.consume_buffer();
+                        AddResult::Handled
+                    }
+                    _ => AddResult::NotHandled(expr_tok)
+                }
             }
             ExprToken::MethodArgClose => {
-                self.consume_method_call_into_var_query();
+                if !matches!(self.part_builders.last(), Some(PartBuilder::MethodCall(_))) {
+                    return AddResult::NotHandled(expr_tok)
+                }
+
+                let mc_builder = self.part_builders.pop().unwrap();
+                let mut var_query = self.var_query_pop();
+                match mc_builder {
+                    PartBuilder::MethodCall(mc) => {
+                        var_query.push(VarQueryPart::MethodCall(mc));
+                        match self.part_builders.last_mut() {
+                            None => {
+                                self.infix.push(Part::VarQuery(var_query));
+                                AddResult::Handled
+                            },
+                            Some(parent) => match parent {
+                                PartBuilder::Arr(_) => todo!(),
+                                PartBuilder::ArrItem(item_buf) => {
+                                    item_buf.as_mut().unwrap().add_part(Part::VarQuery(var_query));
+                                    AddResult::Handled
+                                },
+                                PartBuilder::VarQuery(_) => todo!(),
+                                PartBuilder::MethodCall(_) => todo!(),
+                            }
+                        }
+                    },
+                    _ => unreachable!(),
+                }
+            }
+
+            ExprToken::ArrayOpen => {
+                self.part_builders.push(PartBuilder::Arr(vec![]));
+                self.part_builders.push(PartBuilder::ArrItem(Some(Infix::new())));
+                AddResult::Handled
+            }
+            ExprToken::ArrayItemSeparator => {
+                if matches!(self.part_builders.last_mut(), Some(PartBuilder::ArrItem(_))) {
+                    match self.part_builders.pop() {
+                        Some(PartBuilder::ArrItem(mut item_buf)) => {
+                            let postfix = item_buf.take().unwrap().convert();
+                            self.arr_builder().push(postfix);
+                            self.part_builders.push(PartBuilder::ArrItem(Some(Infix::new())));
+                            AddResult::Handled
+                        }
+                        _ => AddResult::NotHandled(expr_tok)
+                    }
+                } else {
+                    AddResult::NotHandled(expr_tok)
+                }
+            }
+            ExprToken::ArrayClose => {
+                if matches!(self.part_builders.last_mut(), Some(PartBuilder::ArrItem(_))) {
+                    match self.part_builders.pop() {
+                        Some(PartBuilder::ArrItem(mut item_buf)) => {
+                            let mut arr = self.arr_builder_pop();
+                            if let Some(postfix) = item_buf.take().unwrap().convert_conditional() {
+                                arr.push(postfix);
+                            }
+                            AddResult::HandleArr(arr)
+                        }
+                        _ => AddResult::NotHandled(expr_tok)
+                    }
+                } else {
+                    AddResult::NotHandled(expr_tok)
+                }
             }
 
             ExprToken::UnresolvedDot => unimplemented!(),
@@ -209,16 +273,13 @@ impl Infix {
             ExprToken::BracketAccessorClose => unimplemented!(),
             ExprToken::FunctionArgsOpen => unimplemented!(),
             ExprToken::FunctionArgsClose => unimplemented!(),
-            ExprToken::ArrayOpen => {
-                self.create_array_builder();
-            }
-            ExprToken::ArrayItemSeparator => {
-                // todo recursively consume builders until closing array
-                self.consume_array_item_buffer();
-            }
-            ExprToken::ArrayClose => {
-                self.consume_array_builder();
-            }
+        }
+    }
+
+    fn last_arr_operand(&mut self) -> &mut Vec<Postfix> {
+        match self.infix.last_mut().unwrap() {
+            Part::ArrOperand(items) => items,
+            _ => unreachable!(),
         }
     }
 

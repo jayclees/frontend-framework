@@ -1,8 +1,10 @@
-@text(
-    letters.len(
-        [
-            sdf.do_thing("a" , "b", "c"),
-            other_thing.do_other_thing([1, 2, 3]),
-        ]
+p {
+    @text(
+        letters.len(
+            [
+                sdf.do_thing("a", "b", "c"),
+                other_thing.do_other_thing([1, 2, 3]),
+            ]
+        )
     )
-)
+}
