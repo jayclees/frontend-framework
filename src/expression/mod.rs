@@ -22,17 +22,6 @@ impl MethodCall {
         }
     }
 
-    pub(super) fn consume_buffer(&mut self) {
-        if let Some(postfix) = self
-            .arg_buffer
-            .replace(Infix::new())
-            .unwrap()
-            .convert_conditional()
-        {
-            self.args.push(postfix);
-        }
-    }
-
     pub(super) fn identifier(&self) -> &String {
         &self.identifier
     }
