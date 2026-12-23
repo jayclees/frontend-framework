@@ -22,20 +22,8 @@ enum PartBuilder {
 pub(crate) enum AddResult {
     Handled,
     NotHandled(ExprToken),
-    HandleArrItemBuf(Postfix),
     HandleArr(Vec<Postfix>),
 }
-
-// impl std::fmt::Debug for PartBuilder {
-//     fn fmt(&self, f: &mut Formatter<'_>) -> std::fmt::Result {
-//         match self {
-//             PartBuilder::Arr(items) => write!(f, "PartBuilder::Arr({})", items.len()),
-//             PartBuilder::ArrItem(_) => write!(f, "PartBuilder::ArrItem()"),
-//             PartBuilder::VarQuery(q) => write!(f, "PartBuilder::VarQuery({})", q.len()),
-//             PartBuilder::MethodCall(mc) => write!(f, "PartBuilder::MethodCall({})", mc.args.len()),
-//         }
-//     }
-// }
 
 impl Infix {
     pub fn new() -> Infix {
@@ -56,13 +44,6 @@ impl Infix {
     fn var_query_pop(&mut self) -> Vec<VarQueryPart> {
         match self.part_builders.pop().unwrap() {
             PartBuilder::VarQuery(query) => query,
-            _ => unreachable!(),
-        }
-    }
-
-    fn arr_item_buf_replace(&mut self) -> Infix {
-        match self.part_builders.last_mut().unwrap() {
-            PartBuilder::ArrItem(option) => option.replace(Infix::new()).unwrap(),
             _ => unreachable!(),
         }
     }
@@ -99,22 +80,20 @@ impl Infix {
         self.infix.push(part)
     }
 
-    pub fn add(&mut self, expr_tok: ExprToken, level: usize) -> AddResult {
-        // if level == 0 {
-        //     dbg!(&self.part_builders);
-        // }
-        if level > 100 {
-            panic!("too many runs.")
-        }
+    pub fn add(&mut self, expr_tok: ExprToken) {
+        self.add_inner(expr_tok, 0);
+    }
+
+    fn add_inner(&mut self, expr_tok: ExprToken, level: usize) -> AddResult {
         // This handles the recursive part
         let returned = match self.part_builders.last_mut() {
             Some(PartBuilder::Arr(_)) => AddResult::NotHandled(expr_tok),
             Some(PartBuilder::ArrItem(arr_item_buf)) => {
-                arr_item_buf.as_mut().unwrap().add(expr_tok, level + 1)
+                arr_item_buf.as_mut().unwrap().add_inner(expr_tok, level + 1)
             },
             Some(PartBuilder::VarQuery(_)) => AddResult::NotHandled(expr_tok),
             Some(PartBuilder::MethodCall(mc)) => {
-                mc.arg_buffer.as_mut().unwrap().add(expr_tok, level + 1)
+                mc.arg_buffer.as_mut().unwrap().add_inner(expr_tok, level + 1)
             },
             None => AddResult::NotHandled(expr_tok),
         };
@@ -122,29 +101,6 @@ impl Infix {
         let expr_tok = match returned {
             AddResult::Handled => return AddResult::Handled,
             AddResult::NotHandled(expr_tok) => expr_tok,
-            AddResult::HandleArrItemBuf(postfix) => {
-                match self.part_builders.last_mut() {
-                    Some(builder) => match builder {
-                        PartBuilder::Arr(arr) => {
-                            arr.push(postfix);
-                            return AddResult::Handled
-                        }
-                        PartBuilder::ArrItem(_) => {
-                            dbg!(builder);
-                            panic!("whoops")
-                        },
-                        PartBuilder::VarQuery(_) => {
-                            dbg!(builder);
-                            panic!("whoops")
-                        }
-                        PartBuilder::MethodCall(_) => {
-                            dbg!(builder);
-                            panic!("whoops")
-                        }
-                    },
-                    None => return AddResult::HandleArrItemBuf(postfix),
-                }
-            }
             AddResult::HandleArr(vec) => {
                 match self.part_builders.last_mut().unwrap() {
                     PartBuilder::Arr(_) => unreachable!(),

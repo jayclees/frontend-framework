@@ -92,10 +92,10 @@ impl TreeBuilder {
                 Kind::ExprToken(expr_tok) => {
                     match &mut self.type_builder {
                         TypeBuilder::Attr(attr_builder) => {
-                            attr_builder.infix.as_mut().unwrap().add(expr_tok, 0);
+                            attr_builder.infix.as_mut().unwrap().add(expr_tok);
                         }
                         TypeBuilder::Prop(prop_builder) => {
-                            prop_builder.infix.as_mut().unwrap().add(expr_tok, 0);
+                            prop_builder.infix.as_mut().unwrap().add(expr_tok);
                         }
                         TypeBuilder::Directive(directive) => {
                             let mut option = Some(expr_tok);
