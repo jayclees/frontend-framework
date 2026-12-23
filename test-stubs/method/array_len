@@ -4,7 +4,7 @@ p {
             [
                 sdf.do_thing("a", "b", "c"),
                 other_thing.do_other_thing([1 + 2, 2 * (3 + 4), 3 * (4 + 5)]),
-            ]
+            ],
         )
     )
 }

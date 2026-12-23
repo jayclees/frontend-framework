@@ -40,7 +40,7 @@ impl MethodCall {
     pub(super) fn args_display(&self) -> String {
         self.args
             .iter()
-            .map(|arg| "(postfix_expr)".to_owned())
+            .map(|_| "<postfix_expr>".to_owned())
             .collect::<Vec<String>>()
             .join(", ")
     }
