@@ -67,8 +67,8 @@ impl ComponentType {
         Ok(())
     }
 
-    pub fn id(&self) -> &str {
-        self.id.as_str()
+    pub fn id(&self) -> &String {
+        &self.id
     }
 
     pub fn tag(&self) -> Option<&str> {

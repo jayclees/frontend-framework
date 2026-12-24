@@ -6,8 +6,8 @@ use crate::expression::ValueType;
 use crate::function::Function;
 use crate::helper::value_as_string;
 use crate::tree_builder::block::{Attr, Block, ControlFlowResult};
-use crate::tree_builder::transformer::Transformer;
-use crate::tree_builder::tree::{Transformed, Tree, TreeItem};
+use crate::tree_builder::phantom::PhantomKind;
+use crate::tree_builder::tree::{Transformed, TreeItem};
 use serde_json::{Map, Value};
 use std::fs::OpenOptions;
 use std::io::Write;
@@ -34,7 +34,7 @@ impl Generator {
         state: &Value,
         config: &mut Config,
     ) -> Result<String, ErrorType> {
-        self.render_blocks(tree.inner(), vec![&globals(config), state], config)?;
+        self.render_blocks(tree.inner(), vec![&globals(config), state], config, None)?;
 
         Ok(std::mem::take(&mut self.html))
     }
@@ -46,7 +46,7 @@ impl Generator {
         state: &Value,
         config: &mut Config,
     ) -> Result<(), ErrorType> {
-        self.render_blocks(tree.inner(), vec![state], config)?;
+        self.render_blocks(tree.inner(), vec![state], config, None)?;
 
         // todo use rayon for certain tasks?
         let mut file = OpenOptions::new()
@@ -73,6 +73,7 @@ impl Generator {
         tree: &[TreeItem],
         states: Vec<&Value>,
         config: &mut Config,
+        phantom: Option<&PhantomKind>,
     ) -> Result<(), ErrorType> {
         // This will be used to ensure only one of the control
         // flows were called in an if/elseif/else group.
@@ -91,6 +92,7 @@ impl Generator {
                                     block,
                                     for_directive,
                                     arr,
+                                    phantom,
                                 )?;
                             }
                             ValueType::New(Value::Array(arr)) => {
@@ -101,6 +103,7 @@ impl Generator {
                                     block,
                                     for_directive,
                                     &arr,
+                                    phantom,
                                 )?;
                             }
                             _ => unreachable!(),
@@ -111,6 +114,7 @@ impl Generator {
                             block,
                             states.clone(),
                             config,
+                            phantom,
                         )?;
                     }
                 }
@@ -150,6 +154,11 @@ impl Generator {
                     Function::Include(_) => panic!("Unhandled include function."),
                     Function::Props(_) => { /* Do nothing. */ }
                 },
+                TreeItem::Phantom(phantom2) => {
+                    if let Some(tree) = phantom2.tree() {
+                        self.render_blocks(tree, states.clone(), config, Some(phantom2))?;
+                    }
+                }
             }
         }
 
@@ -162,12 +171,13 @@ impl Generator {
         block: &Block,
         states: Vec<&Value>,
         config: &mut Config,
+        phantom: Option<&PhantomKind>,
     ) -> Result<(), ErrorType> {
         let last = control_result_group.last();
 
         if !block.has_control_flow() {
             control_result_group.clear();
-            self.render_block_inner(block, states, config)?;
+            self.render_block_inner(block, states, config, phantom)?;
         } else {
             let result = block.evaluate_if_directive(&states)?;
 
@@ -176,13 +186,13 @@ impl Generator {
             match result {
                 ControlFlowResult::NoControl => {
                     control_result_group.clear();
-                    self.render_block_inner(block, states, config)?;
+                    self.render_block_inner(block, states, config, phantom)?;
                 }
                 ControlFlowResult::If(bool) => {
                     control_result_group.clear();
                     control_result_group.push(result);
                     if bool {
-                        self.render_block_inner(block, states, config)?;
+                        self.render_block_inner(block, states, config, phantom)?;
                     }
                 }
                 ControlFlowResult::Elseif(bool) => {
@@ -192,7 +202,7 @@ impl Generator {
 
                     control_result_group.push(result);
                     if bool {
-                        self.render_block_inner(block, states, config)?;
+                        self.render_block_inner(block, states, config, phantom)?;
                     }
                 }
                 ControlFlowResult::Else => {
@@ -200,7 +210,7 @@ impl Generator {
                         return Ok(());
                     }
 
-                    self.render_block_inner(block, states, config)?;
+                    self.render_block_inner(block, states, config, phantom)?;
                     control_result_group.clear();
                 }
             }
@@ -213,71 +223,57 @@ impl Generator {
         block: &Block,
         states: Vec<&Value>,
         config: &mut Config,
+        phantom: Option<&PhantomKind>,
     ) -> Result<(), ErrorType> {
         // todo if not a valid html tag, and no component was found, throw an error.
         let component_type = block.component_type(config)?;
+        let tag = match component_type {
+            Some(component_type) => component_type.tag().unwrap_or(block.tag()).to_owned(),
+            None => block.tag().to_owned(),
+        };
+        let mut content: Vec<String> = vec![];
+        let mut states = states.clone();
+        let mut prop_state = Value::Object(Map::new());
 
-        if let Some(component) = component_type
-            && !block.is_transmuted()
+        if let Some(unwrapped) = phantom
+            && let Some(props) = unwrapped.component_props()
         {
-            let transformed = Transformer::new().transform(Tree::new(component.tree()), config)?;
-            self.render_blocks(transformed.inner(), states, config)?;
-        } else {
-            let tag = match component_type {
-                Some(component_type) => component_type.tag().unwrap_or(block.tag()).to_owned(),
-                None => block.tag().to_owned(),
-            };
-            let mut content: Vec<String> = vec![];
-            let mut states = states.clone();
-            let mut prop_state = Value::Object(Map::new());
+            for prop in props {
+                let prop_handle = prop.handle().replace(">", "");
+                if let Value::Object(map) = &mut prop_state {
+                    map.insert(
+                        prop_handle,
+                        match prop.evaluate(&states)? {
+                            ValueType::Reference(val) => val.to_owned(),
+                            ValueType::New(val) => val,
+                        },
+                    );
+                }
+            }
+        }
+        states.push(&prop_state);
+
+        if block.flat_directive().is_none() {
+            self.html.push_str(format!("<{}", tag).as_str());
 
             if let Some(component_type) = component_type {
-                for prop in block.props() {
-                    let prop_handle = prop.handle().replace(">", "");
-                    if let Value::Object(map) = &mut prop_state
-                        && component_type
-                            .prop_definitions()
-                            .iter()
-                            .find(|def| **def == prop_handle)
-                            .is_some()
-                    {
-                        map.insert(
-                            prop_handle,
-                            match prop.evaluate(&states)? {
-                                ValueType::Reference(val) => val.to_owned(),
-                                ValueType::New(val) => val,
-                            },
-                        );
-                    }
-                }
+                self.render_attrs(component_type.default_attributes(), &states, &mut content)?;
             }
-            states.push(&prop_state);
+            self.render_attrs(block.attributes(), &states, &mut content)?;
 
-            if block.flat_directive().is_none() && !block.is_phantom() {
-                self.html.push_str(format!("<{}", tag).as_str());
+            self.html.push('>');
+        } else {
+            // todo warn of unused attributes if flat directive is used
+        }
 
-                if let Some(component_type) = component_type {
-                    self.render_attrs(component_type.default_attributes(), &states, &mut content)?;
-                }
-                self.render_attrs(block.attributes(), &states, &mut content)?;
+        for item in content {
+            self.html.push_str(item.as_ref());
+        }
 
-                self.html.push('>');
-            } else {
-                // todo warn of unused attributes if flat directive is used
-            }
+        self.render_blocks(block.children(), states.clone(), config, phantom)?;
 
-            for item in content {
-                self.html.push_str(item.as_ref());
-            }
-
-            self.render_blocks(block.children(), states.clone(), config)?;
-
-            if block.flat_directive().is_none()
-                && !block.is_phantom()
-                && !is_self_closing(block.tag())
-            {
-                self.html.push_str(format!("</{}>", tag).as_str());
-            }
+        if block.flat_directive().is_none() && !is_self_closing(block.tag()) {
+            self.html.push_str(format!("</{}>", tag).as_str());
         }
 
         Ok(())
@@ -316,6 +312,7 @@ impl Generator {
         Ok(())
     }
 
+    #[allow(clippy::too_many_arguments)]
     fn loop_for_items(
         &mut self,
         states: &Vec<&Value>,
@@ -324,12 +321,13 @@ impl Generator {
         block: &Block,
         for_directive: &ForDirective,
         arr: &[Value],
+        phantom: Option<&PhantomKind>,
     ) -> Result<(), ErrorType> {
         for (i, item) in arr.iter().enumerate() {
             let mut states = states.clone();
             let for_item = for_directive.item(i, item);
             states.append(&mut vec![&for_item]);
-            self.render_block(control_result_group, block, states, config)?;
+            self.render_block(control_result_group, block, states, config, phantom)?;
         }
         Ok(())
     }

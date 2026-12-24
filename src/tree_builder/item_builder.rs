@@ -117,7 +117,6 @@ impl BlockBuilder {
 
         Block::new(
             tag.clone(),
-            tag,
             attributes,
             props,
             self.children.iter_mut().map(|i| i.build()).collect(),

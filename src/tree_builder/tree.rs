@@ -1,10 +1,14 @@
+use crate::directive::slot_directive::SlotDirective;
+use crate::error::ErrorType;
 use crate::function::Function;
 use crate::tree_builder::block::Block;
+use crate::tree_builder::phantom::PhantomKind;
 
 #[derive(Debug, Clone)]
 pub(crate) enum TreeItem {
     Block(Block),
     Function(Function),
+    Phantom(PhantomKind)
 }
 
 pub(crate) struct Tree {
