@@ -9,30 +9,24 @@ use crate::tree_builder::phantom::PhantomKind;
 use crate::tree_builder::tree::{Transformed, Tree, TreeItem};
 
 #[derive(Debug)]
-pub(crate) struct Transformer;
+pub(crate) struct Transformer<'config> {
+    config: &'config mut Config,
+}
 
-impl Transformer {
-    pub fn new() -> Transformer {
-        Transformer
+impl<'config> Transformer<'config> {
+    pub fn new(config: &'config mut Config) -> Self {
+        Transformer { config }
     }
 
-    pub fn transform(
-        &self,
-        mut original: Tree,
-        config: &mut Config,
-    ) -> Result<Transformed, ErrorType> {
-        let transformed_tree = self.transform_inner(original.take(), config)?;
+    pub fn transform(&mut self, mut original: Tree) -> Result<Transformed, ErrorType> {
+        let transformed_tree = self.transform_inner(original.take())?;
         Ok(Transformed::new(transformed_tree))
     }
 
-    fn transform_inner(
-        &self,
-        tree: Vec<TreeItem>,
-        config: &mut Config,
-    ) -> Result<Vec<TreeItem>, ErrorType> {
+    fn transform_inner(&mut self, tree: Vec<TreeItem>) -> Result<Vec<TreeItem>, ErrorType> {
         let extends = match tree.first() {
             Some(TreeItem::Function(Function::Extend(func))) => {
-                let tokens = Tokenizer::new(config.root().join(func.layout())).tokenize()?;
+                let tokens = Tokenizer::new(self.config.root().join(func.layout())).tokenize()?;
                 Some(TreeBuilder::new().build(tokens)?.take())
             }
             _ => None,
@@ -43,14 +37,14 @@ impl Transformer {
             None => tree,
         };
 
-        self.transmute_components(&mut tree, config, &mut vec![])?;
+        self.transmute_components(&mut tree, &mut vec![])?;
 
-        self.parse_includes(&mut tree, config)?;
+        self.parse_includes(&mut tree)?;
 
         // todo handle include function
         // may need to run self.transform() recursively until no transformations are needed.
-        if self.needs_rerun(&tree, config, None)? {
-            tree = self.transform_inner(tree, config)?;
+        if self.needs_rerun(&tree, None)? {
+            tree = self.transform_inner(tree)?;
         }
 
         Ok(tree)
@@ -109,15 +103,14 @@ impl Transformer {
     }
 
     fn transmute_components(
-        &self,
-        tree: &mut Vec<TreeItem>,
-        config: &mut Config,
+        &mut self,
+        tree: &mut [TreeItem],
         ancestors: &mut Vec<String>,
     ) -> Result<(), ErrorType> {
         for item in tree.iter_mut() {
             match item {
                 TreeItem::Block(_) => {
-                    self.transmute(item, config, ancestors)?;
+                    self.transmute(item, ancestors)?;
                 }
                 TreeItem::Function(_) => {}
                 TreeItem::Phantom(phantom) => {
@@ -128,7 +121,7 @@ impl Transformer {
                     }
 
                     if let Some(tree) = phantom.tree_mut() {
-                        self.transmute_components(tree, config, ancestors)?;
+                        self.transmute_components(tree, ancestors)?;
                     }
                 }
             }
@@ -136,7 +129,7 @@ impl Transformer {
 
         for item in tree.iter_mut() {
             if let TreeItem::Block(block) = item {
-                self.transmute_components(block.children_mut(), config, ancestors)?;
+                self.transmute_components(block.children_mut(), ancestors)?;
             }
         }
 
@@ -144,13 +137,12 @@ impl Transformer {
     }
 
     fn transmute(
-        &self,
+        &mut self,
         item: &mut TreeItem,
-        config: &mut Config,
         ancestors: &mut Vec<String>,
     ) -> Result<(), ErrorType> {
         let component = if let TreeItem::Block(block) = item
-            && let Some(component) = config.get_component_type(block.tag())?
+            && let Some(component) = self.config.get_component_type(block.tag())?
         {
             component
         } else {
@@ -194,7 +186,7 @@ impl Transformer {
 
             // Transmute children recursively
             ancestors.push(component.id().to_owned());
-            self.transmute_components(&mut component_tree, config, ancestors)?;
+            self.transmute_components(&mut component_tree, ancestors)?;
 
             *item = TreeItem::Phantom(PhantomKind::component(
                 drained_block,
@@ -207,21 +199,21 @@ impl Transformer {
         Ok(())
     }
 
-    fn parse_includes(&self, tree: &mut [TreeItem], config: &mut Config) -> Result<(), ErrorType> {
+    fn parse_includes(&mut self, tree: &mut [TreeItem]) -> Result<(), ErrorType> {
         for item in tree {
             match item {
                 TreeItem::Function(Function::Include(func)) => {
                     let include_tree =
-                        run(config.root().join(func.source().unwrap()), config)?.take();
+                        run(self.config.root().join(func.source().unwrap()), self.config)?.take();
 
                     *item = TreeItem::Phantom(PhantomKind::block_holder(include_tree));
                 }
                 TreeItem::Block(block) => {
-                    self.parse_includes(block.children_mut(), config)?;
+                    self.parse_includes(block.children_mut())?;
                 }
                 TreeItem::Phantom(phantom) => {
                     if let Some(tree) = phantom.tree_mut() {
-                        self.parse_includes(tree, config)?;
+                        self.parse_includes(tree)?;
                     }
                 }
                 _ => {}
@@ -231,9 +223,8 @@ impl Transformer {
     }
 
     fn needs_rerun(
-        &self,
+        &mut self,
         tree: &[TreeItem],
-        config: &mut Config,
         phantom_parent: Option<&PhantomKind>,
     ) -> Result<bool, ErrorType> {
         for item in tree {
@@ -251,10 +242,11 @@ impl Transformer {
                         (false, false)
                     };
 
-                    if block.component_type(config)?.is_some() && !transmuted && !is_recursive {
+                    if block.component_type(self.config)?.is_some() && !transmuted && !is_recursive
+                    {
                         return Ok(true);
                     }
-                    if self.needs_rerun(block.children(), config, phantom_parent)? {
+                    if self.needs_rerun(block.children(), phantom_parent)? {
                         return Ok(true);
                     }
                 }
@@ -270,7 +262,7 @@ impl Transformer {
                     }
 
                     if let Some(tree) = phantom.tree()
-                        && self.needs_rerun(tree, config, Some(phantom))?
+                        && self.needs_rerun(tree, Some(phantom))?
                     {
                         return Ok(true);
                     }

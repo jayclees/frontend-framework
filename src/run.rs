@@ -11,5 +11,5 @@ pub(crate) fn run(source: PathBuf, config: &mut Config) -> Result<Transformed, E
 
     let tokens = tokenizer.tokenize()?;
     let tree = TreeBuilder::new().build(tokens)?;
-    Transformer::new().transform(tree, config)
+    Transformer::new(config).transform(tree)
 }
