@@ -68,7 +68,10 @@ impl Transformer {
                         let spot = self.find_yield_spot(&mut extended_tree, dir.target());
 
                         if let Some(spot) = spot {
-                            *spot = TreeItem::Block(block);
+                            *spot = TreeItem::Phantom(PhantomKind::yield_replaced(
+                                dir.target().to_owned(),
+                                vec![TreeItem::Block(block)],
+                            ));
                         }
                     }
                 }
