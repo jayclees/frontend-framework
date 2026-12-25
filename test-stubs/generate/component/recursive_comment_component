@@ -1,11 +1,7 @@
-div {
-    p { @text(comment.body) }
-    p { @text(comment.author) }
-    // todo handle data in transformer?
-    // todo or build as we go in the generator
-    section [for: (i, child) in comment.children] {
-        Comment {
-            >comment: child,
-        }
+article {
+    p { @text("Body: " + comment.body) }
+    p { @text("Author: " + comment.author) }
+    Comment [for: (i, child) in comment.children] {
+        >comment: child,
     }
 }

@@ -247,7 +247,7 @@ fn use_recursive_comment_component() -> Result<(), ErrorType> {
         "Comment".to_owned(),
         PathBuf::from("generate/component/recursive_comment_component"),
     );
-    let html = generate("generate/use_recursive_comment_component", &mut config, &json!({
+    let state = json!({
         "comment": {
             "author": "john doe",
             "body": "level 1",
@@ -281,7 +281,8 @@ fn use_recursive_comment_component() -> Result<(), ErrorType> {
                 },
             ]
         }
-    }))?;
+    });
+    let html = generate("generate/use_recursive_comment_component", &mut config, &state)?;
     assert_eq!(html, r#"test"#,);
     Ok(())
 }

@@ -47,7 +47,7 @@ impl<'config> Transformer<'config> {
             None => tree,
         };
 
-        self.transmute_components(&mut tree, &mut vec![], states)?;
+        self.transmute_components(&mut tree, &mut vec![], states, 0)?;
 
         self.parse_includes(&mut tree, states)?;
 
@@ -117,12 +117,15 @@ impl<'config> Transformer<'config> {
         tree: &mut [TreeItem],
         ancestors: &mut Vec<String>,
         states: &Vec<&Value>,
+        runs: usize,
     ) -> Result<(), ErrorType> {
+        if runs > 20 {
+            panic!("too many runs.");
+        }
+
         for item in tree.iter_mut() {
             match item {
-                TreeItem::Block(_) => {
-                    self.transmute(item, ancestors, states)?;
-                }
+                TreeItem::Block(_) => self.transmute(item, ancestors, states, runs)?,
                 TreeItem::Function(_) => {}
                 TreeItem::Phantom(phantom) => {
                     if let PhantomKind::Component { recursive, .. } = phantom
@@ -132,7 +135,7 @@ impl<'config> Transformer<'config> {
                     }
 
                     if let Some(tree) = phantom.tree_mut() {
-                        self.transmute_components(tree, ancestors, states)?;
+                        self.transmute_components(tree, ancestors, states, runs + 1)?;
                     }
                 }
             }
@@ -140,7 +143,7 @@ impl<'config> Transformer<'config> {
 
         for item in tree.iter_mut() {
             if let TreeItem::Block(block) = item {
-                self.transmute_components(block.children_mut(), ancestors, states)?;
+                self.transmute_components(block.children_mut(), ancestors, states, runs + 1)?;
             }
         }
 
@@ -152,6 +155,7 @@ impl<'config> Transformer<'config> {
         item: &mut TreeItem,
         ancestors: &mut Vec<String>,
         states: &Vec<&Value>,
+        runs: usize,
     ) -> Result<(), ErrorType> {
         let component = if let TreeItem::Block(block) = item
             && let Some(component) = self.config.get_component_type(block.tag())?
@@ -166,9 +170,10 @@ impl<'config> Transformer<'config> {
             return Ok(());
         };
         let is_recursive = ancestors.contains(component.id());
-        if is_recursive || !should_render(&drained_block, states)? {
+        let should_render = should_render(&drained_block, states)?;
+        if is_recursive && !should_render {
             *item = TreeItem::Phantom(PhantomKind::component(drained_block, vec![], false, true));
-        } else {
+        } else if !is_recursive && should_render {
             let mut component_tree = component.tree();
             // Fill component slots
             for child in drained_block.children_take() {
@@ -198,7 +203,7 @@ impl<'config> Transformer<'config> {
 
             // Transmute children recursively
             ancestors.push(component.id().to_owned());
-            self.transmute_components(&mut component_tree, ancestors, states)?;
+            self.transmute_components(&mut component_tree, ancestors, states, runs + 1)?;
 
             *item = TreeItem::Phantom(PhantomKind::component(
                 drained_block,
@@ -330,7 +335,9 @@ fn should_render(drained_block: &Block, states: &Vec<&Value>) -> Result<bool, Er
     // if has control flow and control flow declares block should not render, return false
     if let Some(Directive::For(for_directive)) = drained_block.for_directive() {
         let is_empty = for_directive.evaluate(states)?.use_value(|val| match val {
-            Value::Array(arr) => Ok(arr.is_empty()),
+            Value::Array(items) => {
+                Ok(items.is_empty())
+            }
             _ => Err(ErrorType::expression(
                 "Invalid for directive value".to_owned(),
             )),
