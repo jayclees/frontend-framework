@@ -79,7 +79,7 @@ impl Generator {
         let mut control_result_group: Vec<ControlFlowResult> = vec![];
 
         for item in tree.iter() {
-            self.render_item(&states, config, phantom, &mut control_result_group, item);
+            self.render_item(&states, config, phantom, &mut control_result_group, item)?;
         }
 
         Ok(())
