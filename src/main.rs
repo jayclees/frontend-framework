@@ -42,7 +42,7 @@ struct Args {
     #[arg(short, long, default_value = "view.config.json")]
     config: PathBuf,
 
-    #[arg(short, long, help = "Default: 0.0.0.0")]
+    #[arg(long, help = "Default: 0.0.0.0")]
     host: Option<String>,
 
     #[arg(short, long, help = "Default: 3131")]

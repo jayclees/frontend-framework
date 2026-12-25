@@ -240,42 +240,48 @@ fn use_page_component_that_extends_app() -> Result<(), ErrorType> {
     Ok(())
 }
 
-// #[test]
-// fn use_recursive_comment_component() -> Result<(), ErrorType> {
-//     let mut config = Config::testing();
-//     config.register_component(
-//         "Comment".to_owned(),
-//         PathBuf::from("generate/component/recursive_comment_component"),
-//     );
-//     let html = generate("generate/use_recursive_comment_component", &mut config, &json!({
-//         "comment": {
-//             "body": "level 1",
-//             "children": [
-//                 {
-//                     "body": "level 2 - 1",
-//                     "children": [
-//                        {
-//                             "body": "level 3 - 1",
-//                             "children": []
-//                         }
-//                     ]
-//                 },
-//                 {
-//                     "body": "level 2 - 2",
-//                     "children": [
-//                        {
-//                             "body": "level 3 - 2",
-//                             "children": []
-//                         },
-//                         {
-//                             "body": "level 3 - 3",
-//                             "children": []
-//                         },
-//                     ]
-//                 },
-//             ]
-//         }
-//     }))?;
-//     assert_eq!(html, r#"test"#,);
-//     Ok(())
-// }
+#[test]
+fn use_recursive_comment_component() -> Result<(), ErrorType> {
+    let mut config = Config::testing();
+    config.register_component(
+        "Comment".to_owned(),
+        PathBuf::from("generate/component/recursive_comment_component"),
+    );
+    let html = generate("generate/use_recursive_comment_component", &mut config, &json!({
+        "comment": {
+            "author": "john doe",
+            "body": "level 1",
+            "children": [
+                {
+                    "author": "jane doe",
+                    "body": "level 2 - 1",
+                    "children": [
+                       {
+                            "author": "foo bar",
+                            "body": "level 3 - 1",
+                            "children": []
+                        }
+                    ]
+                },
+                {
+                    "author": "baz",
+                    "body": "level 2 - 2",
+                    "children": [
+                       {
+                            "author": "asdf",
+                            "body": "level 3 - 2",
+                            "children": []
+                        },
+                        {
+                            "author": "123",
+                            "body": "level 3 - 3",
+                            "children": []
+                        },
+                    ]
+                },
+            ]
+        }
+    }))?;
+    assert_eq!(html, r#"test"#,);
+    Ok(())
+}

@@ -1,11 +1,9 @@
-use crate::component::ComponentType;
 use crate::config::Config;
 use crate::directive::Directive;
 use crate::error::ErrorType;
 use crate::function::Function;
 use crate::run::run;
 use crate::tokenizer::Tokenizer;
-use crate::tree_builder::block::Block;
 use crate::tree_builder::builder::TreeBuilder;
 use crate::tree_builder::phantom::PhantomKind;
 use crate::tree_builder::tree::{Transformed, Tree, TreeItem};
@@ -23,7 +21,7 @@ impl Transformer {
         mut original: Tree,
         config: &mut Config,
     ) -> Result<Transformed, ErrorType> {
-        let transformed_tree = self.transform_inner(original.take(), config, 0)?;
+        let transformed_tree = self.transform_inner(original.take(), config)?;
         Ok(Transformed::new(transformed_tree))
     }
 
@@ -31,12 +29,7 @@ impl Transformer {
         &self,
         tree: Vec<TreeItem>,
         config: &mut Config,
-        runs: usize,
     ) -> Result<Vec<TreeItem>, ErrorType> {
-        if runs > 100 {
-            // dbg!(tree);
-            panic!("ran too many times");
-        }
         let extends = match tree.first() {
             Some(TreeItem::Function(Function::Extend(func))) => {
                 let tokens = Tokenizer::new(config.root().join(func.layout())).tokenize()?;
@@ -57,7 +50,7 @@ impl Transformer {
         // todo handle include function
         // may need to run self.transform() recursively until no transformations are needed.
         if self.needs_rerun(&tree, config, None)? {
-            tree = self.transform_inner(tree, config, runs + 1)?;
+            tree = self.transform_inner(tree, config)?;
         }
 
         Ok(tree)
@@ -153,7 +146,9 @@ impl Transformer {
         config: &mut Config,
         ancestors: &mut Vec<String>,
     ) -> Result<(), ErrorType> {
-        let component = if let TreeItem::Block(block) = item && let Some(component) = config.get_component_type(block.tag())? {
+        let component = if let TreeItem::Block(block) = item
+            && let Some(component) = config.get_component_type(block.tag())?
+        {
             component
         } else {
             return Ok(());
@@ -195,6 +190,7 @@ impl Transformer {
             }
 
             // Transmute children recursively
+            ancestors.push(component.id().to_owned());
             self.transmute_components(&mut component_tree, config, ancestors)?;
 
             *item = TreeItem::Phantom(PhantomKind::component(
