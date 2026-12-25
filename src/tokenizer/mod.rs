@@ -470,9 +470,9 @@ impl Tokenizer {
     }
 
     fn pipeline(&mut self, pipes: Vec<Pipe>) -> Result<(), ErrorType> {
-        dbg!(self.state());
+        // dbg!(self.state());
         for pipe in pipes {
-            dbg!(&pipe);
+            // dbg!(&pipe);
             #[rustfmt::skip]
             let result = match pipe {
                 Pipe::UNIMPLEMENTED => unimplemented!(),
