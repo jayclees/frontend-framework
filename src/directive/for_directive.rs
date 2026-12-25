@@ -12,7 +12,7 @@ pub struct ForDirective {
     item_var: Option<ExprToken>,
     index_var: Option<ExprToken>,
     infix: Infix,
-    postfix: Option<Postfix>,
+    iter_postfix: Option<Postfix>,
 }
 
 impl ForDirective {
@@ -22,7 +22,7 @@ impl ForDirective {
             item_var: None,
             index_var: None,
             infix: Infix::new(),
-            postfix: None,
+            iter_postfix: None,
         }
     }
 
@@ -31,14 +31,14 @@ impl ForDirective {
     }
 
     pub fn process_postfix(&mut self) {
-        self.postfix = Some(self.infix.convert());
+        self.iter_postfix = Some(self.infix.convert());
     }
 
     pub fn evaluate<'state>(
         &self,
         states: &Vec<&'state Value>,
     ) -> Result<ValueType<'state>, ErrorType> {
-        self.postfix.as_ref().unwrap().evaluate(states)
+        self.iter_postfix.as_ref().unwrap().evaluate(states)
     }
 
     pub fn item_var(&self) -> &String {

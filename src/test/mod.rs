@@ -30,7 +30,7 @@ fn file(path: &'static str) -> io::Result<String> {
 fn generate(path: &'static str, config: &mut Config, data: &Value) -> Result<String, ErrorType> {
     let tokens = Tokenizer::new(config.root().join::<PathBuf>(path.into())).tokenize()?;
     let tree = TreeBuilder::new().build(tokens)?;
-    let transformed = Transformer::new(config).transform(tree)?;
+    let transformed = Transformer::new(config).transform(tree, &vec![data])?;
     let rendered = Generator::new().render(transformed, data, config)?;
     create_artifact(path, &rendered);
     Ok(rendered)

@@ -1,6 +1,5 @@
 use crate::config::Config;
 use crate::directive::Directive;
-use crate::directive::for_directive::ForDirective;
 use crate::error::ErrorType;
 use crate::expression::ValueType;
 use crate::function::Function;
@@ -83,31 +82,29 @@ impl Generator {
             match item {
                 TreeItem::Block(block) => {
                     if let Some(Directive::For(for_directive)) = block.for_directive() {
-                        match for_directive.evaluate(&states)? {
-                            ValueType::Reference(Value::Array(arr)) => {
-                                self.loop_for_items(
-                                    &states,
-                                    config,
-                                    &mut control_result_group,
-                                    block,
-                                    for_directive,
-                                    arr,
-                                    phantom,
-                                )?;
-                            }
-                            ValueType::New(Value::Array(arr)) => {
-                                self.loop_for_items(
-                                    &states,
-                                    config,
-                                    &mut control_result_group,
-                                    block,
-                                    for_directive,
-                                    &arr,
-                                    phantom,
-                                )?;
-                            }
-                            _ => unreachable!(),
-                        }
+                        for_directive
+                            .evaluate(&states)?
+                            .use_value(|val| match val {
+                                Value::Array(arr) => {
+                                    for (i, item) in arr.iter().enumerate() {
+                                        let mut states = states.clone();
+                                        let for_item = for_directive.item(i, item);
+                                        states.append(&mut vec![&for_item]);
+                                        self.render_block(
+                                            &mut control_result_group,
+                                            block,
+                                            states,
+                                            config,
+                                            phantom,
+                                        )?;
+                                    }
+
+                                    Ok(())
+                                }
+                                _ => Err(ErrorType::expression(format!(
+                                    "Expected array, found \"{val}\"."
+                                ))),
+                            })?;
                     } else {
                         self.render_block(
                             &mut control_result_group,
@@ -158,6 +155,19 @@ impl Generator {
                     if let Some(tree) = phantom2.tree() {
                         self.render_blocks(tree, states.clone(), config, Some(phantom2))?;
                     }
+                    // else if let PhantomKind::ForLoop { caller, directive } = phantom2 {
+                    //     phantom2.for_loop(states, |i, for_state| {
+                    //         let mut states = states.clone();
+                    //         states.append(&mut vec![&for_state]);
+                    //         self.render_block(
+                    //             &mut control_result_group,
+                    //             caller,
+                    //             states,
+                    //             config,
+                    //             phantom,
+                    //         )
+                    //     })?;
+                    // }
                 }
             }
         }
@@ -312,25 +322,25 @@ impl Generator {
         Ok(())
     }
 
-    #[allow(clippy::too_many_arguments)]
-    fn loop_for_items(
-        &mut self,
-        states: &Vec<&Value>,
-        config: &mut Config,
-        control_result_group: &mut Vec<ControlFlowResult>,
-        block: &Block,
-        for_directive: &ForDirective,
-        arr: &[Value],
-        phantom: Option<&PhantomKind>,
-    ) -> Result<(), ErrorType> {
-        for (i, item) in arr.iter().enumerate() {
-            let mut states = states.clone();
-            let for_item = for_directive.item(i, item);
-            states.append(&mut vec![&for_item]);
-            self.render_block(control_result_group, block, states, config, phantom)?;
-        }
-        Ok(())
-    }
+    // #[allow(clippy::too_many_arguments)]
+    // fn loop_for_items(
+    //     &mut self,
+    //     states: &Vec<&Value>,
+    //     config: &mut Config,
+    //     control_result_group: &mut Vec<ControlFlowResult>,
+    //     block: &Block,
+    //     for_directive: &ForDirective,
+    //     arr: &[Value],
+    //     phantom: Option<&PhantomKind>,
+    // ) -> Result<(), ErrorType> {
+    //     for (i, item) in arr.iter().enumerate() {
+    //         let mut states = states.clone();
+    //         let for_item = for_directive.item(i, item);
+    //         states.append(&mut vec![&for_item]);
+    //         self.render_block(control_result_group, block, states, config, phantom)?;
+    //     }
+    //     Ok(())
+    // }
 }
 
 fn ensure_else_has_predecessor(

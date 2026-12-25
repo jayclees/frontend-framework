@@ -63,3 +63,15 @@ pub(crate) enum ValueType<'state> {
     Reference(&'state Value),
     New(Value),
 }
+
+impl<'state> ValueType<'state> {
+    pub(crate) fn use_value<F, T>(&self, callback: F) -> T
+    where
+        F: FnOnce(&Value) -> T,
+    {
+        match self {
+            ValueType::Reference(val) => callback(val),
+            ValueType::New(val) => callback(val),
+        }
+    }
+}

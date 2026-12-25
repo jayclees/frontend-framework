@@ -126,7 +126,7 @@ async fn main() -> Result<(), ErrorType> {
             }
 
             let mut config = config.lock().await;
-            let tree = run(config.root().join(payload.view), &mut config)?;
+            let tree = run(config.root().join(payload.view), &mut config, &vec![&payload.data])?;
             let html = Generator::new().render(tree, &payload.data, &mut config)?;
             Ok(Html(html))
         }),
