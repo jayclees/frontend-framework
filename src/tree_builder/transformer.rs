@@ -1,7 +1,6 @@
 use crate::config::Config;
 use crate::directive::Directive;
 use crate::error::ErrorType;
-use crate::expression::ValueType;
 use crate::function::Function;
 use crate::run::run;
 use crate::tokenizer::Tokenizer;

@@ -2,10 +2,10 @@ use crate::error::ErrorType;
 use crate::function::Function;
 use crate::tokenizer::Tokenizer;
 use crate::tree_builder::block::Attr;
+use crate::tree_builder::builder::TreeBuilder;
 use crate::tree_builder::tree::TreeItem;
 use std::fmt::Debug;
 use std::path::PathBuf;
-use crate::tree_builder::builder::TreeBuilder;
 
 #[derive(Debug)]
 pub struct ComponentType {

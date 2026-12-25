@@ -1,7 +1,6 @@
 pub(crate) mod infix;
 pub(crate) mod postfix;
 
-use std::ops::Deref;
 use crate::expression::infix::Infix;
 use crate::expression::postfix::Postfix;
 use crate::tokenizer::token::{ExprToken, Operator};
@@ -75,11 +74,11 @@ impl<'state> ValueType<'state> {
             ValueType::New(val) => callback(val),
         }
     }
-    
+
     pub(crate) fn into_owned(self) -> Value {
         match self {
             ValueType::Reference(val) => val.to_owned(),
             ValueType::New(val) => val,
         }
-    } 
+    }
 }

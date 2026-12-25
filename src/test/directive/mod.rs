@@ -2,7 +2,6 @@ use crate::config::Config;
 use crate::error::ErrorType;
 use crate::test::generate;
 use serde_json::json;
-use std::path::PathBuf;
 
 #[test]
 fn if_true() -> Result<(), ErrorType> {
