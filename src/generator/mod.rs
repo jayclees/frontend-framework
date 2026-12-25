@@ -81,29 +81,27 @@ impl Generator {
             match item {
                 TreeItem::Block(block) => {
                     if let Some(Directive::For(for_directive)) = block.for_directive() {
-                        for_directive
-                            .evaluate(&states)?
-                            .use_value(|val| match val {
-                                Value::Array(arr) => {
-                                    for (i, item) in arr.iter().enumerate() {
-                                        let mut states = states.clone();
-                                        let for_item = for_directive.item(i, item);
-                                        states.append(&mut vec![&for_item]);
-                                        self.render_block(
-                                            &mut control_result_group,
-                                            block,
-                                            states,
-                                            config,
-                                            phantom,
-                                        )?;
-                                    }
-
-                                    Ok(())
+                        for_directive.loop_items(&states, |val| match val {
+                            Value::Array(arr) => {
+                                for (i, item) in arr.iter().enumerate() {
+                                    let mut states = states.clone();
+                                    let for_item = for_directive.item(i, item);
+                                    states.append(&mut vec![&for_item]);
+                                    self.render_block(
+                                        &mut control_result_group,
+                                        block,
+                                        states,
+                                        config,
+                                        phantom,
+                                    )?;
                                 }
-                                _ => Err(ErrorType::expression(format!(
-                                    "Expected array, found \"{val}\"."
-                                ))),
-                            })?;
+
+                                Ok(())
+                            }
+                            _ => Err(ErrorType::expression(format!(
+                                "Expected array, found \"{val}\"."
+                            ))),
+                        })?;
                     } else {
                         self.render_block(
                             &mut control_result_group,

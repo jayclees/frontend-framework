@@ -30,6 +30,22 @@ impl ForDirective {
         self.state = state;
     }
 
+    pub fn add_expr_token(&mut self, token: ExprToken) {
+        match self.state {
+            Receiving::IndexVar => {
+                assert_matches!(token, ExprToken::Var(_));
+                self.index_var = Some(token);
+            }
+            Receiving::ItemVar => {
+                assert_matches!(token, ExprToken::Var(_));
+                self.item_var = Some(token);
+            }
+            Receiving::IterExpr => {
+                self.infix.process(token);
+            }
+        }
+    }
+
     pub fn process_postfix(&mut self) {
         self.iter_postfix = Some(self.infix.convert());
     }
@@ -67,20 +83,11 @@ impl ForDirective {
         }
     }
 
-    pub fn add_expr_token(&mut self, token: ExprToken) {
-        match self.state {
-            Receiving::IndexVar => {
-                assert_matches!(token, ExprToken::Var(_));
-                self.index_var = Some(token);
-            }
-            Receiving::ItemVar => {
-                assert_matches!(token, ExprToken::Var(_));
-                self.item_var = Some(token);
-            }
-            Receiving::IterExpr => {
-                self.infix.process(token);
-            }
-        }
+    pub fn loop_items<F>(&self, states: &Vec<&Value>, callback: F) -> Result<(), ErrorType>
+    where
+        F: FnMut(&Value) -> Result<(), ErrorType>,
+    {
+        self.evaluate(states)?.use_value(callback)
     }
 }
 
