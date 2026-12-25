@@ -312,26 +312,6 @@ impl Generator {
         }
         Ok(())
     }
-
-    // #[allow(clippy::too_many_arguments)]
-    // fn loop_for_items(
-    //     &mut self,
-    //     states: &Vec<&Value>,
-    //     config: &mut Config,
-    //     control_result_group: &mut Vec<ControlFlowResult>,
-    //     block: &Block,
-    //     for_directive: &ForDirective,
-    //     arr: &[Value],
-    //     phantom: Option<&PhantomKind>,
-    // ) -> Result<(), ErrorType> {
-    //     for (i, item) in arr.iter().enumerate() {
-    //         let mut states = states.clone();
-    //         let for_item = for_directive.item(i, item);
-    //         states.append(&mut vec![&for_item]);
-    //         self.render_block(control_result_group, block, states, config, phantom)?;
-    //     }
-    //     Ok(())
-    // }
 }
 
 fn ensure_else_has_predecessor(
