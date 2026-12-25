@@ -172,18 +172,21 @@ impl<'config> Transformer<'config> {
         let is_recursive = ancestors.contains(component.id());
         let should_render = should_render(&drained_block, states)?;
         if is_recursive && !should_render {
-            *item = TreeItem::Phantom(PhantomKind::component(drained_block, vec![], false, true));
+            *item = TreeItem::Phantom(PhantomKind::component(
+                component.id().to_owned(),
+                drained_block,
+                vec![],
+                false,
+                true,
+            ));
         } else if !is_recursive && should_render {
             let mut component_tree = component.tree();
             // Fill component slots
+            let id = component.id().to_owned();
             for child in drained_block.children_take() {
                 if let TreeItem::Block(child_block) = &child {
                     let target = child_block.slot_directive()?.target();
-                    let slot = find_slot_target(
-                        &mut component_tree,
-                        &target.to_lowercase(),
-                        component.id(),
-                    )?;
+                    let slot = find_slot_target(&mut component_tree, &target.to_lowercase(), &id)?;
                     match slot {
                         Some(slot) => {
                             *slot = TreeItem::Phantom(PhantomKind::slot_replaced(
@@ -194,7 +197,7 @@ impl<'config> Transformer<'config> {
                         None => {
                             return Err(ErrorType::transformer(format!(
                                 "No slot target \"{target}\" found in {} component.",
-                                component.id(),
+                                id,
                             )));
                         }
                     }
@@ -202,10 +205,11 @@ impl<'config> Transformer<'config> {
             }
 
             // Transmute children recursively
-            ancestors.push(component.id().to_owned());
+            ancestors.push(id.to_owned());
             self.transmute_components(&mut component_tree, ancestors, states, runs + 1)?;
 
             *item = TreeItem::Phantom(PhantomKind::component(
+                id,
                 drained_block,
                 component_tree,
                 true,
@@ -335,9 +339,7 @@ fn should_render(drained_block: &Block, states: &Vec<&Value>) -> Result<bool, Er
     // if has control flow and control flow declares block should not render, return false
     if let Some(Directive::For(for_directive)) = drained_block.for_directive() {
         let is_empty = for_directive.evaluate(states)?.use_value(|val| match val {
-            Value::Array(items) => {
-                Ok(items.is_empty())
-            }
+            Value::Array(items) => Ok(items.is_empty()),
             _ => Err(ErrorType::expression(
                 "Invalid for directive value".to_owned(),
             )),

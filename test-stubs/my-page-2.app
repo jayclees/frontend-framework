@@ -3,16 +3,16 @@ Page [extends: root] [marker-directive] @[load: do_thing()] {
     description: "",
     body {
         h1 {
-            text: "Hello world!"
+            @text("Hello world!")
         }
         button @[click: show_msg = true] {
-            text: "Show Paragraph"
+            @text("Show Paragraph")
         }
         p [if: show_msg] {
-            html: "This is some <b>bold</b> and <em>italic</em> text. This is both <b><em>italic and bold</em></b>"
+            @html("This is some <b>bold</b> and <em>italic</em> text. This is both <b><em>italic and bold</em></b>")
         }
         p @[click: hello()] {
-            text: "my_var = {my_var}"
+            @text("my_var = {my_var}")
         }
         input {
             value: 1
@@ -39,7 +39,7 @@ Page [extends: root] [marker-directive] @[load: do_thing()] {
                 a {
                     href: "https://sturdyframework.com",
                     target: "_blank",
-                    text: post.title
+                    @text(post.title)
                 }
             }
         }

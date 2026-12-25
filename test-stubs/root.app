@@ -1,7 +1,7 @@
 html {
     lang: "en",
     head {
-        title { text: "Extends test" }
+        title { @text("Extends test") }
     }
     body {
         nav { /*@yield("sidebar")*/ }
@@ -9,10 +9,10 @@ html {
         main {
             Post {
                 h1 [slot: "header"] {
-                    text: "Article title...",
+                    @text("Article title...")
                 }
                 p [slot: "content"] {
-                    text: "Content here...",
+                    @text("Content here...")
                 }
             }
         }

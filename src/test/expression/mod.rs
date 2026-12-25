@@ -6,7 +6,7 @@ mod array;
 mod operation;
 
 #[test]
-fn array_len() {
+fn complex_expression() {
     let mut config = Config::testing();
 
     let result = generate(

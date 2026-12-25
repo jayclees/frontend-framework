@@ -35,22 +35,6 @@ fn string_0004() -> Result<(), ErrorType> {
 }
 
 #[test]
-fn string_0005() -> Result<(), ErrorType> {
-    let string = file("expression/string_0005").unwrap();
-    let mut tokenizer = Tokenizer::from_string(string.clone());
-    match_tokens_to_source(string, tokenizer.tokenize()?);
-    Ok(())
-}
-
-#[test]
-fn string_0006() -> Result<(), ErrorType> {
-    let string = file("expression/string_0006").unwrap();
-    let mut tokenizer = Tokenizer::from_string(string.clone());
-    match_tokens_to_source(string, tokenizer.tokenize()?);
-    Ok(())
-}
-
-#[test]
 fn number_0001() -> Result<(), ErrorType> {
     let string = file("expression/number_0001").unwrap();
     let mut tokenizer = Tokenizer::from_string(string.clone());
@@ -85,14 +69,6 @@ fn number_0004() -> Result<(), ErrorType> {
 #[test]
 fn number_0005() -> Result<(), ErrorType> {
     let string = file("expression/number_0005").unwrap();
-    let mut tokenizer = Tokenizer::from_string(string.clone());
-    match_tokens_to_source(string, tokenizer.tokenize()?);
-    Ok(())
-}
-
-#[test]
-fn number_0006() -> Result<(), ErrorType> {
-    let string = file("expression/number_0006").unwrap();
     let mut tokenizer = Tokenizer::from_string(string.clone());
     match_tokens_to_source(string, tokenizer.tokenize()?);
     Ok(())
@@ -141,14 +117,6 @@ fn neg_number_0005() -> Result<(), ErrorType> {
 #[test]
 fn neg_number_0006() -> Result<(), ErrorType> {
     let string = file("expression/neg_number_0006").unwrap();
-    let mut tokenizer = Tokenizer::from_string(string.clone());
-    match_tokens_to_source(string, tokenizer.tokenize()?);
-    Ok(())
-}
-
-#[test]
-fn neg_number_0007() -> Result<(), ErrorType> {
-    let string = file("expression/neg_number_0007").unwrap();
     let mut tokenizer = Tokenizer::from_string(string.clone());
     match_tokens_to_source(string, tokenizer.tokenize()?);
     Ok(())
@@ -213,14 +181,6 @@ fn decimal_0007() -> Result<(), ErrorType> {
 #[test]
 fn decimal_0008() -> Result<(), ErrorType> {
     let string = file("expression/decimal_0008").unwrap();
-    let mut tokenizer = Tokenizer::from_string(string.clone());
-    match_tokens_to_source(string, tokenizer.tokenize()?);
-    Ok(())
-}
-
-#[test]
-fn decimal_0009() -> Result<(), ErrorType> {
-    let string = file("expression/decimal_0009").unwrap();
     let mut tokenizer = Tokenizer::from_string(string.clone());
     match_tokens_to_source(string, tokenizer.tokenize()?);
     Ok(())

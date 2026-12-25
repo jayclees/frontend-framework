@@ -1,6 +1,6 @@
 div [if: true] {
-    text: "hello world",
+    @text("hello world")
 }
 div [else] {
-    text: "should not render",
+    @text("should not render")
 }

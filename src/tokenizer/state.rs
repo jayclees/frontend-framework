@@ -186,7 +186,7 @@ pub(crate) enum Pipe {
 
     ExpectFunctionStart,
     ParseFunctionIdentifier,
-    ExpectFunctionParenthesisOpen,
+    ExpectFunctionArgsOpen,
     ExpectFunctionArgSeparator,
 
     ExpectDirectiveOpen,

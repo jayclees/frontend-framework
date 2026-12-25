@@ -213,10 +213,10 @@ impl Tokenizer {
                 // Functions...
                 State::ParsingFunctionIdentifier => self.pipeline(vec![
                     Pipe::ParseFunctionIdentifier,
-                    Pipe::ExpectFunctionParenthesisOpen,
+                    Pipe::ExpectFunctionArgsOpen,
                 ]),
                 State::ExpectFunctionParenthesisOpen => self.pipeline(vec![
-                    Pipe::ExpectFunctionParenthesisOpen,
+                    Pipe::ExpectFunctionArgsOpen,
                 ]),
                 State::ParsingFunctionArgs => self.pipeline(c(expr_start.clone(), vec![
                     Pipe::ExpectFunctionArgsClose,
@@ -470,9 +470,9 @@ impl Tokenizer {
     }
 
     fn pipeline(&mut self, pipes: Vec<Pipe>) -> Result<(), ErrorType> {
-        // dbg!(self.state());
+        dbg!(self.state());
         for pipe in pipes {
-            // dbg!(&pipe);
+            dbg!(&pipe);
             #[rustfmt::skip]
             let result = match pipe {
                 Pipe::UNIMPLEMENTED => unimplemented!(),
@@ -497,8 +497,8 @@ impl Tokenizer {
                 // Functions
                 Pipe::ExpectFunctionStart => self.expect_function_start(),
                 Pipe::ParseFunctionIdentifier => self.parse_function_identifier(),
-                Pipe::ExpectFunctionParenthesisOpen => self.expect_function_parenthesis_open(),
-                Pipe::ExpectFunctionArgsClose => self.expect_function_parenthesis_close(),
+                Pipe::ExpectFunctionArgsOpen => self.expect_function_args_open(),
+                Pipe::ExpectFunctionArgsClose => self.expect_function_args_close(),
                 Pipe::ExpectFunctionArgSeparator => self.expect_function_arg_separator(),
 
                 // Directives...
@@ -705,6 +705,7 @@ State history: {:?}.
                 | State::ExprParsedArray
                 | State::ExprParsedVarOrKeyword
                 | State::ExprParsedParenthesisClose
+                | State::ExprParsedMethod
         )
     }
 
@@ -1130,7 +1131,7 @@ State history: {:?}
         PipeResult::Continue
     }
 
-    fn expect_function_parenthesis_open(&mut self) -> PipeResult {
+    fn expect_function_args_open(&mut self) -> PipeResult {
         let char = self.char;
 
         if char == '(' {
@@ -1144,13 +1145,15 @@ State history: {:?}
         PipeResult::Continue
     }
 
-    fn expect_function_parenthesis_close(&mut self) -> PipeResult {
+    fn expect_function_args_close(&mut self) -> PipeResult {
         let char = self.char;
 
         if char == ')' {
             self.reset_buffer();
             self.push_token(Kind::FunctionParenthesisClose);
-            self.pop_parsed_operand_state();
+            if self.state_operand_parsed() {
+                self.pop_parsed_operand_state();
+            }
             self.pop_state_type(State::ParsingFunctionArgs);
             return PipeResult::Handled;
         }

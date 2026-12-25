@@ -1,3 +1,4 @@
+use crate::component::ComponentType;
 use crate::config::Config;
 use crate::directive::Directive;
 use crate::error::ErrorType;
@@ -95,7 +96,7 @@ impl Generator {
     ) -> Result<(), ErrorType> {
         match item {
             TreeItem::Block(block) => {
-                self.render_block_outer(states, config, phantom, control_result_group, block)?;
+                self.render_block_outer(states, config, phantom, control_result_group, block)?
             }
             TreeItem::Function(func) => self.render_function(&states, func)?,
             TreeItem::Phantom(phantom2) => {
@@ -223,42 +224,24 @@ impl Generator {
             Some(component_type) => component_type.tag().unwrap_or(block.tag()).to_owned(),
             None => block.tag().to_owned(),
         };
-        let mut content: Vec<String> = vec![];
-        let mut states = states.clone();
-        let mut prop_state = Value::Object(Map::new());
+        let states = states.clone();
 
-        if let Some(unwrapped) = phantom
-            && let Some(props) = unwrapped.component_props()
-        {
-            for prop in props {
-                let prop_handle = prop.handle().replace(">", "");
-                if let Value::Object(map) = &mut prop_state {
-                    map.insert(prop_handle, prop.evaluate(&states)?.into_owned());
-                }
-            }
-        }
-        states.push(&prop_state);
-
-        if block.flat_directive().is_none() {
+        if !block.is_flat() {
             self.html.push_str(format!("<{}", tag).as_str());
 
             if let Some(component_type) = component_type {
-                self.render_attrs(component_type.default_attributes(), &states, &mut content)?;
+                self.render_attrs(component_type.default_attributes(), &states)?;
             }
-            self.render_attrs(block.attributes(), &states, &mut content)?;
+            self.render_attrs(block.attributes(), &states)?;
 
             self.html.push('>');
         } else {
             // todo warn of unused attributes if flat directive is used
         }
 
-        for item in content {
-            self.html.push_str(item.as_ref());
-        }
-
         self.render_items(block.children(), states.clone(), config, phantom)?;
 
-        if block.flat_directive().is_none() && !is_self_closing(block.tag()) {
+        if !block.is_flat() && !is_self_closing(block.tag()) {
             self.html.push_str(format!("</{}>", tag).as_str());
         }
 
@@ -317,12 +300,33 @@ impl Generator {
         &mut self,
         states: &Vec<&Value>,
         config: &mut Config,
-        phantom2: &PhantomKind,
+        phantom: &PhantomKind,
     ) -> Result<(), ErrorType> {
-        if let Some(tree) = phantom2.tree() {
-            self.render_items(tree, states.clone(), config, Some(phantom2))?;
+        match phantom {
+            PhantomKind::BlockHolder { tree }
+            | PhantomKind::SlotReplaced { tree, .. }
+            | PhantomKind::YieldReplaced { tree, .. } => {
+                self.render_items(tree, states.to_owned(), config, Some(phantom))?
+            }
+            PhantomKind::Component {
+                id,
+                caller,
+                tree,
+                transmuted,
+                recursive,
+            } => match config.get_component_type(id)? {
+                Some(component) => {
+                    self.render_component(caller, tree, *transmuted, *recursive, component);
+                }
+                None => unreachable!(),
+            },
+            PhantomKind::ForLoop { .. } => todo!(),
+            PhantomKind::ControlGroup { .. } => todo!(),
         }
-        // else if let PhantomKind::ForLoop { caller, directive } = phantom2 {
+
+        // if let Some(tree) = phantom.tree() {
+        //     self.render_items(tree, states.clone(), config, Some(phantom))?;
+        // } else if let PhantomKind::ForLoop { caller, directive } = phantom2 {
         //     phantom2.for_loop(states, |i, for_state| {
         //         let mut states = states.clone();
         //         states.append(&mut vec![&for_state]);
@@ -338,30 +342,39 @@ impl Generator {
         Ok(())
     }
 
-    fn render_attrs(
-        &mut self,
-        attrs: &Vec<Attr>,
-        states: &Vec<&Value>,
-        content: &mut Vec<String>,
-    ) -> Result<(), ErrorType> {
+    fn render_component(
+        &self,
+        caller: &Block,
+        tree: &Vec<TreeItem>,
+        transmuted: bool,
+        recursive: bool,
+        component: &ComponentType,
+    ) {
+        todo!()
+
+        // render props
+        // let mut prop_state = Value::Object(Map::new());
+        // if let Some(unwrapped) = phantom
+        //     && let Some(props) = unwrapped.component_props()
+        // {
+        //     for prop in props {
+        //         let prop_handle = prop.handle().replace(">", "");
+        //         if let Value::Object(map) = &mut prop_state {
+        //             map.insert(prop_handle, prop.evaluate(&states)?.into_owned());
+        //         }
+        //     }
+        // }
+        // states.push(&prop_state);
+    }
+
+    fn render_attrs(&mut self, attrs: &Vec<Attr>, states: &Vec<&Value>) -> Result<(), ErrorType> {
         for attr in attrs {
             let string = attr.evaluate(states)?.use_value(value_as_string);
-            match attr.handle().to_lowercase().as_ref() {
-                "text" => {
-                    content.push(html_escape::encode_double_quoted_attribute(&string).to_string())
-                }
-                "html" => content.push(string),
-                handle => {
-                    self.html.push_str(
-                        format!(
-                            r#" {}="{}""#,
-                            handle,
-                            html_escape::encode_double_quoted_attribute(&string)
-                        )
-                        .as_ref(),
-                    );
-                }
-            }
+            self.html.push_str(&format!(
+                r#" {}="{}""#,
+                attr.handle(),
+                html_escape::encode_double_quoted_attribute(&string)
+            ));
         }
         Ok(())
     }

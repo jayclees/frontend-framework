@@ -10,6 +10,7 @@ pub(crate) enum PhantomKind {
         tree: Vec<TreeItem>,
     },
     Component {
+        id: String,
         caller: Block,
         tree: Vec<TreeItem>,
         transmuted: bool,
@@ -34,12 +35,14 @@ pub(crate) enum PhantomKind {
 
 impl PhantomKind {
     pub(crate) fn component(
+        id: String,
         caller: Block,
         tree: Vec<TreeItem>,
         transmuted: bool,
         recursive: bool,
     ) -> Self {
         Self::Component {
+            id,
             caller,
             tree,
             transmuted,

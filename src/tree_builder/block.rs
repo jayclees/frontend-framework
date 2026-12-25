@@ -156,13 +156,13 @@ impl Block {
         ))
     }
 
-    pub fn flat_directive(&self) -> Option<&Directive> {
+    pub fn is_flat(&self) -> bool {
         for directive in self.directives.iter() {
             if let Directive::Flat(_) = directive {
-                return Some(directive);
+                return true;
             }
         }
-        None
+        false
     }
 
     pub fn drain(&mut self) -> Block {

@@ -6,7 +6,7 @@ html {
         meta { charset: "UTF-8" }
         meta { name: "UTF-8", content: "width=device-width, user-scalable=no, initial-scale=1.0, maximum-scale=1.0, minimum-scale=1.0" }
         meta { http-equiv: "X-UA-Compatible", content:"ie=edge" }
-        title { text: "Welcome to Wire" }
+        title { @text("Welcome to Wire") }
         link {
             rel: "stylesheet",
             href: "https://cdn.jsdelivr.net/npm/bootstrap@6.0.0-alpha.1/dist/css/bootstrap.min.css",
@@ -22,10 +22,10 @@ html {
                 class: "h-100 d-flex justify-content-center align-items-center",
                 div {
                     h1 [if: my_var] {
-                        text: "Hello world!",
+                        @text("Hello world!")
                     }
                     p [else] {
-                        text: "This is the first page!",
+                        @text("This is the first page!")
                     }
                 }
                 div {
@@ -33,18 +33,18 @@ html {
                     div [for: post in posts] {
                         id: "post_" + post.id,
                         h1 {
-                            text: post.title,
+                            @text(post.title)
                         }
                         p {
-                            text: "Written by " + post.author + " on " + post.published,
+                            @text("Written by " + post.author + " on " + post.published)
                         }
                         span [if: post.featured] {
                             class: "featured",
-                            text: "Featured article"
+                            @text("Featured article")
                         }
                         span [else] {
                             class: "guest",
-                            text: "Guest article"
+                            @text("Guest article")
                         }
                     }
                 }

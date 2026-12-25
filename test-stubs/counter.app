@@ -1,10 +1,10 @@
 div {
-    text: counter,
+    @text(counter),
     br {}
     button {
         class: "test-class",
         id: "myid",
-        text: "increment"
+        @text("increment")
     }
 }
 /*
