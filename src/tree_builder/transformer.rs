@@ -1,6 +1,7 @@
 use crate::config::Config;
 use crate::directive::Directive;
 use crate::error::ErrorType;
+use crate::expression::ValueType;
 use crate::function::Function;
 use crate::run::run;
 use crate::tokenizer::Tokenizer;
@@ -9,7 +10,6 @@ use crate::tree_builder::builder::TreeBuilder;
 use crate::tree_builder::phantom::PhantomKind;
 use crate::tree_builder::tree::{Transformed, Tree, TreeItem};
 use serde_json::Value;
-use crate::expression::ValueType;
 
 #[derive(Debug)]
 pub(crate) struct Transformer<'config> {
@@ -330,11 +330,12 @@ fn should_render(drained_block: &Block, states: &Vec<&Value>) -> Result<bool, Er
     // if has for loop, but for loop evaluated value is empty, return false
     // if has control flow and control flow declares block should not render, return false
     if let Some(Directive::For(for_directive)) = drained_block.for_directive() {
-        let is_empty = match for_directive.evaluate(states)? {
-            ValueType::Reference(Value::Array(val)) => val.is_empty(),
-            ValueType::New(Value::Array(val)) => val.is_empty(),
-            _ => return Err(ErrorType::expression("Invalid for directive value".to_owned())),
-        };
+        let is_empty = for_directive.evaluate(states)?.use_value(|val| match val {
+            Value::Array(arr) => Ok(arr.is_empty()),
+            _ => Err(ErrorType::expression(
+                "Invalid for directive value".to_owned(),
+            )),
+        })?;
 
         if is_empty {
             return Ok(false);

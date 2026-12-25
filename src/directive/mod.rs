@@ -12,7 +12,6 @@ use crate::directive::flat_directive::FlatDirective;
 use crate::directive::section_directive::SectionDirective;
 use crate::directive::slot_directive::SlotDirective;
 use crate::error::ErrorType;
-use crate::expression::ValueType;
 use crate::expression::infix::Infix;
 use crate::expression::postfix::Postfix;
 use crate::helper::value_as_bool;
@@ -113,8 +112,7 @@ fn set_string(string: &mut Option<String>, token: ExprToken) {
 }
 
 fn evaluate_is_true(postfix_processor: &Postfix, states: &Vec<&Value>) -> Result<bool, ErrorType> {
-    match postfix_processor.evaluate(states)? {
-        ValueType::Reference(val) => Ok(value_as_bool(val)),
-        ValueType::New(val) => Ok(value_as_bool(&val)),
-    }
+    postfix_processor
+        .evaluate(states)?
+        .use_value(|val| Ok(value_as_bool(val)))
 }

@@ -1,7 +1,6 @@
 use crate::config::Config;
 use crate::directive::Directive;
 use crate::error::ErrorType;
-use crate::expression::ValueType;
 use crate::function::Function;
 use crate::helper::value_as_string;
 use crate::tree_builder::block::{Attr, Block, ControlFlowResult};
@@ -117,19 +116,22 @@ impl Generator {
                 }
                 TreeItem::Function(func) => match func {
                     Function::Text { postfix, .. } => {
-                        let val = match postfix.as_ref().unwrap().evaluate(&states)? {
-                            ValueType::Reference(val) => &value_as_string(val),
-                            ValueType::New(val) => &value_as_string(&val),
-                        };
+                        let string = postfix
+                            .as_ref()
+                            .unwrap()
+                            .evaluate(&states)?
+                            .use_value(value_as_string);
                         self.html
-                            .push_str(html_escape::encode_safe(val).to_string().as_str())
+                            .push_str(html_escape::encode_safe(&string).to_string().as_str());
                     }
                     Function::Raw { postfix, .. } => {
-                        let val = match postfix.as_ref().unwrap().evaluate(&states)? {
-                            ValueType::Reference(val) => value_as_string(val),
-                            ValueType::New(val) => value_as_string(&val),
-                        };
-                        self.html.push_str(val.as_str())
+                        self.html.push_str(
+                            &postfix
+                                .as_ref()
+                                .unwrap()
+                                .evaluate(&states)?
+                                .use_value(value_as_string),
+                        );
                     }
                     Function::Extend(_) => panic!("Unhandled extend function."),
                     Function::Yield(_) => {
@@ -251,13 +253,7 @@ impl Generator {
             for prop in props {
                 let prop_handle = prop.handle().replace(">", "");
                 if let Value::Object(map) = &mut prop_state {
-                    map.insert(
-                        prop_handle,
-                        match prop.evaluate(&states)? {
-                            ValueType::Reference(val) => val.to_owned(),
-                            ValueType::New(val) => val,
-                        },
-                    );
+                    map.insert(prop_handle, prop.evaluate(&states)?.into_owned());
                 }
             }
         }
@@ -296,12 +292,7 @@ impl Generator {
         content: &mut Vec<String>,
     ) -> Result<(), ErrorType> {
         for attr in attrs {
-            let value_type = attr.evaluate(states);
-            let string = match value_type? {
-                // todo value_as_string should receive reference
-                ValueType::Reference(val) => value_as_string(val),
-                ValueType::New(val) => value_as_string(&val),
-            };
+            let string = attr.evaluate(states)?.use_value(value_as_string);
             match attr.handle().to_lowercase().as_ref() {
                 "text" => {
                     content.push(html_escape::encode_double_quoted_attribute(&string).to_string())

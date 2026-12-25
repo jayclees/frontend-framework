@@ -37,7 +37,7 @@ impl Postfix {
             .collect::<Vec<&Part>>()
             .is_empty();
         if no_operations && let Some(Part::VarQuery(query)) = self.postfix.first() {
-            return Ok(resolve_var_value(query, states)?);
+            return resolve_var_value(query, states);
         }
 
         let mut buffer: Vec<Value> = vec![];
