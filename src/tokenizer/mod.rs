@@ -15,6 +15,7 @@ use std::fs::{OpenOptions, read_to_string};
 use std::io::Write;
 use std::path::PathBuf;
 use token::{Kind, Token};
+use crate::tree_builder::builder::DirectiveBuilder;
 // todo: implement Action struct (for things like event handlers)
 // todo: implement Expression struct (for directives like [if: $expr]
 
@@ -30,7 +31,7 @@ pub struct Tokenizer {
     buf: String,
     buf_start: Option<usize>,
     tokens: Vec<Token>,
-    active_directive: Option<Directive>,
+    active_directive: Option<DirectiveBuilder>,
 }
 
 impl Tokenizer {
@@ -1208,7 +1209,7 @@ State history: {:?}
             return PipeResult::Handled;
         }
 
-        self.active_directive = Some(Directive::from(self.buf.clone()));
+        self.active_directive = Some(DirectiveBuilder::from(self.buf.clone()));
         self.push_token(Kind::DirectiveIdentifier(self.buf.clone()));
         self.pop_state_type(State::ParsingDirectiveIdentifier);
         self.push_state(State::ParsedDirectiveIdentifier, None);

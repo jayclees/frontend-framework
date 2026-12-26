@@ -33,18 +33,7 @@ impl TreeItemBuilder {
         }
     }
 
-    pub fn add_directive(&mut self, mut directive: Directive) {
-        match &mut directive {
-            Directive::If(dir) => dir.process_postfix(),
-            Directive::ElseIf(dir) => dir.process_postfix(),
-            Directive::Else(_) => {}
-            Directive::For(dir) => dir.process_postfix(),
-            Directive::Slot(_) => {}
-            Directive::Section(_) => {}
-            Directive::Flat(_) => {}
-            _ => todo!(),
-        }
-
+    pub fn add_directive(&mut self, directive: Directive) {
         // todo allow certain directives for certain functions.
         match self {
             TreeItemBuilder::BlockBuilder(builder) => builder.directives.push(directive),
@@ -96,11 +85,13 @@ impl BlockBuilder {
 
         // Validate directives
         for directive in &self.directives {
-            if let Directive::Flat(_) = directive {
+            if let Directive::Flat = directive {
                 let accompanying_directive = self
                     .directives
                     .iter()
                     .find(|dir| matches!(dir, Directive::Section(_) | Directive::Slot(_)));
+                // todo do we need validation? we can expand on flat directive
+                // todo to be used to spread attributes to children.
                 assert!(
                     accompanying_directive.is_some(),
                     "`flat` directive must have accompanying `section` or `slot` directive."
@@ -139,7 +130,7 @@ impl AttrBuilder {
     pub fn build(&mut self) -> Attr {
         Attr::new(
             std::mem::take(&mut self.handle),
-            self.infix.take().unwrap().convert(),
+            self.infix.take().unwrap().into_postfix(),
         )
     }
 }
@@ -161,7 +152,7 @@ impl PropBuilder {
     pub fn build(&mut self) -> Prop {
         Prop::new(
             std::mem::take(&mut self.handle),
-            self.infix.take().unwrap().convert(),
+            self.infix.take().unwrap().into_postfix(),
         )
     }
 }

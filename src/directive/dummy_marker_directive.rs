@@ -10,6 +10,6 @@ impl DummyMarkerDirective {
     }
 
     pub fn add_expr_token(&mut self, _: ExprToken) {
-        panic!("Cannot add token to marker directive.")
+        panic!()
     }
 }

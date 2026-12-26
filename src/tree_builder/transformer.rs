@@ -68,12 +68,12 @@ impl<'config> Transformer<'config> {
         for item in source_tree {
             match item {
                 TreeItem::Block(block) => {
-                    if let Some(Directive::Section(dir)) = &block.section_directive() {
-                        let spot = self.find_yield_spot(&mut extended_tree, dir.target());
+                    if let Some(Directive::Section(target)) = &block.section_directive() {
+                        let spot = self.find_yield_spot(&mut extended_tree, target);
 
                         if let Some(spot) = spot {
                             *spot = TreeItem::Phantom(PhantomKind::yield_replaced(
-                                dir.target().to_owned(),
+                                target.to_owned(),
                                 vec![TreeItem::Block(block)],
                             ));
                         }
@@ -185,7 +185,7 @@ impl<'config> Transformer<'config> {
             let id = component.id().to_owned();
             for child in block.children_take() {
                 if let TreeItem::Block(child_block) = &child {
-                    let target = child_block.slot_directive()?.target();
+                    let target = child_block.slot_target()?;
                     let slot = find_slot_target(&mut component_tree, &target.to_lowercase(), &id)?;
                     match slot {
                         Some(slot) => {

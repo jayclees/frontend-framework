@@ -95,11 +95,11 @@ impl Block {
 
     pub fn has_control_flow(&self) -> bool {
         for directive in &self.directives {
-            match directive {
-                Directive::If(_) | Directive::ElseIf(_) | Directive::Else(_) => {
-                    return true;
-                }
-                _ => {}
+            if matches!(
+                directive,
+                Directive::If(_) | Directive::ElseIf(_) | Directive::Else
+            ) {
+                return true;
             }
         }
 
@@ -119,7 +119,7 @@ impl Block {
                     directive.evaluate_is_true(states)?,
                 ));
             }
-            if let Directive::Else(_) = directive {
+            if let Directive::Else = directive {
                 return Ok(ControlFlowResult::Else);
             }
         }
@@ -145,10 +145,10 @@ impl Block {
         None
     }
 
-    pub fn slot_directive(&self) -> Result<&SlotDirective, ErrorType> {
+    pub fn slot_target(&self) -> Result<&String, ErrorType> {
         for directive in self.directives.iter() {
-            if let Directive::Slot(slot_directive) = directive {
-                return Ok(slot_directive);
+            if let Directive::Slot(target) = directive {
+                return Ok(target);
             }
         }
         Err(ErrorType::transformer(
@@ -158,7 +158,7 @@ impl Block {
 
     pub fn is_flat(&self) -> bool {
         for directive in self.directives.iter() {
-            if let Directive::Flat(_) = directive {
+            if let Directive::Flat = directive {
                 return true;
             }
         }

@@ -1,5 +1,7 @@
-use crate::directive::Directive;
-use crate::directive::for_directive::{ForDirective, Receiving};
+use crate::directive::else_if_directive::ElseIfDirective;
+use crate::directive::for_directive::ForDirective;
+use crate::directive::if_directive::IfDirective;
+use crate::directive::{Directive, DirectiveValueType};
 use crate::error::ErrorType;
 use crate::event_listener::EventListener;
 use crate::expression::infix::Infix;
@@ -7,6 +9,7 @@ use crate::function::Function;
 use crate::tokenizer::token::{ExprToken, Kind, Token};
 use crate::tree_builder::item_builder::{AttrBuilder, BlockBuilder, PropBuilder, TreeItemBuilder};
 use crate::tree_builder::tree::{Tree, TreeItem};
+use std::assert_matches;
 
 pub struct TreeBuilder {
     items: Vec<TreeItem>,
@@ -163,29 +166,32 @@ impl TreeBuilder {
                 // Directive...
                 Kind::DirectiveOpen => {}
                 Kind::DirectiveClose => {
-                    let directive = self.active_directive_take();
+                    let mut builder = self.active_directive_take();
                     match self.item_builders.last_mut() {
-                        Some(builder) => builder.add_directive(directive),
+                        Some(item_builder) => item_builder.add_directive(builder.build()),
                         None => unreachable!(),
                     };
                 }
                 Kind::DirectiveIdentifier(id) => {
                     self.guard_builder_overwrite();
-                    self.type_builder = TypeBuilder::Directive(Directive::from(id));
+                    self.type_builder = TypeBuilder::Directive(DirectiveBuilder::from(id));
                 }
                 Kind::DirectiveColon => {}
                 Kind::DirectiveValue(_) => {}
 
                 // For directive...
                 Kind::ForDirectiveParenthesisOpen => {
-                    self.for_directive_mut().set_state(Receiving::IndexVar);
+                    self.active_directive()
+                        .for_directive_set_state(ForDirectiveReceiving::IndexVar);
                 }
                 Kind::ForDirectiveParenthesisClose => {}
                 Kind::ForDirectiveInKeyword => {
-                    self.for_directive_mut().set_state(Receiving::IterExpr);
+                    self.active_directive()
+                        .for_directive_set_state(ForDirectiveReceiving::IterExpr);
                 }
                 Kind::ForDirectiveIndexComma => {
-                    self.for_directive_mut().set_state(Receiving::ItemVar);
+                    self.active_directive()
+                        .for_directive_set_state(ForDirectiveReceiving::ItemVar);
                 }
 
                 // Event listener...
@@ -220,9 +226,17 @@ impl TreeBuilder {
         Ok(Tree::new(std::mem::take(&mut self.items)))
     }
 
-    fn active_directive_take(&mut self) -> Directive {
+    fn active_directive(&mut self) -> &mut DirectiveBuilder {
+        match &mut self.type_builder {
+            TypeBuilder::Directive(builder) => builder,
+            TypeBuilder::None => panic!("Should be set."),
+            _ => panic!("Unhandled builder."),
+        }
+    }
+
+    fn active_directive_take(&mut self) -> DirectiveBuilder {
         match self.type_builder.take() {
-            TypeBuilder::Directive(directive) => directive,
+            TypeBuilder::Directive(builder) => builder,
             TypeBuilder::None => panic!("Should be set."),
             _ => panic!("Unhandled builder."),
         }
@@ -249,13 +263,6 @@ impl TreeBuilder {
             TypeBuilder::Function(builder) => builder,
             TypeBuilder::None => panic!("Should be set."),
             _ => panic!("Unhandled builder."),
-        }
-    }
-
-    fn for_directive_mut(&mut self) -> &mut ForDirective {
-        match &mut self.type_builder {
-            TypeBuilder::Directive(Directive::For(for_directive)) => for_directive,
-            _ => unreachable!(),
         }
     }
 
@@ -288,7 +295,7 @@ impl TreeBuilder {
 enum TypeBuilder {
     Attr(AttrBuilder),
     Prop(PropBuilder),
-    Directive(Directive),
+    Directive(DirectiveBuilder),
     Function(FunctionBuilder),
     Listener(EventListener),
     None,
@@ -351,15 +358,15 @@ impl FunctionBuilder {
             | FunctionBuilder::Include(string_opt) => {
                 *string_opt = Some(option.take().unwrap().string_trimmed())
             }
-            FunctionBuilder::Props { .. } => self.process_for_props(option)?,
+            FunctionBuilder::Props { .. } => self.process_props_expr(option)?,
         }
         Ok(())
     }
 
     pub(super) fn build(&mut self) -> Function {
         match self {
-            FunctionBuilder::Text(infix) => Function::Text(infix.convert()),
-            FunctionBuilder::Raw(infix) => Function::Raw(infix.convert()),
+            FunctionBuilder::Text(infix) => Function::Text(infix.into_postfix()),
+            FunctionBuilder::Raw(infix) => Function::Raw(infix.into_postfix()),
             FunctionBuilder::Extend(str) => Function::Extend(str.take().unwrap()),
             FunctionBuilder::Yield(str) => Function::Yield(str.take().unwrap()),
             FunctionBuilder::Slot(str) => Function::Slot(str.take().unwrap()),
@@ -403,7 +410,7 @@ impl FunctionBuilder {
         Ok(())
     }
 
-    fn process_for_props(&mut self, option: &mut Option<ExprToken>) -> Result<(), String> {
+    fn process_props_expr(&mut self, option: &mut Option<ExprToken>) -> Result<(), String> {
         let expr_tok = option.take().unwrap();
         let (receiving, props) = match self {
             FunctionBuilder::Props { receiving, props } => (receiving, props),
@@ -439,9 +446,151 @@ impl FunctionBuilder {
     }
 }
 
-#[derive(Debug, Clone)]
-enum PropsReceiving {
+#[derive(Debug)]
+pub(super) enum PropsReceiving {
     ArrayOpen,
     Strings,
     Done,
+}
+
+#[derive(Debug)]
+pub(crate) enum DirectiveBuilder {
+    If(Infix),
+    ElseIf(Infix),
+    Else,
+    For {
+        state: ForDirectiveReceiving,
+        item_var: Option<ExprToken>,
+        index_var: Option<ExprToken>,
+        iter_infix: Infix,
+    },
+    Section(Option<String>),
+    Slot(Option<String>),
+    Flat,
+    DummyMarker,
+    DummyString(Option<String>),
+}
+
+impl DirectiveBuilder {
+    pub fn from(id: String) -> Self {
+        match id.as_ref() {
+            "if" => Self::If(Infix::new()),
+            "elseif" => Self::ElseIf(Infix::new()),
+            "else" => Self::Else,
+            "for" => Self::For {
+                state: ForDirectiveReceiving::ItemVar,
+                item_var: None,
+                index_var: None,
+                iter_infix: Infix::new(),
+            },
+            "section" => Self::Section(None),
+            "slot" => Self::Slot(None),
+            "flat" => Self::Flat,
+            "dummymarker" => Self::DummyMarker,
+            "dummystring" => Self::DummyString(None),
+            _ => todo!("Allow custom directives?"),
+        }
+    }
+
+    pub(crate) fn process_expr_token(&mut self, opt: &mut Option<ExprToken>) -> Result<(), String> {
+        match self {
+            Self::If(infix) | Self::ElseIf(infix) => infix.process(opt.take().unwrap()),
+            Self::Section(str_opt) | Self::Slot(str_opt) | Self::DummyString(str_opt) => {
+                *str_opt = Some(opt.take().unwrap().string_trimmed())
+            }
+            Self::For { .. } => {
+                // dir.add_expr_token(expr_tok.take().unwrap())
+                self.process_for_dir_expr(opt)
+            }
+            Self::DummyMarker => return Err("Cannot add token to marker directive.".to_owned()),
+            Self::Else => {
+                return Err("Cannot add expression to `else` directive.".to_owned());
+            }
+            Self::Flat => {
+                return Err("Cannot add expression to `flat` directive".to_owned());
+            }
+        }
+
+        Ok(())
+    }
+
+    fn process_for_dir_expr(&mut self, opt: &mut Option<ExprToken>) {
+        match self {
+            DirectiveBuilder::For {
+                state,
+                item_var,
+                index_var,
+                iter_infix,
+            } => {
+                let token = opt.take().unwrap();
+                match state {
+                    ForDirectiveReceiving::IndexVar => {
+                        assert_matches!(token, ExprToken::Var(_));
+                        *index_var = Some(token);
+                    }
+                    ForDirectiveReceiving::ItemVar => {
+                        assert_matches!(token, ExprToken::Var(_));
+                        *item_var = Some(token);
+                    }
+                    ForDirectiveReceiving::IterExpr => {
+                        iter_infix.process(token);
+                    }
+                }
+            }
+            _ => unreachable!(),
+        }
+    }
+
+    pub fn for_directive_set_state(&mut self, state2: ForDirectiveReceiving) {
+        match self {
+            DirectiveBuilder::For { state, .. } => *state = state2,
+            _ => unreachable!(),
+        }
+    }
+
+    fn build(&mut self) -> Directive {
+        match self {
+            DirectiveBuilder::If(infix) => Directive::If(IfDirective::new(infix.into_postfix())),
+            DirectiveBuilder::ElseIf(infix) => {
+                Directive::ElseIf(ElseIfDirective::new(infix.into_postfix()))
+            }
+            DirectiveBuilder::Else => Directive::Else,
+            DirectiveBuilder::For {
+                item_var,
+                index_var,
+                iter_infix,
+                ..
+            } => Directive::For(ForDirective::new(
+                index_var.take(),
+                item_var.take().unwrap(),
+                iter_infix.into_postfix(),
+            )),
+            DirectiveBuilder::Section(str) => Directive::Section(str.take().unwrap()),
+            DirectiveBuilder::Slot(str) => Directive::Slot(str.take().unwrap()),
+            DirectiveBuilder::Flat => Directive::Flat,
+            DirectiveBuilder::DummyMarker => Directive::DummyMarker,
+            DirectiveBuilder::DummyString(str) => Directive::DummyString(str.take().unwrap()),
+        }
+    }
+
+    pub fn value_type(&self) -> DirectiveValueType {
+        match self {
+            Self::If(_) => DirectiveValueType::Expression,
+            Self::ElseIf(_) => DirectiveValueType::Expression,
+            Self::Else => DirectiveValueType::None,
+            Self::For { .. } => DirectiveValueType::ForStatement,
+            Self::Section(_) => DirectiveValueType::String,
+            Self::Slot(_) => DirectiveValueType::String,
+            Self::DummyMarker => DirectiveValueType::None,
+            Self::DummyString(_) => DirectiveValueType::String,
+            Self::Flat => DirectiveValueType::None,
+        }
+    }
+}
+
+#[derive(Debug, Clone)]
+pub enum ForDirectiveReceiving {
+    IndexVar,
+    ItemVar,
+    IterExpr,
 }
