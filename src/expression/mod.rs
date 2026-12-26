@@ -42,6 +42,7 @@ pub(crate) enum Part {
 
 impl std::fmt::Debug for Part {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        // Clean up tree debug dumps a bit.
         match self {
             Part::Operand(expr_tok) => write!(f, "{}", expr_tok.symbol()),
             Part::VarQuery(query) => write!(f, "{}", query_display(query)),
