@@ -1,3 +1,4 @@
+use std::fmt::Formatter;
 use crate::error::ErrorType;
 use crate::expression::{Part, ValueType, VarQueryPart};
 use crate::helper::value_as_string;
@@ -7,7 +8,7 @@ use serde_json::{Number, Value};
 /// Read:
 /// - https://runestone.academy/ns/books/published/pythonds/BasicDS/InfixPrefixandPostfixExpressions.html
 /// - https://www.geeksforgeeks.org/dsa/convert-infix-expression-to-postfix-expression/
-#[derive(Debug, Clone)]
+#[derive(Clone)]
 pub struct Postfix {
     postfix: Vec<Part>,
 }
@@ -119,6 +120,22 @@ impl Postfix {
         }
 
         Ok(ValueType::New(buffer.remove(0)))
+    }
+}
+
+impl std::fmt::Debug for Postfix {
+    fn fmt(&self, f: &mut Formatter<'_>) -> std::fmt::Result {
+        // Clean up tree debug dumps a bit.
+        write!(f, "Postfix: [ ")?;
+        let len = self.postfix.len() - 1;
+        for (i, part) in self.postfix.iter().enumerate() {
+            part.fmt(f)?;
+            if i < len {
+                write!(f, ", ")?;
+            }
+        }
+        write!(f, " ]")?;
+        Ok(())
     }
 }
 
