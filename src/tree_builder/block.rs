@@ -1,7 +1,6 @@
 use crate::component::ComponentType;
 use crate::config::Config;
 use crate::directive::Directive;
-use crate::directive::slot_directive::SlotDirective;
 use crate::error::ErrorType;
 use crate::event_listener::EventListener;
 use crate::expression::ValueType;
@@ -53,28 +52,8 @@ impl Block {
         &self.attributes
     }
 
-    pub fn attributes_take(&mut self) -> Vec<Attr> {
-        std::mem::take(&mut self.attributes)
-    }
-
     pub fn props(&self) -> &Vec<Prop> {
         &self.props
-    }
-
-    pub fn props_take(&mut self) -> Vec<Prop> {
-        std::mem::take(&mut self.props)
-    }
-
-    pub fn set_props(&mut self, props: Vec<Prop>) {
-        self.props = props;
-    }
-
-    pub fn directives_take(&mut self) -> Vec<Directive> {
-        std::mem::take(&mut self.directives)
-    }
-
-    pub fn event_listeners_take(&mut self) -> Vec<EventListener> {
-        std::mem::take(&mut self.event_listeners)
     }
 
     pub fn children(&self) -> &Vec<TreeItem> {
@@ -87,10 +66,6 @@ impl Block {
 
     pub fn children_take(&mut self) -> Vec<TreeItem> {
         std::mem::take(&mut self.children)
-    }
-
-    pub fn set_children(&mut self, children: Vec<TreeItem>) {
-        self.children = children
     }
 
     pub fn has_control_flow(&self) -> bool {

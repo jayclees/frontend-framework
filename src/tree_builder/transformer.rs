@@ -228,12 +228,8 @@ impl<'config> Transformer<'config> {
         for item in tree {
             match item {
                 TreeItem::Function(Function::Include(source)) => {
-                    let include_tree = run(
-                        self.config.root().join(source),
-                        self.config,
-                        states,
-                    )?
-                    .take();
+                    let include_tree =
+                        run(self.config.root().join(source), self.config, states)?.take();
 
                     *item = TreeItem::Phantom(PhantomKind::block_holder(include_tree));
                 }

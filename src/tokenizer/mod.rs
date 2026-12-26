@@ -2,11 +2,12 @@ mod helper;
 mod state;
 pub(crate) mod token;
 
-use crate::directive::{Directive, DirectiveValueType};
+use crate::directive::DirectiveValueType;
 use crate::error::ErrorType;
 use crate::tokenizer::helper::{add_meta_info, is_valid_var_char, is_valid_var_start};
 use crate::tokenizer::state::Pipe;
 use crate::tokenizer::token::{ExprToken, Operator, OperatorMatchResult};
+use crate::tree_builder::builder::DirectiveBuilder;
 use state::State;
 use std::assert_matches;
 use std::cell::RefCell;
@@ -15,7 +16,6 @@ use std::fs::{OpenOptions, read_to_string};
 use std::io::Write;
 use std::path::PathBuf;
 use token::{Kind, Token};
-use crate::tree_builder::builder::DirectiveBuilder;
 // todo: implement Action struct (for things like event handlers)
 // todo: implement Expression struct (for directives like [if: $expr]
 
