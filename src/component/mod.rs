@@ -57,8 +57,8 @@ impl ComponentType {
         };
         let tree = TreeBuilder::for_component().build(tokens)?.take();
         for item in tree {
-            if let TreeItem::Function(Function::Props(mut props_func)) = item {
-                self.prop_definitions.append(&mut props_func.take_props())
+            if let TreeItem::Function(Function::Props(mut props)) = item {
+                self.prop_definitions.append(&mut props)
             } else {
                 self.tree.push(item);
             }

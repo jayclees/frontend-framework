@@ -2,8 +2,9 @@ use crate::directive::Directive;
 use crate::directive::for_directive::{ForDirective, Receiving};
 use crate::error::ErrorType;
 use crate::event_listener::EventListener;
+use crate::expression::infix::Infix;
 use crate::function::Function;
-use crate::tokenizer::token::{Kind, Token};
+use crate::tokenizer::token::{ExprToken, Kind, Token};
 use crate::tree_builder::item_builder::{AttrBuilder, BlockBuilder, PropBuilder, TreeItemBuilder};
 use crate::tree_builder::tree::{Tree, TreeItem};
 
@@ -114,9 +115,9 @@ impl TreeBuilder {
 
                 // Function...
                 Kind::FunctionIdentifierSymbol => {}
-                Kind::FunctionIdentifier(id) => match Function::from(&id) {
+                Kind::FunctionIdentifier(id) => match FunctionBuilder::from(&id) {
                     Some(func) => {
-                        if let Function::Props(_) = func {
+                        if let FunctionBuilder::Props { .. } = func {
                             if self
                                 .item_builders
                                 .iter()
@@ -149,15 +150,12 @@ impl TreeBuilder {
                 },
                 Kind::FunctionParenthesisOpen => {}
                 Kind::FunctionParenthesisClose => {
-                    let mut func = self.active_function_take();
+                    let mut builder = self.active_function_take();
                     match self.item_builders.last_mut() {
                         Some(item_builder) => {
-                            item_builder.add_child(TreeItemBuilder::Function(Some(func)));
+                            item_builder.add_child(TreeItemBuilder::Function(builder))
                         }
-                        None => {
-                            func.build();
-                            self.items.push(TreeItem::Function(func));
-                        }
+                        None => self.items.push(TreeItem::Function(builder.build())),
                     }
                 }
                 Kind::FunctionArgSeparator => {}
@@ -246,9 +244,9 @@ impl TreeBuilder {
         }
     }
 
-    fn active_function_take(&mut self) -> Function {
+    fn active_function_take(&mut self) -> FunctionBuilder {
         match self.type_builder.take() {
-            TypeBuilder::Function(mut func) => func,
+            TypeBuilder::Function(builder) => builder,
             TypeBuilder::None => panic!("Should be set."),
             _ => panic!("Unhandled builder."),
         }
@@ -291,7 +289,7 @@ enum TypeBuilder {
     Attr(AttrBuilder),
     Prop(PropBuilder),
     Directive(Directive),
-    Function(Function),
+    Function(FunctionBuilder),
     Listener(EventListener),
     None,
 }
@@ -308,4 +306,142 @@ impl TypeBuilder {
     fn is_some(&self) -> bool {
         !self.is_none()
     }
+}
+
+#[derive(Debug)]
+pub(super) enum FunctionBuilder {
+    Text(Infix),
+    Raw(Infix),
+    Extend(Option<String>),
+    Yield(Option<String>),
+    Slot(Option<String>),
+    Include(Option<String>),
+    Props {
+        receiving: PropsReceiving,
+        props: Vec<String>,
+    },
+}
+
+impl FunctionBuilder {
+    fn from(str: &str) -> Option<Self> {
+        match str {
+            "text" => Some(Self::Text(Infix::new())),
+            "raw" => Some(Self::Raw(Infix::new())),
+            "extend" => Some(Self::Extend(None)),
+            "yield" => Some(Self::Yield(None)),
+            "include" => Some(Self::Include(None)),
+            "slot" => Some(Self::Slot(None)),
+            "props" => Some(Self::Props {
+                receiving: PropsReceiving::ArrayOpen,
+                props: vec![],
+            }),
+            _ => None,
+        }
+    }
+
+    fn process_expr_token(&mut self, option: &mut Option<ExprToken>) -> Result<(), String> {
+        self.validate_single_string_fns(option.as_ref().unwrap())?;
+        match self {
+            FunctionBuilder::Text(infix) | FunctionBuilder::Raw(infix) => {
+                infix.process(option.take().unwrap())
+            }
+            FunctionBuilder::Extend(string_opt)
+            | FunctionBuilder::Yield(string_opt)
+            | FunctionBuilder::Slot(string_opt)
+            | FunctionBuilder::Include(string_opt) => {
+                *string_opt = Some(option.take().unwrap().string_trimmed())
+            }
+            FunctionBuilder::Props { .. } => self.process_for_props(option)?,
+        }
+        Ok(())
+    }
+
+    pub(super) fn build(&mut self) -> Function {
+        match self {
+            FunctionBuilder::Text(infix) => Function::Text(infix.convert()),
+            FunctionBuilder::Raw(infix) => Function::Raw(infix.convert()),
+            FunctionBuilder::Extend(str) => Function::Extend(str.take().unwrap()),
+            FunctionBuilder::Yield(str) => Function::Yield(str.take().unwrap()),
+            FunctionBuilder::Slot(str) => Function::Slot(str.take().unwrap()),
+            FunctionBuilder::Include(str) => Function::Include(str.take().unwrap()),
+            FunctionBuilder::Props { props, .. } => Function::Props(std::mem::take(props)),
+        }
+    }
+
+    fn validate_single_string_fns(&self, expr_tok: &ExprToken) -> Result<(), String> {
+        fn fn_name(builder: &FunctionBuilder) -> &'static str {
+            match builder {
+                FunctionBuilder::Extend(_) => "extend",
+                FunctionBuilder::Yield(_) => "yield",
+                FunctionBuilder::Slot(_) => "slot",
+                FunctionBuilder::Include(_) => "include",
+                _ => unreachable!(),
+            }
+        }
+        let is_filled = match self {
+            FunctionBuilder::Extend(option)
+            | FunctionBuilder::Yield(option)
+            | FunctionBuilder::Slot(option)
+            | FunctionBuilder::Include(option) => option.is_some(),
+            _ => return Ok(()),
+        };
+
+        if is_filled {
+            return Err(format!(
+                "The `{}` function takes only one string as an argument.",
+                fn_name(self)
+            ));
+        }
+
+        if !matches!(expr_tok, ExprToken::String(_)) {
+            return Err(format!(
+                "The `{}` function must take a string as an argument.",
+                fn_name(self)
+            ));
+        }
+
+        Ok(())
+    }
+
+    fn process_for_props(&mut self, option: &mut Option<ExprToken>) -> Result<(), String> {
+        let expr_tok = option.take().unwrap();
+        let (receiving, props) = match self {
+            FunctionBuilder::Props { receiving, props } => (receiving, props),
+            _ => unreachable!(),
+        };
+
+        if matches!(expr_tok, ExprToken::ArrayClose) {
+            if matches!(receiving, PropsReceiving::ArrayOpen) {
+                return Err("Invalid state".to_owned());
+            }
+            *receiving = PropsReceiving::Done;
+            return Ok(());
+        }
+
+        match receiving {
+            PropsReceiving::ArrayOpen => {
+                if !matches!(expr_tok, ExprToken::ArrayOpen) {
+                    return Err("Props function must take array of strings.".to_owned());
+                }
+                *receiving = PropsReceiving::Strings;
+            }
+            PropsReceiving::Strings => match expr_tok {
+                ExprToken::String(_) => props.push(expr_tok.string_trimmed()),
+                ExprToken::ArrayItemSeparator => {}
+                _ => return Err("Invalid state".to_owned()),
+            },
+            PropsReceiving::Done => {
+                return Err("Props function takes a single array as an argument.".to_owned());
+            }
+        };
+
+        Ok(())
+    }
+}
+
+#[derive(Debug, Clone)]
+enum PropsReceiving {
+    ArrayOpen,
+    Strings,
+    Done,
 }

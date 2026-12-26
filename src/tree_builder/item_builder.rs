@@ -1,14 +1,14 @@
 use crate::directive::Directive;
 use crate::event_listener::EventListener;
 use crate::expression::infix::Infix;
-use crate::function::Function;
 use crate::tree_builder::block::{Attr, Block, Prop};
+use crate::tree_builder::builder::FunctionBuilder;
 use crate::tree_builder::tree::TreeItem;
 
 #[derive(Debug)]
 pub(crate) enum TreeItemBuilder {
     BlockBuilder(BlockBuilder),
-    Function(Option<Function>),
+    Function(FunctionBuilder),
 }
 
 impl TreeItemBuilder {
@@ -61,12 +61,8 @@ impl TreeItemBuilder {
 
     pub fn build(&mut self) -> TreeItem {
         match self {
-            TreeItemBuilder::BlockBuilder(block_builder) => TreeItem::Block(block_builder.build()),
-            TreeItemBuilder::Function(func_builder) => TreeItem::Function({
-                let mut func = func_builder.take().unwrap();
-                func.build();
-                func
-            }),
+            TreeItemBuilder::BlockBuilder(builder) => TreeItem::Block(builder.build()),
+            TreeItemBuilder::Function(builder) => TreeItem::Function(builder.build()),
         }
     }
 }

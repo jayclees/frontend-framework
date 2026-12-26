@@ -199,7 +199,7 @@ impl Generator {
             Some(PhantomKind::Component { id, .. }) => Some(config.get_component_type(id)),
             _ => None,
         };
-        dbg!(block);
+        // dbg!(block);
 
         // render props
         let mut states = states.clone();
@@ -241,23 +241,14 @@ impl Generator {
         function: &Function,
     ) -> Result<(), ErrorType> {
         match function {
-            Function::Text { postfix, .. } => {
-                let string = postfix
-                    .as_ref()
-                    .unwrap()
-                    .evaluate(states)?
-                    .use_value(value_as_string);
+            Function::Text(postfix) => {
+                let string = postfix.evaluate(states)?.use_value(value_as_string);
                 self.html
                     .push_str(html_escape::encode_safe(&string).to_string().as_str());
             }
-            Function::Raw { postfix, .. } => {
-                self.html.push_str(
-                    &postfix
-                        .as_ref()
-                        .unwrap()
-                        .evaluate(states)?
-                        .use_value(value_as_string),
-                );
+            Function::Raw(postfix) => {
+                let string = postfix.evaluate(states)?.use_value(value_as_string);
+                self.html.push_str(&string);
             }
             Function::Extend(_) => panic!("Unhandled extend function."),
             Function::Yield(_) => {
@@ -268,12 +259,11 @@ impl Generator {
                         .to_owned()
                 ));
             }
-            Function::Slot(slot_func) => {
+            Function::Slot(name) => {
                 // todo add more info
                 // add slot name, line/column, child/parent info to message
                 return Err(ErrorType::generator(format!(
-                    "Unhandled slot function \"{}\". Must have accompanying `slot` directive from child view.",
-                    slot_func.name()
+                    "Unhandled slot function \"{name}\". Must have accompanying `slot` directive from child view.",
                 )));
             }
             Function::Include(_) => panic!("Unhandled include function."),

@@ -35,8 +35,8 @@ impl<'config> Transformer<'config> {
         states: &Vec<&Value>,
     ) -> Result<Vec<TreeItem>, ErrorType> {
         let extends = match tree.first() {
-            Some(TreeItem::Function(Function::Extend(func))) => {
-                let tokens = Tokenizer::new(self.config.root().join(func.layout())).tokenize()?;
+            Some(TreeItem::Function(Function::Extend(layout))) => {
+                let tokens = Tokenizer::new(self.config.root().join(layout)).tokenize()?;
                 Some(TreeBuilder::new().build(tokens)?.take())
             }
             _ => None,
@@ -99,8 +99,8 @@ impl<'config> Transformer<'config> {
                         return Some(yield_func);
                     }
                 }
-                TreeItem::Function(Function::Yield(func)) => {
-                    if func.name() == target {
+                TreeItem::Function(Function::Yield(name)) => {
+                    if name == target {
                         return Some(item);
                     }
                 }
@@ -227,9 +227,9 @@ impl<'config> Transformer<'config> {
     ) -> Result<(), ErrorType> {
         for item in tree {
             match item {
-                TreeItem::Function(Function::Include(func)) => {
+                TreeItem::Function(Function::Include(source)) => {
                     let include_tree = run(
-                        self.config.root().join(func.source().unwrap()),
+                        self.config.root().join(source),
                         self.config,
                         states,
                     )?
@@ -315,8 +315,8 @@ fn find_slot_target<'a>(
                     return Ok(result);
                 };
             }
-            TreeItem::Function(Function::Slot(func)) => {
-                if &func.name().to_lowercase() == target {
+            TreeItem::Function(Function::Slot(name)) => {
+                if &name.to_lowercase() == target {
                     return Ok(Some(item));
                 }
             }

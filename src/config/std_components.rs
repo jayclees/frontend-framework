@@ -21,7 +21,6 @@ html {
     );
 }
 
-
 pub(super) fn router_link(config: &mut Config) {
     config.register_component_internal(
         "RouterLink",

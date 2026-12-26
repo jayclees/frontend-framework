@@ -18,6 +18,14 @@ impl Infix {
         }
     }
 
+    pub fn is_empty(&self) -> bool {
+        self.infix.is_empty()
+    }
+
+    pub fn inner(&self) -> &Vec<Part> {
+        &self.infix
+    }
+
     fn var_query_builder(&mut self) -> &mut VarQueryBuilder {
         match self.part_builders.last_mut().unwrap() {
             Builder::VarQuery(builder) => builder,
