@@ -1,7 +1,6 @@
 pub(crate) mod infix;
 pub(crate) mod postfix;
 
-use crate::expression::infix::Infix;
 use crate::expression::postfix::Postfix;
 use crate::tokenizer::token::{ExprToken, Operator};
 use serde_json::Value;
@@ -10,7 +9,6 @@ use serde_json::Value;
 pub(super) struct MethodCall {
     identifier: String,
     args: Vec<Postfix>,
-    arg_buffer: Option<Infix>,
 }
 
 impl MethodCall {
@@ -18,7 +16,6 @@ impl MethodCall {
         Self {
             identifier: id,
             args: vec![],
-            arg_buffer: Some(Infix::new()),
         }
     }
 

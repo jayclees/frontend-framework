@@ -130,7 +130,7 @@ impl AttrBuilder {
     pub fn build(&mut self) -> Attr {
         Attr::new(
             std::mem::take(&mut self.handle),
-            self.infix.take().unwrap().into_postfix(),
+            self.infix.take().unwrap().convert(),
         )
     }
 }
@@ -152,7 +152,7 @@ impl PropBuilder {
     pub fn build(&mut self) -> Prop {
         Prop::new(
             std::mem::take(&mut self.handle),
-            self.infix.take().unwrap().into_postfix(),
+            self.infix.take().unwrap().convert(),
         )
     }
 }

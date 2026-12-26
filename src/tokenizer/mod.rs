@@ -613,13 +613,9 @@ State history: {:?}.
         }
 
         match highest_opt {
-            Some((state, pipe, _)) => pipe,
+            Some((_, pipe, _)) => pipe,
             None => Pipe::NOOP,
         }
-    }
-
-    fn state_history_has(&self, state: State) -> bool {
-        self.state_history.iter().find(|s| **s == state).is_some()
     }
 
     fn _dump_tokens(&self) {

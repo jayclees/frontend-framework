@@ -162,7 +162,7 @@ impl Infix {
         }
     }
 
-    pub fn into_postfix(&mut self) -> Postfix {
+    pub fn convert(&mut self) -> Postfix {
         // Process remaining items in buffer
         self.process_var_query_builder();
 
@@ -250,7 +250,7 @@ impl Infix {
         if self.infix.is_empty() {
             return None;
         }
-        Some(self.into_postfix())
+        Some(self.convert())
     }
 
     fn process_var_query_builder(&mut self) {
@@ -301,7 +301,7 @@ impl ArrBuilder {
 
     fn consume_buf(&mut self) {
         self.items
-            .push(self.buf.replace(Infix::new()).unwrap().into_postfix());
+            .push(self.buf.replace(Infix::new()).unwrap().convert());
     }
 
     fn consume_buf_conditional(&mut self) {

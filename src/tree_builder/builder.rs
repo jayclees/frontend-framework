@@ -365,8 +365,8 @@ impl FunctionBuilder {
 
     pub(super) fn build(&mut self) -> Function {
         match self {
-            FunctionBuilder::Text(infix) => Function::Text(infix.into_postfix()),
-            FunctionBuilder::Raw(infix) => Function::Raw(infix.into_postfix()),
+            FunctionBuilder::Text(infix) => Function::Text(infix.convert()),
+            FunctionBuilder::Raw(infix) => Function::Raw(infix.convert()),
             FunctionBuilder::Extend(str) => Function::Extend(str.take().unwrap()),
             FunctionBuilder::Yield(str) => Function::Yield(str.take().unwrap()),
             FunctionBuilder::Slot(str) => Function::Slot(str.take().unwrap()),
@@ -541,7 +541,7 @@ impl DirectiveBuilder {
         }
     }
 
-    pub fn for_directive_set_state(&mut self, state2: ForDirectiveReceiving) {
+    fn for_directive_set_state(&mut self, state2: ForDirectiveReceiving) {
         match self {
             DirectiveBuilder::For { state, .. } => *state = state2,
             _ => unreachable!(),
@@ -550,9 +550,9 @@ impl DirectiveBuilder {
 
     fn build(&mut self) -> Directive {
         match self {
-            DirectiveBuilder::If(infix) => Directive::If(IfDirective::new(infix.into_postfix())),
+            DirectiveBuilder::If(infix) => Directive::If(IfDirective::new(infix.convert())),
             DirectiveBuilder::ElseIf(infix) => {
-                Directive::ElseIf(ElseIfDirective::new(infix.into_postfix()))
+                Directive::ElseIf(ElseIfDirective::new(infix.convert()))
             }
             DirectiveBuilder::Else => Directive::Else,
             DirectiveBuilder::For {
@@ -563,7 +563,7 @@ impl DirectiveBuilder {
             } => Directive::For(ForDirective::new(
                 index_var.take(),
                 item_var.take().unwrap(),
-                iter_infix.into_postfix(),
+                iter_infix.convert(),
             )),
             DirectiveBuilder::Section(str) => Directive::Section(str.take().unwrap()),
             DirectiveBuilder::Slot(str) => Directive::Slot(str.take().unwrap()),
@@ -589,7 +589,7 @@ impl DirectiveBuilder {
 }
 
 #[derive(Debug, Clone)]
-pub(super) enum ForDirectiveReceiving {
+pub(crate) enum ForDirectiveReceiving {
     IndexVar,
     ItemVar,
     IterExpr,

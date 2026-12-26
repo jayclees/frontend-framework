@@ -1,5 +1,3 @@
-pub mod dummy_marker_directive;
-pub mod dummy_string_directive;
 pub mod else_if_directive;
 pub mod for_directive;
 pub mod if_directive;
