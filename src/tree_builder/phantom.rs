@@ -5,7 +5,7 @@ use crate::tree_builder::tree::TreeItem;
 use serde_json::Value;
 
 #[derive(Debug, Clone)]
-pub(crate) enum PhantomKind {
+pub(crate) enum Phantom {
     BlockHolder {
         tree: Vec<TreeItem>,
     },
@@ -28,12 +28,9 @@ pub(crate) enum PhantomKind {
         caller: Block,
         directive: ForDirective,
     },
-    ControlGroup {
-        tree: Vec<TreeItem>,
-    },
 }
 
-impl PhantomKind {
+impl Phantom {
     pub(crate) fn component(
         id: String,
         caller: Block,
@@ -67,7 +64,7 @@ impl PhantomKind {
         F: Fn(usize, Value) -> Result<(), ErrorType>,
     {
         match self {
-            PhantomKind::ForLoop { directive, .. } => {
+            Phantom::ForLoop { directive, .. } => {
                 directive.evaluate(&states)?.use_value(|value| match value {
                     Value::Array(items) => {
                         for (i, item) in items.iter().enumerate() {
@@ -93,7 +90,6 @@ impl PhantomKind {
             Self::YieldReplaced { tree, .. } => Some(tree),
             Self::Component { tree, .. } => Some(tree),
             Self::ForLoop { .. } => None,
-            Self::ControlGroup { tree, .. } => Some(tree),
         }
     }
 
@@ -105,13 +101,12 @@ impl PhantomKind {
             Self::YieldReplaced { tree, .. } => Some(tree),
             Self::Component { tree, .. } => Some(tree),
             Self::ForLoop { .. } => None,
-            Self::ControlGroup { tree, .. } => Some(tree),
         }
     }
 
     pub(crate) fn component_props(&self) -> Option<&Vec<Prop>> {
         match self {
-            PhantomKind::Component {
+            Phantom::Component {
                 caller: original, ..
             } => Some(original.props()),
             _ => None,

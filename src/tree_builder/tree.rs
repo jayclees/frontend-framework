@@ -1,12 +1,21 @@
 use crate::function::Function;
 use crate::tree_builder::block::Block;
-use crate::tree_builder::phantom::PhantomKind;
+use crate::tree_builder::phantom::Phantom;
 
 #[derive(Debug, Clone)]
 pub(crate) enum TreeItem {
     Block(Block),
     Function(Function),
-    Phantom(PhantomKind),
+    Phantom(Phantom),
+}
+
+impl TreeItem {
+    pub(crate) fn block_mut(&mut self) -> &mut Block {
+        match self {
+            TreeItem::Block(block) => block,
+            _ => unreachable!(),
+        }
+    }
 }
 
 pub(crate) struct Tree {

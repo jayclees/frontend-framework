@@ -1,7 +1,7 @@
 article {
-    p { @text("Body: " + comment.body) }
     p { @text("Author: " + comment.author) }
-    Comment [for: (i, child) in comment.children] {
+    p { @text("Body: " + comment.body) }
+    Comment [for: (i, child) in comment.children] [if: display_replies] {
         >comment: child,
     }
 }

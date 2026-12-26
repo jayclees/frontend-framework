@@ -6,7 +6,7 @@ use crate::run::run;
 use crate::tokenizer::Tokenizer;
 use crate::tree_builder::block::{Block, ControlFlowResult};
 use crate::tree_builder::builder::TreeBuilder;
-use crate::tree_builder::phantom::PhantomKind;
+use crate::tree_builder::phantom::Phantom;
 use crate::tree_builder::tree::{Transformed, Tree, TreeItem};
 use serde_json::Value;
 
@@ -72,7 +72,7 @@ impl<'config> Transformer<'config> {
                         let spot = self.find_yield_spot(&mut extended_tree, target);
 
                         if let Some(spot) = spot {
-                            *spot = TreeItem::Phantom(PhantomKind::yield_replaced(
+                            *spot = TreeItem::Phantom(Phantom::yield_replaced(
                                 target.to_owned(),
                                 vec![TreeItem::Block(block)],
                             ));
@@ -128,7 +128,7 @@ impl<'config> Transformer<'config> {
                 TreeItem::Block(_) => self.transmute(item, ancestors, states, runs)?,
                 TreeItem::Function(_) => {}
                 TreeItem::Phantom(phantom) => {
-                    if let PhantomKind::Component { recursive, .. } = phantom
+                    if let Phantom::Component { recursive, .. } = phantom
                         && *recursive
                     {
                         return Ok(());
@@ -157,22 +157,16 @@ impl<'config> Transformer<'config> {
         states: &Vec<&Value>,
         runs: usize,
     ) -> Result<(), ErrorType> {
-        let component = if let TreeItem::Block(block) = item
-            && let Some(component) = self.config.get_component_type(block.tag())?
-        {
+        let component = if let Some(component) = item.block_mut().component_type(self.config)? {
             component
         } else {
             return Ok(());
         };
-        let mut caller = if let TreeItem::Block(block) = item {
-            block.clone()
-        } else {
-            return Ok(());
-        };
+        let mut caller = item.block_mut().drain();
         let is_recursive = ancestors.contains(component.id());
         // let should_render = should_render(&caller, states)?;
         if is_recursive {
-            *item = TreeItem::Phantom(PhantomKind::component(
+            *item = TreeItem::Phantom(Phantom::component(
                 component.id().to_owned(),
                 caller,
                 vec![],
@@ -189,7 +183,7 @@ impl<'config> Transformer<'config> {
                     let slot = find_slot_target(&mut component_tree, &target.to_lowercase(), &id)?;
                     match slot {
                         Some(slot) => {
-                            *slot = TreeItem::Phantom(PhantomKind::slot_replaced(
+                            *slot = TreeItem::Phantom(Phantom::slot_replaced(
                                 target.to_owned(),
                                 vec![child],
                             ));
@@ -208,7 +202,7 @@ impl<'config> Transformer<'config> {
             ancestors.push(id.to_owned());
             self.transmute_components(&mut component_tree, ancestors, states, runs + 1)?;
 
-            *item = TreeItem::Phantom(PhantomKind::component(
+            *item = TreeItem::Phantom(Phantom::component(
                 id,
                 caller,
                 component_tree,
@@ -231,7 +225,7 @@ impl<'config> Transformer<'config> {
                     let include_tree =
                         run(self.config.root().join(source), self.config, states)?.take();
 
-                    *item = TreeItem::Phantom(PhantomKind::block_holder(include_tree));
+                    *item = TreeItem::Phantom(Phantom::block_holder(include_tree));
                 }
                 TreeItem::Block(block) => {
                     self.parse_includes(block.children_mut(), states)?;
@@ -250,13 +244,13 @@ impl<'config> Transformer<'config> {
     fn needs_rerun(
         &mut self,
         tree: &[TreeItem],
-        phantom_parent: Option<&PhantomKind>,
+        phantom_parent: Option<&Phantom>,
     ) -> Result<bool, ErrorType> {
         for item in tree {
             match item {
                 TreeItem::Block(block) => {
                     let (transmuted, is_recursive) = if let Some(phantom) = phantom_parent
-                        && let PhantomKind::Component {
+                        && let Phantom::Component {
                             transmuted,
                             recursive,
                             ..
@@ -280,7 +274,7 @@ impl<'config> Transformer<'config> {
                     _ => {}
                 },
                 TreeItem::Phantom(phantom) => {
-                    if let PhantomKind::Component { recursive, .. } = phantom
+                    if let Phantom::Component { recursive, .. } = phantom
                         && *recursive
                     {
                         return Ok(false);
@@ -317,7 +311,7 @@ fn find_slot_target<'a>(
                 }
             }
             TreeItem::Function(_) => {}
-            TreeItem::Phantom(PhantomKind::SlotReplaced { name, .. }) => {
+            TreeItem::Phantom(Phantom::SlotReplaced { name, .. }) => {
                 if target == name {
                     return Err(ErrorType::transformer(format!(
                         "This slot \"{target}\" was already replaced in {component_id} component."

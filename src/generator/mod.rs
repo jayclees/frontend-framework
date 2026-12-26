@@ -4,7 +4,7 @@ use crate::error::ErrorType;
 use crate::function::Function;
 use crate::helper::value_as_string;
 use crate::tree_builder::block::{Attr, Block, ControlFlowResult};
-use crate::tree_builder::phantom::PhantomKind;
+use crate::tree_builder::phantom::Phantom;
 use crate::tree_builder::tree::{Transformed, TreeItem};
 use serde_json::{Map, Value};
 use std::fs::OpenOptions;
@@ -72,7 +72,7 @@ impl Generator {
         tree: &[TreeItem],
         states: Vec<&Value>,
         config: &mut Config,
-        phantom: Option<&PhantomKind>,
+        phantom: Option<&Phantom>,
     ) -> Result<(), ErrorType> {
         // This will be used to ensure only one of the control
         // flows were called in an if/elseif/else group.
@@ -89,7 +89,7 @@ impl Generator {
         &mut self,
         states: &Vec<&Value>,
         config: &mut Config,
-        phantom: Option<&PhantomKind>,
+        phantom: Option<&Phantom>,
         control_result_group: &mut Vec<ControlFlowResult>,
         item: &TreeItem,
     ) -> Result<(), ErrorType> {
@@ -109,7 +109,7 @@ impl Generator {
         &mut self,
         states: &Vec<&Value>,
         config: &mut Config,
-        phantom: Option<&PhantomKind>,
+        phantom: Option<&Phantom>,
         control_result_group: &mut Vec<ControlFlowResult>,
         block: &Block,
     ) -> Result<(), ErrorType> {
@@ -141,7 +141,7 @@ impl Generator {
         block: &Block,
         states: Vec<&Value>,
         config: &mut Config,
-        phantom: Option<&PhantomKind>,
+        phantom: Option<&Phantom>,
     ) -> Result<(), ErrorType> {
         let last = control_result_group.last();
 
@@ -193,10 +193,10 @@ impl Generator {
         block: &Block,
         states: Vec<&Value>,
         config: &mut Config,
-        phantom: Option<&PhantomKind>,
+        phantom: Option<&Phantom>,
     ) -> Result<(), ErrorType> {
         let component = match phantom {
-            Some(PhantomKind::Component { id, .. }) => Some(config.get_component_type(id)),
+            Some(Phantom::Component { id, .. }) => Some(config.get_component_type(id)),
             _ => None,
         };
 
@@ -275,17 +275,16 @@ impl Generator {
         &mut self,
         states: &Vec<&Value>,
         config: &mut Config,
-        phantom: &PhantomKind,
+        phantom: &Phantom,
     ) -> Result<(), ErrorType> {
         match phantom {
-            PhantomKind::BlockHolder { tree }
-            | PhantomKind::SlotReplaced { tree, .. }
-            | PhantomKind::YieldReplaced { tree, .. }
-            | PhantomKind::Component { tree, .. } => {
+            Phantom::BlockHolder { tree }
+            | Phantom::SlotReplaced { tree, .. }
+            | Phantom::YieldReplaced { tree, .. }
+            | Phantom::Component { tree, .. } => {
                 self.render_items(tree, states.to_owned(), config, Some(phantom))?
             }
-            PhantomKind::ForLoop { .. } => todo!(),
-            PhantomKind::ControlGroup { .. } => todo!(),
+            Phantom::ForLoop { .. } => todo!(),
         }
 
         // if let Some(tree) = phantom.tree() {
