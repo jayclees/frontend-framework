@@ -1,7 +1,7 @@
 pub(crate) mod infix;
 pub(crate) mod postfix;
 
-use crate::expression::postfix::Postfix;
+use crate::expression::postfix::{Postfix, query_display};
 use crate::tokenizer::token::{ExprToken, Operator};
 use serde_json::Value;
 
@@ -32,12 +32,23 @@ impl MethodCall {
     }
 }
 
-#[derive(Debug, Clone)]
+#[derive(Clone)]
 pub(crate) enum Part {
     Operand(ExprToken),
     VarQuery(Vec<VarQueryPart>),
     ArrOperand(Vec<Postfix>),
     Operator(Operator),
+}
+
+impl std::fmt::Debug for Part {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            Part::Operand(expr_tok) => write!(f, "{}", expr_tok.symbol()),
+            Part::VarQuery(query) => write!(f, "{}", query_display(query)),
+            Part::ArrOperand(arr) => arr.fmt(f),
+            Part::Operator(op) => write!(f, "{}", op.symbol()),
+        }
+    }
 }
 
 #[derive(Debug, Clone)]
