@@ -1,4 +1,3 @@
-use crate::component::ComponentType;
 use crate::config::Config;
 use crate::directive::Directive;
 use crate::error::ErrorType;
@@ -196,42 +195,30 @@ impl Generator {
         config: &mut Config,
         phantom: Option<&PhantomKind>,
     ) -> Result<(), ErrorType> {
-        // let component_type = match phantom {
-        //     Some(PhantomKind::Component { caller, .. }) => caller.component_type(config)?,
-        //     _ => block.component_type(config)?,
-        // };
-        // let tag = match component_type {
-        //     Some(component_type) => {
-        //         if let Some(PhantomKind::Component { tree, .. }) = phantom {
-        //             match tree.first() {
-        //                 Some(TreeItem::Block(block)) => block.tag().to_owned(),
-        //                 _ => unreachable!(),
-        //             }
-        //         } else {
-        //             component_type.tag().unwrap_or(block.tag()).to_owned()
-        //         }
-        //     }
-        //     None => block.tag().to_owned(),
-        // };
-        // if tag.is_empty() {
-        //     // component is none, because block is drained
-        //     // dbg!(phantom);
-        //     panic!();
-        // }
-        // todo if not a valid html tag, and no component was found, throw an error.
-        let component_type = block.component_type(config)?;
-        let tag = match component_type {
-            Some(component_type) => component_type.tag().unwrap_or(block.tag()).to_owned(),
-            None => block.tag().to_owned(),
+        let component = match phantom {
+            Some(PhantomKind::Component { id, .. }) => Some(config.get_component_type(id)),
+            _ => None,
         };
-        let states = states.clone();
+        dbg!(block);
+
+        // render props
+        let mut states = states.clone();
+        let mut prop_state = Value::Object(Map::new());
+        if let Some(unwrapped) = phantom
+            && let Some(props) = unwrapped.component_props()
+        {
+            for prop in props {
+                let prop_handle = prop.handle().replace(">", "");
+                if let Value::Object(map) = &mut prop_state {
+                    map.insert(prop_handle, prop.evaluate(&states)?.into_owned());
+                }
+            }
+        }
+        states.push(&prop_state);
 
         if !block.is_flat() {
-            self.html.push_str(format!("<{}", tag).as_str());
+            self.html.push_str(format!("<{}", block.tag()).as_str());
 
-            if let Some(component_type) = component_type {
-                self.render_attrs(component_type.default_attributes(), &states)?;
-            }
             self.render_attrs(block.attributes(), &states)?;
 
             self.html.push('>');
@@ -239,10 +226,10 @@ impl Generator {
             // todo warn of unused attributes if flat directive is used
         }
 
-        self.render_items(block.children(), states.clone(), config, phantom)?;
+        self.render_items(block.children(), states, config, phantom)?;
 
         if !block.is_flat() && !is_self_closing(block.tag()) {
-            self.html.push_str(format!("</{}>", tag).as_str());
+            self.html.push_str(format!("</{}>", block.tag()).as_str());
         }
 
         Ok(())
@@ -305,28 +292,18 @@ impl Generator {
         match phantom {
             PhantomKind::BlockHolder { tree }
             | PhantomKind::SlotReplaced { tree, .. }
-            | PhantomKind::YieldReplaced { tree, .. } => {
+            | PhantomKind::YieldReplaced { tree, .. }
+            | PhantomKind::Component { tree, .. } => {
                 self.render_items(tree, states.to_owned(), config, Some(phantom))?
             }
-            PhantomKind::Component {
-                id,
-                caller,
-                tree,
-                transmuted,
-                recursive,
-            } => match config.get_component_type(id)? {
-                Some(component) => {
-                    self.render_component(caller, tree, *transmuted, *recursive, component);
-                }
-                None => unreachable!(),
-            },
             PhantomKind::ForLoop { .. } => todo!(),
             PhantomKind::ControlGroup { .. } => todo!(),
         }
 
         // if let Some(tree) = phantom.tree() {
         //     self.render_items(tree, states.clone(), config, Some(phantom))?;
-        // } else if let PhantomKind::ForLoop { caller, directive } = phantom2 {
+        // }
+        // else if let PhantomKind::ForLoop { caller, directive } = phantom2 {
         //     phantom2.for_loop(states, |i, for_state| {
         //         let mut states = states.clone();
         //         states.append(&mut vec![&for_state]);
@@ -342,30 +319,30 @@ impl Generator {
         Ok(())
     }
 
-    fn render_component(
-        &self,
-        caller: &Block,
-        tree: &Vec<TreeItem>,
-        transmuted: bool,
-        recursive: bool,
-        component: &ComponentType,
-    ) {
-        todo!()
-
-        // render props
-        // let mut prop_state = Value::Object(Map::new());
-        // if let Some(unwrapped) = phantom
-        //     && let Some(props) = unwrapped.component_props()
-        // {
-        //     for prop in props {
-        //         let prop_handle = prop.handle().replace(">", "");
-        //         if let Value::Object(map) = &mut prop_state {
-        //             map.insert(prop_handle, prop.evaluate(&states)?.into_owned());
-        //         }
-        //     }
-        // }
-        // states.push(&prop_state);
-    }
+    // fn render_component(
+    //     &self,
+    //     caller: &Block,
+    //     tree: &Vec<TreeItem>,
+    //     transmuted: bool,
+    //     recursive: bool,
+    //     component: &ComponentType,
+    // ) {
+    //     todo!()
+    //
+    //     // render props
+    //     // let mut prop_state = Value::Object(Map::new());
+    //     // if let Some(unwrapped) = phantom
+    //     //     && let Some(props) = unwrapped.component_props()
+    //     // {
+    //     //     for prop in props {
+    //     //         let prop_handle = prop.handle().replace(">", "");
+    //     //         if let Value::Object(map) = &mut prop_state {
+    //     //             map.insert(prop_handle, prop.evaluate(&states)?.into_owned());
+    //     //         }
+    //     //     }
+    //     // }
+    //     // states.push(&prop_state);
+    // }
 
     fn render_attrs(&mut self, attrs: &Vec<Attr>, states: &Vec<&Value>) -> Result<(), ErrorType> {
         for attr in attrs {

@@ -164,17 +164,17 @@ impl<'config> Transformer<'config> {
         } else {
             return Ok(());
         };
-        let mut drained_block = if let TreeItem::Block(block) = item {
+        let mut block = if let TreeItem::Block(block) = item {
             block.drain()
         } else {
             return Ok(());
         };
         let is_recursive = ancestors.contains(component.id());
-        let should_render = should_render(&drained_block, states)?;
+        let should_render = should_render(&block, states)?;
         if is_recursive && !should_render {
             *item = TreeItem::Phantom(PhantomKind::component(
                 component.id().to_owned(),
-                drained_block,
+                block,
                 vec![],
                 false,
                 true,
@@ -183,7 +183,7 @@ impl<'config> Transformer<'config> {
             let mut component_tree = component.tree();
             // Fill component slots
             let id = component.id().to_owned();
-            for child in drained_block.children_take() {
+            for child in block.children_take() {
                 if let TreeItem::Block(child_block) = &child {
                     let target = child_block.slot_directive()?.target();
                     let slot = find_slot_target(&mut component_tree, &target.to_lowercase(), &id)?;
@@ -210,7 +210,7 @@ impl<'config> Transformer<'config> {
 
             *item = TreeItem::Phantom(PhantomKind::component(
                 id,
-                drained_block,
+                block,
                 component_tree,
                 true,
                 is_recursive,
