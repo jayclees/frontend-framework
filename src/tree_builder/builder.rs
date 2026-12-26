@@ -588,7 +588,7 @@ impl DirectiveBuilder {
     }
 }
 
-#[derive(Debug, Clone)]
+#[derive(Debug)]
 pub(crate) enum ForDirectiveReceiving {
     IndexVar,
     ItemVar,

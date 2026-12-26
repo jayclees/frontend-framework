@@ -199,9 +199,7 @@ impl Generator {
             Some(PhantomKind::Component { id, .. }) => Some(config.get_component_type(id)),
             _ => None,
         };
-        // dbg!(block);
 
-        // render props
         let mut states = states.clone();
         let mut prop_state = Value::Object(Map::new());
         if let Some(unwrapped) = phantom

@@ -2,7 +2,7 @@ use crate::expression::postfix::Postfix;
 use crate::expression::{MethodCall, Part, VarQueryPart};
 use crate::tokenizer::token::{ExprToken, Operator};
 
-#[derive(Debug, Clone)]
+#[derive(Debug)]
 pub(crate) struct Infix {
     infix: Vec<Part>,
     part_builders: Vec<Builder>,
@@ -265,7 +265,7 @@ impl Infix {
     }
 }
 
-#[derive(Debug, Clone)]
+#[derive(Debug)]
 enum Builder {
     Arr(ArrBuilder),
     VarQuery(VarQueryBuilder),
@@ -278,7 +278,7 @@ enum Result {
     HandleArr(Vec<Postfix>),
 }
 
-#[derive(Debug, Clone)]
+#[derive(Debug)]
 struct ArrBuilder {
     items: Vec<Postfix>,
     buf: Option<Infix>,
@@ -320,7 +320,7 @@ impl ArrBuilder {
     }
 }
 
-#[derive(Debug, Clone)]
+#[derive(Debug)]
 struct VarQueryBuilder {
     query: Vec<VarQueryPart>,
     method_call: Option<MethodCall>,
