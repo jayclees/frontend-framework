@@ -164,26 +164,26 @@ impl<'config> Transformer<'config> {
         } else {
             return Ok(());
         };
-        let mut block = if let TreeItem::Block(block) = item {
-            block.drain()
+        let mut caller = if let TreeItem::Block(block) = item {
+            block.clone()
         } else {
             return Ok(());
         };
         let is_recursive = ancestors.contains(component.id());
-        let should_render = should_render(&block, states)?;
-        if is_recursive && !should_render {
+        // let should_render = should_render(&caller, states)?;
+        if is_recursive {
             *item = TreeItem::Phantom(PhantomKind::component(
                 component.id().to_owned(),
-                block,
+                caller,
                 vec![],
                 false,
                 true,
             ));
-        } else if !is_recursive && should_render {
+        } else {
             let mut component_tree = component.tree();
             // Fill component slots
             let id = component.id().to_owned();
-            for child in block.children_take() {
+            for child in caller.children_take() {
                 if let TreeItem::Block(child_block) = &child {
                     let target = child_block.slot_target()?;
                     let slot = find_slot_target(&mut component_tree, &target.to_lowercase(), &id)?;
@@ -210,7 +210,7 @@ impl<'config> Transformer<'config> {
 
             *item = TreeItem::Phantom(PhantomKind::component(
                 id,
-                block,
+                caller,
                 component_tree,
                 true,
                 is_recursive,
@@ -330,7 +330,7 @@ fn find_slot_target<'a>(
     Ok(None)
 }
 
-fn should_render(drained_block: &Block, states: &Vec<&Value>) -> Result<bool, ErrorType> {
+fn _should_render(drained_block: &Block, states: &Vec<&Value>) -> Result<bool, ErrorType> {
     // if has for loop, but for loop evaluated value is empty, return false
     // if has control flow and control flow declares block should not render, return false
     if let Some(Directive::For(for_directive)) = drained_block.for_directive() {

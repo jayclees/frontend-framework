@@ -1,3 +1,37 @@
 Comment {
+    class: "root",
     >comment: comment,
 }
+
+
+
+/*
+article {
+    p { @text("Body: " + comment.body) }
+    p { @text("Author: " + comment.author) }
+    Comment [for: (i, child) in comment.children] {
+        >comment: child,
+    }
+}
+
+
+// after self.transmute_components() in transmute on first run
+article {
+    p { @text("Body: " + comment.body) }
+    p { @text("Author: " + comment.author) }
+    article {
+        p { @text("Body: " + comment.body) }
+        p { @text("Author: " + comment.author) }
+        Comment [for: (i, child) in comment.children] {
+            >comment: child,
+        }
+    }
+    article {
+        p { @text("Body: " + comment.body) }
+        p { @text("Author: " + comment.author) }
+        Comment [for: (i, child) in comment.children] {
+            >comment: child,
+        }
+    }
+}
+*/
