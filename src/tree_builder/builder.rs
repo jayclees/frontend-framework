@@ -197,19 +197,19 @@ impl TreeBuilder {
                 // Event listener...
                 Kind::EventListenerOpen => {}
                 Kind::EventListenerClose => {
-                    let listener = self.active_listener_take();
+                    let mut builder = self.active_listener_take();
                     match self.item_builders.last_mut() {
-                        Some(builder) => builder.add_listener(listener),
+                        Some(item_builder) => item_builder.add_listener(builder.build()),
                         None => unreachable!(),
                     };
                 }
                 Kind::EventListenerIdentifier(id) => {
                     self.guard_builder_overwrite();
-                    self.type_builder = TypeBuilder::Listener(EventListener::new(id));
+                    self.type_builder = TypeBuilder::Listener(ListenerBuilder::new(id));
                 }
                 Kind::EventListenerColon => {}
                 Kind::EventListenerHandlerIdentifier(id) => {
-                    if let Err(msg) = self.active_listener().set_handler(id) {
+                    if let Err(msg) = self.active_listener().set_handler_id(id) {
                         return Err(ErrorType::tree_builder(msg.to_owned(), token));
                     }
                 }
@@ -242,17 +242,17 @@ impl TreeBuilder {
         }
     }
 
-    fn active_listener(&mut self) -> &mut EventListener {
+    fn active_listener(&mut self) -> &mut ListenerBuilder {
         match &mut self.type_builder {
-            TypeBuilder::Listener(listener) => listener,
+            TypeBuilder::Listener(builder) => builder,
             TypeBuilder::None => panic!("Should be set."),
             _ => panic!("Unhandled builder."),
         }
     }
 
-    fn active_listener_take(&mut self) -> EventListener {
+    fn active_listener_take(&mut self) -> ListenerBuilder {
         match self.type_builder.take() {
-            TypeBuilder::Listener(listener) => listener,
+            TypeBuilder::Listener(builder) => builder,
             TypeBuilder::None => panic!("Should be set."),
             _ => panic!("Unhandled builder."),
         }
@@ -297,7 +297,7 @@ enum TypeBuilder {
     Prop(PropBuilder),
     Directive(DirectiveBuilder),
     Function(FunctionBuilder),
-    Listener(EventListener),
+    Listener(ListenerBuilder),
     None,
 }
 
@@ -589,8 +589,28 @@ impl DirectiveBuilder {
 }
 
 #[derive(Debug, Clone)]
-pub enum ForDirectiveReceiving {
+pub(super) enum ForDirectiveReceiving {
     IndexVar,
     ItemVar,
     IterExpr,
+}
+
+#[derive(Debug)]
+pub(super) struct ListenerBuilder {
+    id: String,
+    // handler: ..
+}
+
+impl ListenerBuilder {
+    fn new(id: String) -> Self {
+        Self { id }
+    }
+
+    fn set_handler_id(&mut self, id: String) -> Result<(), String> {
+        Ok(())
+    }
+
+    fn build(&mut self) -> EventListener {
+        EventListener::new(std::mem::take(&mut self.id))
+    }
 }
