@@ -5,22 +5,28 @@ use crate::error::ErrorType;
 use crate::event_listener::EventListener;
 use crate::expression::ValueType;
 use crate::expression::postfix::Postfix;
-use crate::tree_builder::tree::TreeItem;
 use serde_json::Value;
+use crate::tree_builder::tree::TreeItem;
 
 #[derive(Debug, Clone)]
 pub struct Block {
     tag: String,
+    original_tag: String,
     attributes: Vec<Attr>,
     props: Vec<Prop>,
     children: Vec<TreeItem>,
     directives: Vec<Directive>,
     event_listeners: Vec<EventListener>,
+    transmutable: bool,
+    component_transmuted: bool,
+    is_phantom: bool,
+    replaced_slot: Option<String>,
 }
 
 impl Block {
     pub fn new(
         tag: String,
+        original_tag: String,
         attributes: Vec<Attr>,
         props: Vec<Prop>,
         children: Vec<TreeItem>,
@@ -29,11 +35,32 @@ impl Block {
     ) -> Block {
         Block {
             tag,
+            original_tag,
             attributes,
             props,
             children,
             directives,
             event_listeners,
+            transmutable: true,
+            component_transmuted: false,
+            is_phantom: false,
+            replaced_slot: None,
+        }
+    }
+
+    pub fn phantom(original_tag: Option<String>) -> Block {
+        Block {
+            tag: "".to_owned(),
+            original_tag: original_tag.unwrap_or("".to_owned()),
+            attributes: vec![],
+            props: vec![],
+            children: vec![],
+            directives: vec![],
+            event_listeners: vec![],
+            transmutable: false,
+            component_transmuted: false,
+            is_phantom: true,
+            replaced_slot: None,
         }
     }
 
@@ -41,11 +68,23 @@ impl Block {
         &self,
         config: &'a mut Config,
     ) -> Result<Option<&'a ComponentType>, ErrorType> {
-        Ok(config.get_component_type(&self.tag))?
+        Ok(config.get_component_type(&self.original_tag))?
     }
 
-    pub fn tag(&self) -> &String {
+    pub fn tag(&self) -> &str {
         &self.tag
+    }
+
+    pub fn original_tag(&self) -> &String {
+        &self.original_tag
+    }
+
+    pub fn original_tag_take(&mut self) -> String {
+        std::mem::take(&mut self.original_tag)
+    }
+
+    pub fn set_original_tag(&mut self, tag: String) {
+        self.original_tag = tag;
     }
 
     pub fn attributes(&self) -> &Vec<Attr> {
@@ -164,8 +203,52 @@ impl Block {
         false
     }
 
+    pub fn transmutable(&self) -> bool {
+        self.transmutable
+    }
+
+    pub fn set_transmutable(&mut self, bool: bool) {
+        self.transmutable = bool;
+    }
+
+    pub fn is_transmuted(&self) -> bool {
+        self.component_transmuted
+    }
+
+    pub fn set_transmuted(&mut self, bool: bool) {
+        self.component_transmuted = bool
+    }
+
+    pub fn is_phantom(&self) -> bool {
+        self.is_phantom
+    }
+
+    pub fn set_phantom(&mut self, bool: bool) {
+        self.is_phantom = bool
+    }
+
+    pub fn steal(&mut self, other: &mut Block) {
+        // self.attributes = other.attributes_take();
+        self.props = other.props_take();
+        // self.directives = other.directives_take();
+        // self.event_listeners = other.event_listeners_take();
+        self.original_tag = other.original_tag_take();
+    }
+
+    pub fn set_replaced_slot(&mut self, slot_target: String) {
+        self.replaced_slot = Some(slot_target);
+    }
+
+    pub fn filled_this_slot(&mut self, slot_target: &String) -> bool {
+        if let Some(name) = &self.replaced_slot {
+            return name == slot_target;
+        }
+        false
+    }
+
     pub fn drain(&mut self) -> Block {
         Block::new(
+            self.tag.clone(),
             std::mem::take(&mut self.tag),
             std::mem::take(&mut self.attributes),
             std::mem::take(&mut self.props),

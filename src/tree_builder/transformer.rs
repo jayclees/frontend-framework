@@ -72,15 +72,11 @@ impl<'config> Transformer<'config> {
                         let spot = self.find_yield_spot(&mut extended_tree, target);
 
                         if let Some(spot) = spot {
-                            *spot = TreeItem::Phantom(Phantom::yield_replaced(
-                                target.to_owned(),
-                                vec![TreeItem::Block(block)],
-                            ));
+                            *spot = TreeItem::Block(block);
                         }
                     }
                 }
                 TreeItem::Function(_) => {}
-                TreeItem::Phantom(_) => {}
             }
         }
 
@@ -105,7 +101,6 @@ impl<'config> Transformer<'config> {
                     }
                 }
                 TreeItem::Function(_) => {}
-                TreeItem::Phantom(_) => {}
             }
         }
 
@@ -124,24 +119,9 @@ impl<'config> Transformer<'config> {
         }
 
         for item in tree.iter_mut() {
-            match item {
-                TreeItem::Block(_) => self.transmute(item, ancestors, states, runs)?,
-                TreeItem::Function(_) => {}
-                TreeItem::Phantom(phantom) => {
-                    if let Phantom::Component { recursive, .. } = phantom
-                        && *recursive
-                    {
-                        return Ok(());
-                    }
-
-                    if let Some(tree) = phantom.tree_mut() {
-                        self.transmute_components(tree, ancestors, states, runs + 1)?;
-                    }
-                }
+            if let TreeItem::Block(_) = item {
+                self.transmute(item, ancestors, states, runs)?
             }
-        }
-
-        for item in tree.iter_mut() {
             if let TreeItem::Block(block) = item {
                 self.transmute_components(block.children_mut(), ancestors, states, runs + 1)?;
             }
@@ -162,54 +142,75 @@ impl<'config> Transformer<'config> {
         } else {
             return Ok(());
         };
-        let mut caller = item.block_mut().drain();
-        let is_recursive = ancestors.contains(component.id());
-        // let should_render = should_render(&caller, states)?;
-        if is_recursive {
-            *item = TreeItem::Phantom(Phantom::component(
-                component.id().to_owned(),
-                caller,
-                vec![],
-                false,
-                true,
-            ));
-        } else {
+        let block = item.block_mut();
+        if !block.is_transmuted() {
             let mut component_tree = component.tree();
-            // Fill component slots
-            let id = component.id().to_owned();
-            for child in caller.children_take() {
-                if let TreeItem::Block(child_block) = &child {
+            for child in block.children_take() {
+                if let TreeItem::Block(child_block) = child {
+                    // dbg!(&caller);
                     let target = child_block.slot_target()?;
-                    let slot = find_slot_target(&mut component_tree, &target.to_lowercase(), &id)?;
+                    let slot = find_slot_target(&mut component_tree, &target.to_lowercase(), component.id())?;
                     match slot {
                         Some(slot) => {
-                            *slot = TreeItem::Phantom(Phantom::slot_replaced(
-                                target.to_owned(),
-                                vec![child],
-                            ));
+                            *slot = TreeItem::Block(child_block);
                         }
                         None => {
                             return Err(ErrorType::transformer(format!(
                                 "No slot target \"{target}\" found in {} component.",
-                                id,
+                                component.id(),
                             )));
                         }
                     }
                 }
             }
 
-            // Transmute children recursively
-            ancestors.push(id.to_owned());
-            self.transmute_components(&mut component_tree, ancestors, states, runs + 1)?;
-
-            *item = TreeItem::Phantom(Phantom::component(
-                id,
-                caller,
-                component_tree,
-                true,
-                is_recursive,
-            ));
+            let mut phantom = Block::phantom(Some(component.id().to_owned()));
+            phantom.set_transmuted(true);
+            phantom.set_props(block.props_take());
+            phantom.set_children(component_tree);
+            *item = TreeItem::Block(phantom);
         }
+
+        // let mut caller = item.block_mut().drain();
+        // let is_recursive = ancestors.contains(component.id());
+        // // let should_render = should_render(&caller, states)?;
+        // if is_recursive && !caller.is_transmuted() {
+        //     *item = TreeItem::Block(caller);
+        // } else {
+        //     let mut component_tree = component.tree();
+        //     // Fill component slots
+        //     let id = component.id().to_owned();
+        //     for child in caller.children_take() {
+        //         if let TreeItem::Block(child_block) = child {
+        //             // dbg!(&caller);
+        //             let target = child_block.slot_target()?;
+        //             let slot = find_slot_target(&mut component_tree, &target.to_lowercase(), &id)?;
+        //             match slot {
+        //                 Some(slot) => {
+        //                     *slot = TreeItem::Block(child_block);
+        //                 }
+        //                 None => {
+        //                     return Err(ErrorType::transformer(format!(
+        //                         "No slot target \"{target}\" found in {} component.",
+        //                         id,
+        //                     )));
+        //                 }
+        //             }
+        //         }
+        //     }
+        //
+        //     // Transmute children recursively
+        //     ancestors.push(id.to_owned());
+        //
+        //     self.transmute_components(&mut component_tree, ancestors, states, runs + 1)?;
+        //     let mut phantom = Block::phantom(None, Some(id));
+        //     phantom.set_children(component_tree);
+        //     phantom.set_phantom(true);
+        //     phantom.set_transmuted(true);
+        //     phantom.set_transmutable(is_recursive);
+        //     phantom.set_props(caller.props_take());
+        //     *item = TreeItem::Block(phantom);
+        // }
 
         Ok(())
     }
@@ -225,15 +226,12 @@ impl<'config> Transformer<'config> {
                     let include_tree =
                         run(self.config.root().join(source), self.config, states)?.take();
 
-                    *item = TreeItem::Phantom(Phantom::block_holder(include_tree));
+                    let mut phantom = Block::phantom(None);
+                    phantom.set_children(include_tree);
+                    *item = TreeItem::Block(phantom);
                 }
                 TreeItem::Block(block) => {
                     self.parse_includes(block.children_mut(), states)?;
-                }
-                TreeItem::Phantom(phantom) => {
-                    if let Some(tree) = phantom.tree_mut() {
-                        self.parse_includes(tree, states)?;
-                    }
                 }
                 _ => {}
             }
@@ -249,20 +247,7 @@ impl<'config> Transformer<'config> {
         for item in tree {
             match item {
                 TreeItem::Block(block) => {
-                    let (transmuted, is_recursive) = if let Some(phantom) = phantom_parent
-                        && let Phantom::Component {
-                            transmuted,
-                            recursive,
-                            ..
-                        } = phantom
-                    {
-                        (*transmuted, *recursive)
-                    } else {
-                        (false, false)
-                    };
-
-                    if block.component_type(self.config)?.is_some() && !transmuted && !is_recursive
-                    {
+                    if block.component_type(self.config)?.is_some() && !block.is_transmuted() {
                         return Ok(true);
                     }
                     if self.needs_rerun(block.children(), phantom_parent)? {
@@ -273,19 +258,6 @@ impl<'config> Transformer<'config> {
                     Function::Extend(_) | Function::Include(_) => return Ok(true),
                     _ => {}
                 },
-                TreeItem::Phantom(phantom) => {
-                    if let Phantom::Component { recursive, .. } = phantom
-                        && *recursive
-                    {
-                        return Ok(false);
-                    }
-
-                    if let Some(tree) = phantom.tree()
-                        && self.needs_rerun(tree, Some(phantom))?
-                    {
-                        return Ok(true);
-                    }
-                }
             }
         }
         Ok(false)
@@ -311,14 +283,6 @@ fn find_slot_target<'a>(
                 }
             }
             TreeItem::Function(_) => {}
-            TreeItem::Phantom(Phantom::SlotReplaced { name, .. }) => {
-                if target == name {
-                    return Err(ErrorType::transformer(format!(
-                        "This slot \"{target}\" was already replaced in {component_id} component."
-                    )));
-                }
-            }
-            TreeItem::Phantom(_) => {}
         }
     }
     Ok(None)

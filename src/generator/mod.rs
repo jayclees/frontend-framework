@@ -4,7 +4,6 @@ use crate::error::ErrorType;
 use crate::function::Function;
 use crate::helper::value_as_string;
 use crate::tree_builder::block::{Attr, Block, ControlFlowResult};
-use crate::tree_builder::phantom::Phantom;
 use crate::tree_builder::tree::{Transformed, TreeItem};
 use serde_json::{Map, Value};
 use std::fs::OpenOptions;
@@ -32,7 +31,7 @@ impl Generator {
         state: &Value,
         config: &mut Config,
     ) -> Result<String, ErrorType> {
-        self.render_items(tree.inner(), vec![&globals(config), state], config, None)?;
+        self.render_blocks(tree.inner(), vec![&globals(config), state], config)?;
 
         Ok(std::mem::take(&mut self.html))
     }
@@ -44,7 +43,7 @@ impl Generator {
         state: &Value,
         config: &mut Config,
     ) -> Result<(), ErrorType> {
-        self.render_items(tree.inner(), vec![state], config, None)?;
+        self.render_blocks(tree.inner(), vec![state], config)?;
 
         // todo use rayon for certain tasks?
         let mut file = OpenOptions::new()
@@ -66,72 +65,82 @@ impl Generator {
         }
     }
 
-    // todo refactor to render_items -> render_item -> render_block, render_function, render_phantom
-    fn render_items(
+    fn render_blocks(
         &mut self,
         tree: &[TreeItem],
         states: Vec<&Value>,
         config: &mut Config,
-        phantom: Option<&Phantom>,
     ) -> Result<(), ErrorType> {
         // This will be used to ensure only one of the control
         // flows were called in an if/elseif/else group.
         let mut control_result_group: Vec<ControlFlowResult> = vec![];
 
         for item in tree.iter() {
-            self.render_item(&states, config, phantom, &mut control_result_group, item)?;
-        }
+            match item {
+                TreeItem::Block(block) => {
+                    if let Some(Directive::For(for_directive)) = block.for_directive() {
+                        for_directive.loop_items(&states, |val| match val {
+                            Value::Array(arr) => {
+                                for (i, item) in arr.iter().enumerate() {
+                                    let mut states = states.clone();
+                                    let for_item = for_directive.item(i, item);
+                                    states.append(&mut vec![&for_item]);
+                                    self.render_block(
+                                        &mut control_result_group,
+                                        block,
+                                        states,
+                                        config,
+                                    )?;
+                                }
 
-        Ok(())
-    }
-
-    fn render_item(
-        &mut self,
-        states: &Vec<&Value>,
-        config: &mut Config,
-        phantom: Option<&Phantom>,
-        control_result_group: &mut Vec<ControlFlowResult>,
-        item: &TreeItem,
-    ) -> Result<(), ErrorType> {
-        match item {
-            TreeItem::Block(block) => {
-                self.render_block_outer(states, config, phantom, control_result_group, block)?
-            }
-            TreeItem::Function(func) => self.render_function(&states, func)?,
-            TreeItem::Phantom(phantom2) => {
-                self.render_phantom_children(states, config, phantom2)?
-            }
-        }
-        Ok(())
-    }
-
-    fn render_block_outer(
-        &mut self,
-        states: &Vec<&Value>,
-        config: &mut Config,
-        phantom: Option<&Phantom>,
-        control_result_group: &mut Vec<ControlFlowResult>,
-        block: &Block,
-    ) -> Result<(), ErrorType> {
-        if let Some(Directive::For(for_directive)) = block.for_directive() {
-            for_directive.loop_items(states, |val| match val {
-                Value::Array(arr) => {
-                    for (i, item) in arr.iter().enumerate() {
-                        let mut states = states.clone();
-                        let for_item = for_directive.item(i, item);
-                        states.append(&mut vec![&for_item]);
-                        self.render_block(control_result_group, block, states, config, phantom)?;
+                                Ok(())
+                            }
+                            _ => Err(ErrorType::expression(format!(
+                                "Expected array, found \"{val}\"."
+                            ))),
+                        })?;
+                    } else {
+                        self.render_block(
+                            &mut control_result_group,
+                            block,
+                            states.clone(),
+                            config,
+                        )?;
                     }
-
-                    Ok(())
                 }
-                _ => Err(ErrorType::expression(format!(
-                    "Expected array, found \"{val}\"."
-                ))),
-            })?;
-        } else {
-            self.render_block(control_result_group, block, states.clone(), config, phantom)?;
+                TreeItem::Function(func) => match func {
+                    Function::Text(postfix) => {
+                        let string = postfix.evaluate(&states)?.use_value(value_as_string);
+                        self.html
+                            .push_str(html_escape::encode_safe(&string).to_string().as_str());
+                    }
+                    Function::Raw(postfix) => {
+                        let string = postfix.evaluate(&states)?.use_value(value_as_string);
+                        self.html.push_str(&string);
+                    }
+                    Function::Extend(_) => panic!("Unhandled extend function."),
+                    Function::Yield(_) => {
+                        // todo add more info
+                        // add yield name, line/column, child/parent info to message
+                        return Err(ErrorType::generator(
+                            "Unhandled yield function. Must have accompanying `section` directive from child view."
+                                .to_owned()
+                        ));
+                    }
+                    Function::Slot(slot_name) => {
+                        // todo add more info
+                        // add slot name, line/column, child/parent info to message
+                        return Err(ErrorType::generator(format!(
+                            "Unhandled slot function \"{}\". Must have accompanying `slot` directive from child view.",
+                            slot_name
+                        )));
+                    }
+                    Function::Include(_) => panic!("Unhandled include function."),
+                    Function::Props(_) => { /* Do nothing. */ }
+                },
+            }
         }
+
         Ok(())
     }
 
@@ -141,13 +150,12 @@ impl Generator {
         block: &Block,
         states: Vec<&Value>,
         config: &mut Config,
-        phantom: Option<&Phantom>,
     ) -> Result<(), ErrorType> {
         let last = control_result_group.last();
 
         if !block.has_control_flow() {
             control_result_group.clear();
-            self.render_block_inner(block, states, config, phantom)?;
+            self.render_block_inner(block, states, config)?;
         } else {
             let result = block.evaluate_if_directive(&states)?;
 
@@ -156,13 +164,13 @@ impl Generator {
             match result {
                 ControlFlowResult::NoControl => {
                     control_result_group.clear();
-                    self.render_block_inner(block, states, config, phantom)?;
+                    self.render_block_inner(block, states, config)?;
                 }
                 ControlFlowResult::If(bool) => {
                     control_result_group.clear();
                     control_result_group.push(result);
                     if bool {
-                        self.render_block_inner(block, states, config, phantom)?;
+                        self.render_block_inner(block, states, config)?;
                     }
                 }
                 ControlFlowResult::Elseif(bool) => {
@@ -172,7 +180,7 @@ impl Generator {
 
                     control_result_group.push(result);
                     if bool {
-                        self.render_block_inner(block, states, config, phantom)?;
+                        self.render_block_inner(block, states, config)?;
                     }
                 }
                 ControlFlowResult::Else => {
@@ -180,7 +188,7 @@ impl Generator {
                         return Ok(());
                     }
 
-                    self.render_block_inner(block, states, config, phantom)?;
+                    self.render_block_inner(block, states, config)?;
                     control_result_group.clear();
                 }
             }
@@ -193,152 +201,79 @@ impl Generator {
         block: &Block,
         states: Vec<&Value>,
         config: &mut Config,
-        phantom: Option<&Phantom>,
     ) -> Result<(), ErrorType> {
-        let component = match phantom {
-            Some(Phantom::Component { id, .. }) => Some(config.get_component_type(id)),
-            _ => None,
+        // todo if not a valid html tag, and no component was found, throw an error.
+        let component_type = block.component_type(config)?;
+        let tag = match component_type {
+            Some(component_type) => component_type.tag().unwrap_or(block.tag()).to_owned(),
+            None => block.tag().to_owned(),
         };
-
+        let mut content: Vec<String> = vec![];
         let mut states = states.clone();
         let mut prop_state = Value::Object(Map::new());
-        if let Some(unwrapped) = phantom
-            && let Some(props) = unwrapped.component_props()
-        {
-            for prop in props {
+
+        if let Some(component) = component_type {
+            for prop in block.props() {
                 let prop_handle = prop.handle().replace(">", "");
-                if let Value::Object(map) = &mut prop_state {
+                if let Value::Object(map) = &mut prop_state
+                    && component.prop_definitions().contains(&prop_handle)
+                {
                     map.insert(prop_handle, prop.evaluate(&states)?.into_owned());
                 }
             }
         }
         states.push(&prop_state);
 
-        if !block.is_flat() {
-            self.html.push_str(format!("<{}", block.tag()).as_str());
+        if !block.is_flat() && !block.is_phantom() {
+            self.html.push_str(format!("<{}", tag).as_str());
 
-            self.render_attrs(block.attributes(), &states)?;
+            if let Some(component_type) = component_type {
+                self.render_attrs(component_type.default_attributes(), &states, &mut content)?;
+            }
+            self.render_attrs(block.attributes(), &states, &mut content)?;
 
             self.html.push('>');
         } else {
             // todo warn of unused attributes if flat directive is used
         }
 
-        self.render_items(block.children(), states, config, phantom)?;
+        for item in content {
+            self.html.push_str(item.as_ref());
+        }
 
-        if !block.is_flat() && !is_self_closing(block.tag()) {
-            self.html.push_str(format!("</{}>", block.tag()).as_str());
+        self.render_blocks(block.children(), states.clone(), config)?;
+
+        if !block.is_flat() && !block.is_phantom() && !is_self_closing(block.tag()) {
+            self.html.push_str(format!("</{}>", tag).as_str());
         }
 
         Ok(())
     }
 
-    fn render_function(
+    fn render_attrs(
         &mut self,
-        states: &&Vec<&Value>,
-        function: &Function,
-    ) -> Result<(), ErrorType> {
-        match function {
-            Function::Text(postfix) => {
-                let string = postfix.evaluate(states)?.use_value(value_as_string);
-                self.html
-                    .push_str(html_escape::encode_safe(&string).to_string().as_str());
-            }
-            Function::Raw(postfix) => {
-                let string = postfix.evaluate(states)?.use_value(value_as_string);
-                self.html.push_str(&string);
-            }
-            Function::Extend(_) => panic!("Unhandled extend function."),
-            Function::Yield(_) => {
-                // todo add more info
-                // add yield name, line/column, child/parent info to message
-                return Err(ErrorType::generator(
-                    "Unhandled yield function. Must have accompanying `section` directive from child view."
-                        .to_owned()
-                ));
-            }
-            Function::Slot(name) => {
-                // todo add more info
-                // add slot name, line/column, child/parent info to message
-                return Err(ErrorType::generator(format!(
-                    "Unhandled slot function \"{name}\". Must have accompanying `slot` directive from child view.",
-                )));
-            }
-            Function::Include(_) => panic!("Unhandled include function."),
-            Function::Props(_) => { /* Do nothing. */ }
-        }
-
-        Ok(())
-    }
-
-    fn render_phantom_children(
-        &mut self,
+        attrs: &Vec<Attr>,
         states: &Vec<&Value>,
-        config: &mut Config,
-        phantom: &Phantom,
+        content: &mut Vec<String>,
     ) -> Result<(), ErrorType> {
-        match phantom {
-            Phantom::BlockHolder { tree }
-            | Phantom::SlotReplaced { tree, .. }
-            | Phantom::YieldReplaced { tree, .. }
-            | Phantom::Component { tree, .. } => {
-                self.render_items(tree, states.to_owned(), config, Some(phantom))?
-            }
-            Phantom::ForLoop { .. } => todo!(),
-        }
-
-        // if let Some(tree) = phantom.tree() {
-        //     self.render_items(tree, states.clone(), config, Some(phantom))?;
-        // }
-        // else if let PhantomKind::ForLoop { caller, directive } = phantom2 {
-        //     phantom2.for_loop(states, |i, for_state| {
-        //         let mut states = states.clone();
-        //         states.append(&mut vec![&for_state]);
-        //         self.render_block(
-        //             &mut control_result_group,
-        //             caller,
-        //             states,
-        //             config,
-        //             phantom,
-        //         )
-        //     })?;
-        // }
-        Ok(())
-    }
-
-    // fn render_component(
-    //     &self,
-    //     caller: &Block,
-    //     tree: &Vec<TreeItem>,
-    //     transmuted: bool,
-    //     recursive: bool,
-    //     component: &ComponentType,
-    // ) {
-    //     todo!()
-    //
-    //     // render props
-    //     // let mut prop_state = Value::Object(Map::new());
-    //     // if let Some(unwrapped) = phantom
-    //     //     && let Some(props) = unwrapped.component_props()
-    //     // {
-    //     //     for prop in props {
-    //     //         let prop_handle = prop.handle().replace(">", "");
-    //     //         if let Value::Object(map) = &mut prop_state {
-    //     //             map.insert(prop_handle, prop.evaluate(&states)?.into_owned());
-    //     //         }
-    //     //     }
-    //     // }
-    //     // states.push(&prop_state);
-    // }
-
-    fn render_attrs(&mut self, attrs: &Vec<Attr>, states: &Vec<&Value>) -> Result<(), ErrorType> {
         for attr in attrs {
             let string = attr.evaluate(states)?.use_value(value_as_string);
-            self.html.push_str(&format!(
-                r#" {}="{}""#,
-                attr.handle(),
-                html_escape::encode_double_quoted_attribute(&string)
-            ));
+            match attr.handle().to_lowercase().as_ref() {
+                "text" => {
+                    content.push(html_escape::encode_double_quoted_attribute(&string).to_string())
+                }
+                "html" => content.push(string),
+                handle => {
+                    self.html.push_str(
+                        format!(
+                            r#" {}="{}""#,
+                            handle,
+                            html_escape::encode_double_quoted_attribute(&string)
+                        )
+                        .as_ref(),
+                    );
+                }
+            }
         }
         Ok(())
     }

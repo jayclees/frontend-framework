@@ -1,12 +1,10 @@
 use crate::function::Function;
 use crate::tree_builder::block::Block;
-use crate::tree_builder::phantom::Phantom;
 
 #[derive(Debug, Clone)]
 pub(crate) enum TreeItem {
     Block(Block),
     Function(Function),
-    Phantom(Phantom),
 }
 
 impl TreeItem {
