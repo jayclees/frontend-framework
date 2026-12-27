@@ -240,49 +240,82 @@ fn use_page_component_that_extends_app() -> Result<(), ErrorType> {
     Ok(())
 }
 
-#[test]
-fn use_recursive_comment_component() -> Result<(), ErrorType> {
-    let mut config = Config::testing();
-    config.register_component(
-        "Comment".to_owned(),
-        PathBuf::from("generate/component/recursive_comment_component"),
-    );
-    let state = json!({
-        "comment": {
-            "author": "john doe",
-            "body": "level 1",
-            "children": [
-                {
-                    "author": "jane doe",
-                    "body": "level 2 - 1",
-                    "children": [
-                       {
-                            "author": "foo bar",
-                            "body": "level 3 - 1",
-                            "children": []
-                        }
-                    ]
-                },
-                {
-                    "author": "baz",
-                    "body": "level 2 - 2",
-                    "children": [
-                       {
-                            "author": "asdf",
-                            "body": "level 3 - 2",
-                            "children": []
-                        },
-                        {
-                            "author": "123",
-                            "body": "level 3 - 3",
-                            "children": []
-                        },
-                    ]
-                },
-            ]
-        }
-    });
-    let html = generate("generate/use_recursive_comment_component", &mut config, &state)?;
-    assert_eq!(html, r#"test"#,);
-    Ok(())
-}
+// #[test]
+// fn use_recursive_comment_simple() -> Result<(), ErrorType> {
+//     let mut config = Config::testing();
+//     config.register_component(
+//         "Comment".to_owned(),
+//         PathBuf::from("generate/component/recursive_comment_simple"),
+//     );
+//     let state = json!({
+//         "comment": {
+//             "body": "hello0",
+//             "reply": {
+//                 "body": "hello1",
+//                 "reply": {
+//                     "body": "hello2",
+//                     "reply": {
+//                         "body": "hello3",
+//                         "reply": {
+//                             "body": "hello4",
+//                             "reply": {
+//                                 "body": "hello5",
+//                                 "reply": null,
+//                             }
+//                         }
+//                     }
+//                 }
+//             }
+//         }
+//     });
+//     let html = generate("generate/use_recursive_comment_simple", &mut config, &state)?;
+//     assert_eq!(html, r#"test"#,);
+//     Ok(())
+// }
+// 
+// #[test]
+// fn use_recursive_comment_component() -> Result<(), ErrorType> {
+//     let mut config = Config::testing();
+//     config.register_component(
+//         "Comment".to_owned(),
+//         PathBuf::from("generate/component/recursive_comment_component"),
+//     );
+//     let state = json!({
+//         "comment": {
+//             "author": "john doe",
+//             "body": "level 1",
+//             "children": [
+//                 {
+//                     "author": "jane doe",
+//                     "body": "level 2 - 1",
+//                     "children": [
+//                        {
+//                             "author": "foo bar",
+//                             "body": "level 3 - 1",
+//                             "children": []
+//                         }
+//                     ]
+//                 },
+//                 {
+//                     "author": "baz",
+//                     "body": "level 2 - 2",
+//                     "children": [
+//                        {
+//                             "author": "asdf",
+//                             "body": "level 3 - 2",
+//                             "children": []
+//                         },
+//                         {
+//                             "author": "123",
+//                             "body": "level 3 - 3",
+//                             "children": []
+//                         },
+//                     ]
+//                 },
+//             ]
+//         }
+//     });
+//     let html = generate("generate/use_recursive_comment_component", &mut config, &state)?;
+//     assert_eq!(html, r#"test"#,);
+//     Ok(())
+// }

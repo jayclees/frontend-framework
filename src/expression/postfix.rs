@@ -1,9 +1,9 @@
-use std::fmt::Formatter;
 use crate::error::ErrorType;
 use crate::expression::{Part, ValueType, VarQueryPart};
 use crate::helper::value_as_string;
 use crate::tokenizer::token::{ExprToken, Operator};
 use serde_json::{Number, Value};
+use std::fmt::Formatter;
 
 /// Read:
 /// - https://runestone.academy/ns/books/published/pythonds/BasicDS/InfixPrefixandPostfixExpressions.html
@@ -114,6 +114,7 @@ impl Postfix {
             }
         }
 
+        // todo return null?
         if buffer.len() != 1 {
             dbg!(buffer);
             panic!("Buf should have length of one at this point.")
@@ -319,8 +320,13 @@ fn resolve_var_value<'state>(
             }
         }
     }
+    // panic!(
+    //     "Variable query ({}) not found in data.",
+    //     query_display(query)
+    // );
     Err(ErrorType::expression(format!(
         "Variable query ({}) not found in data.",
         query_display(query)
     )))
+    // Ok(ValueType::New(Value::Null))
 }

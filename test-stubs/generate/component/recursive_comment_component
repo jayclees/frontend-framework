@@ -1,7 +1,14 @@
+@props(["inner_comment", "level"])
 article {
-    p { @text("Author: " + comment.author) }
-    p { @text("Body: " + comment.body) }
-    Comment [for: (i, child) in comment.children] [if: display_replies] {
-        >comment: child,
+    id: "outer",
+    p { @text(level) }
+    p { @text("Author: " + inner_comment.author) }
+    p { @text("Body: " + inner_comment.body) }
+    div {
+        Comment [for: (i, child) in inner_comment.children] {
+            class: "inner",
+            >inner_comment: child,
+            >level: level + 1
+        }
     }
 }

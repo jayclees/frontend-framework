@@ -1,6 +1,7 @@
 Comment {
     class: "root",
-    >comment: comment,
+    >inner_comment: comment,
+    >level: 0
 }
 
 

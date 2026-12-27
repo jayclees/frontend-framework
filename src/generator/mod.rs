@@ -70,6 +70,7 @@ impl Generator {
         tree: &[TreeItem],
         states: Vec<&Value>,
         config: &mut Config,
+
     ) -> Result<(), ErrorType> {
         // This will be used to ensure only one of the control
         // flows were called in an if/elseif/else group.
@@ -78,7 +79,7 @@ impl Generator {
         for item in tree.iter() {
             match item {
                 TreeItem::Block(block) => {
-                    if let Some(Directive::For(for_directive)) = block.for_directive() {
+                    if let Some(for_directive) = block.for_directive() {
                         for_directive.loop_items(&states, |i, item| {
                             let mut states = states.clone();
                             let for_item = for_directive.item(i, item);

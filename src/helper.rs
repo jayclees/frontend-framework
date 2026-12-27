@@ -1,4 +1,7 @@
-use serde_json::{Number, Value};
+use crate::component::ComponentType;
+use crate::error::ErrorType;
+use crate::tree_builder::block::Block;
+use serde_json::{Map, Number, Value};
 
 #[macro_export]
 macro_rules! dd {
@@ -44,4 +47,24 @@ pub(crate) fn value_as_bool(value: &Value) -> bool {
         Value::Array(_) => panic!("Array evaluation as boolean not supported."),
         Value::Object(_) => panic!("Object evaluation as boolean not supported."),
     }
+}
+
+pub(crate) fn hydrate_component_state(
+    block: &Block,
+    component_type: Option<&ComponentType>,
+    states: &Vec<&Value>,
+) -> Result<Value, ErrorType> {
+    let mut prop_state = Value::Object(Map::new());
+    if let Some(component) = component_type {
+        for prop in block.props() {
+            let prop_handle = prop.handle().replace(">", "");
+            if let Value::Object(map) = &mut prop_state
+                && component.prop_definitions().contains(&prop_handle)
+            {
+                let value = prop.evaluate(states)?.into_owned();
+                map.insert(prop_handle, value);
+            }
+        }
+    }
+    Ok(prop_state)
 }

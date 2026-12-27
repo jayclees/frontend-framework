@@ -4,7 +4,6 @@ use crate::tokenizer::Tokenizer;
 use crate::tree_builder::block::Attr;
 use crate::tree_builder::builder::TreeBuilder;
 use crate::tree_builder::tree::TreeItem;
-use std::fmt::Debug;
 use std::path::PathBuf;
 
 #[derive(Debug)]
@@ -65,6 +64,14 @@ impl ComponentType {
         }
         self.built = true;
         Ok(())
+    }
+
+    pub fn rebuild(&mut self) -> Result<(), ErrorType> {
+        self.default_attributes = vec![];
+        self.prop_definitions = vec![];
+        self.tree = vec![];
+        self.built = false;
+        self.build()
     }
 
     pub fn id(&self) -> &String {

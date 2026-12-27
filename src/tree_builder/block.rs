@@ -1,12 +1,13 @@
 use crate::component::ComponentType;
 use crate::config::Config;
 use crate::directive::Directive;
+use crate::directive::for_directive::ForDirective;
 use crate::error::ErrorType;
 use crate::event_listener::EventListener;
 use crate::expression::ValueType;
 use crate::expression::postfix::Postfix;
-use serde_json::Value;
 use crate::tree_builder::tree::TreeItem;
+use serde_json::Value;
 
 #[derive(Debug, Clone)]
 pub struct Block {
@@ -71,7 +72,7 @@ impl Block {
         Ok(config.get_component_type(&self.original_tag))?
     }
 
-    pub fn tag(&self) -> &str {
+    pub fn tag(&self) -> &String {
         &self.tag
     }
 
@@ -165,10 +166,10 @@ impl Block {
         Ok(ControlFlowResult::NoControl)
     }
 
-    pub fn for_directive(&self) -> Option<&Directive> {
+    pub fn for_directive(&self) -> Option<&ForDirective> {
         for directive in self.directives.iter() {
-            if let Directive::For(_) = directive {
-                return Some(directive);
+            if let Directive::For(dir) = directive {
+                return Some(dir);
             }
         }
         None

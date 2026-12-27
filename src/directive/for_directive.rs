@@ -1,4 +1,3 @@
-use std::any::Any;
 use crate::error::ErrorType;
 use crate::expression::ValueType;
 use crate::expression::postfix::Postfix;
@@ -51,16 +50,20 @@ impl ForDirective {
         if let Some(index_handle) = self.index_var() {
             json!({
                 self.item_var(): item,
-                index_handle: index
+                index_handle: index,
             })
         } else {
             json!({self.item_var(): item})
         }
     }
 
-    pub fn loop_items<F, T>(&self, states: &Vec<&Value>, mut callback: F) -> Result<Option<T>, ErrorType>
+    pub fn loop_items<F, T>(
+        &self,
+        states: &Vec<&Value>,
+        mut callback: F,
+    ) -> Result<Option<T>, ErrorType>
     where
-        F: FnMut(usize, &Value) -> Result<Option<T>, ErrorType>
+        F: FnMut(usize, &Value) -> Result<Option<T>, ErrorType>,
     {
         self.evaluate(states)?.use_value(|val| match val {
             Value::Array(items) => {
@@ -72,9 +75,23 @@ impl ForDirective {
                 }
                 Ok(None)
             }
+            Value::Null => Ok(None),
             _ => Err(ErrorType::expression(format!(
                 "Expected array, found \"{val}\"."
-            )))
+            ))),
         })
     }
+    
+    // pub fn collect_items(&self, states: &Vec<&Value>) -> Result<Vec<&Value>, ErrorType> {
+    //     let mut t = vec![];
+    //     self.evaluate(states)?.use_value(|val| match val {
+    //         Value::Array(items) => {
+    //             
+    //         }
+    //         _ => Err(ErrorType::expression(format!(
+    //             "Expected array, found \"{val}\"."
+    //         ))),
+    //     });
+    //     Ok(t)
+    // }
 }

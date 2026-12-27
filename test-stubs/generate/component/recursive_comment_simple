@@ -1,0 +1,6 @@
+@props(["prop_reply"])
+
+p { @text(prop_reply.body) }
+Comment [if: prop_reply.reply] {
+    >prop_reply: prop_reply.reply
+}

@@ -70,7 +70,7 @@ impl Config {
                 if !component_type.built() {
                     component_type.build()?;
                 } else if let Env::Dev = self.env {
-                    component_type.build()?;
+                    component_type.rebuild()?;
                 }
             }
 

@@ -16,5 +16,5 @@ pub(crate) fn run(
 
     let tokens = tokenizer.tokenize()?;
     let tree = TreeBuilder::new().build(tokens)?;
-    Transformer::new(config).transform(tree, states)
+    Transformer::new(config).transform(tree, states.clone())
 }
