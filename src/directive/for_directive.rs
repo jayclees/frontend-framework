@@ -1,3 +1,4 @@
+use std::any::Any;
 use crate::error::ErrorType;
 use crate::expression::ValueType;
 use crate::expression::postfix::Postfix;
@@ -57,10 +58,23 @@ impl ForDirective {
         }
     }
 
-    pub fn loop_items<F>(&self, states: &Vec<&Value>, callback: F) -> Result<(), ErrorType>
+    pub fn loop_items<F, T>(&self, states: &Vec<&Value>, mut callback: F) -> Result<Option<T>, ErrorType>
     where
-        F: FnMut(&Value) -> Result<(), ErrorType>,
+        F: FnMut(usize, &Value) -> Result<Option<T>, ErrorType>
     {
-        self.evaluate(states)?.use_value(callback)
+        self.evaluate(states)?.use_value(|val| match val {
+            Value::Array(items) => {
+                for (i, item) in items.iter().enumerate() {
+                    let option = callback(i, item)?;
+                    if option.is_some() {
+                        return Ok(option);
+                    }
+                }
+                Ok(None)
+            }
+            _ => Err(ErrorType::expression(format!(
+                "Expected array, found \"{val}\"."
+            )))
+        })
     }
 }
