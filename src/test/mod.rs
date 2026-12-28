@@ -8,12 +8,12 @@ mod tokenizer;
 
 use crate::config::Config;
 use crate::error::ErrorType;
+use crate::expression::Carrier;
 use crate::generator::Generator;
 use crate::tokenizer::Tokenizer;
 use crate::tokenizer::token::Token;
 use crate::tree_builder::builder::TreeBuilder;
 use crate::tree_builder::transformer::Transformer;
-use serde_json::Value;
 use std::fs::{OpenOptions, create_dir_all, read_to_string};
 use std::io;
 use std::io::Write;
@@ -27,11 +27,11 @@ fn file(path: &'static str) -> io::Result<String> {
     read_to_string(base_path(path))
 }
 
-fn generate(path: &'static str, config: &mut Config, data: &Value) -> Result<String, ErrorType> {
+fn generate(path: &'static str, config: &mut Config, state: &Carrier) -> Result<String, ErrorType> {
     let tokens = Tokenizer::new(config.root().join::<PathBuf>(path.into())).tokenize()?;
     let tree = TreeBuilder::new().build(tokens)?;
-    let transformed = Transformer::new(config).transform(tree, vec![data])?;
-    let rendered = Generator::new().render(transformed, data, config)?;
+    let transformed = Transformer::new(config).transform(tree, state)?;
+    let rendered = Generator::new().render(transformed, state, config)?;
     create_artifact(path, &rendered);
     Ok(rendered)
 }

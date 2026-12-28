@@ -3,6 +3,7 @@ use crate::error::ErrorType;
 use crate::test::generate;
 use serde_json::json;
 use std::path::PathBuf;
+use crate::expression::Carrier;
 
 #[test]
 fn test_prop_data_injection() -> Result<(), ErrorType> {
@@ -14,7 +15,7 @@ fn test_prop_data_injection() -> Result<(), ErrorType> {
     let html = generate(
         "function/component_receives_prop",
         &mut config,
-        &json!({ "content": "Content here..." }),
+        &Carrier::Owned(json!({ "content": "Content here..." })),
     )?;
     assert_eq!(
         html,

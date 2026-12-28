@@ -10,6 +10,7 @@ use for_directive::ForDirective;
 use if_directive::IfDirective;
 use serde_json::Value;
 use std::fmt::Debug;
+use crate::expression::Carrier;
 
 #[derive(Debug, Clone)]
 pub(crate) enum Directive {
@@ -31,7 +32,7 @@ pub(crate) enum DirectiveValueType {
     None,
 }
 
-fn evaluate_is_true(postfix_processor: &Postfix, states: &Vec<&Value>) -> Result<bool, ErrorType> {
+fn evaluate_is_true(postfix_processor: &Postfix, states: &Vec<&Carrier>) -> Result<bool, ErrorType> {
     postfix_processor
         .evaluate(states)?
         .use_value(|val| Ok(value_as_bool(val)))

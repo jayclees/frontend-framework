@@ -1,4 +1,5 @@
 use crate::config::Config;
+use crate::expression::Carrier;
 use crate::test::generate;
 use serde_json::json;
 
@@ -12,9 +13,9 @@ fn complex_expression() {
     let result = generate(
         "expression/complex_expression",
         &mut config,
-        &json!({
+        &Carrier::Owned(json!({
             "letters": ["a", "b", "c", "d"],
-        }),
+        })),
     );
 
     assert!(result.is_err(), "Error expected but no error was returned.");

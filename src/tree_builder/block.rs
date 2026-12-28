@@ -4,7 +4,7 @@ use crate::directive::Directive;
 use crate::directive::for_directive::ForDirective;
 use crate::error::ErrorType;
 use crate::event_listener::EventListener;
-use crate::expression::ValueType;
+use crate::expression::Carrier;
 use crate::expression::postfix::Postfix;
 use crate::tree_builder::tree::TreeItem;
 use serde_json::Value;
@@ -147,7 +147,7 @@ impl Block {
 
     pub fn evaluate_if_directive(
         &self,
-        states: &Vec<&Value>,
+        states: &Vec<&Carrier>,
     ) -> Result<ControlFlowResult, ErrorType> {
         for directive in &self.directives {
             if let Directive::If(directive) = directive {
@@ -277,8 +277,8 @@ impl Attr {
 
     pub fn evaluate<'state>(
         &self,
-        states: &Vec<&'state Value>,
-    ) -> Result<ValueType<'state>, ErrorType> {
+        states: &'state Vec<&Carrier<'state>>,
+    ) -> Result<Carrier<'state>, ErrorType> {
         self.postfix.evaluate(states)
     }
 }
@@ -300,8 +300,8 @@ impl Prop {
 
     pub fn evaluate<'state>(
         &self,
-        states: &Vec<&'state Value>,
-    ) -> Result<ValueType<'state>, ErrorType> {
+        states: &Vec<&'state Carrier<'state>>,
+    ) -> Result<Carrier<'state>, ErrorType> {
         self.postfix.evaluate(states)
     }
 }

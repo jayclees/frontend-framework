@@ -29,6 +29,7 @@ use std::path::PathBuf;
 use std::sync::Arc;
 use tokio::net::TcpListener;
 use tokio::sync::Mutex;
+use crate::expression::Carrier;
 
 #[derive(Parser, Debug)]
 #[command(version, about, long_about = None)]
@@ -126,8 +127,9 @@ async fn main() -> Result<(), ErrorType> {
             }
 
             let mut config = config.lock().await;
-            let tree = run(config.root().join(payload.view), &mut config, &vec![&payload.data])?;
-            let html = Generator::new().render(tree, &payload.data, &mut config)?;
+            let state = Carrier::Owned(payload.data);
+            let tree = run(config.root().join(payload.view), &mut config, &state)?;
+            let html = Generator::new().render(tree, &state, &mut config)?;
             Ok(Html(html))
         }),
     );

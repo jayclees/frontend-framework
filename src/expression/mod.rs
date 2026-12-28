@@ -68,26 +68,37 @@ impl VarQueryPart {
 }
 
 #[derive(Debug)]
-pub(crate) enum ValueType<'state> {
+pub(crate) enum Carrier<'state> {
     Reference(&'state Value),
-    New(Value),
+    Owned(Value),
 }
 
-impl<'state> ValueType<'state> {
+impl<'state> Clone for Carrier<'state> {
+    fn clone(&self) -> Self {
+        match self {
+            Carrier::Reference(reference) => Carrier::Reference(reference),
+            Carrier::Owned(_) => {
+                panic!("Trying to clone value. Potential memory hog with big data.")
+            }
+        }
+    }
+}
+
+impl<'state> Carrier<'state> {
     pub(crate) fn use_value<F, T>(&self, callback: F) -> T
     where
         F: FnOnce(&Value) -> T,
     {
         match self {
-            ValueType::Reference(val) => callback(val),
-            ValueType::New(val) => callback(val),
+            Carrier::Reference(val) => callback(val),
+            Carrier::Owned(val) => callback(val),
         }
     }
 
     pub(crate) fn into_owned(self) -> Value {
         match self {
-            ValueType::Reference(val) => val.to_owned(),
-            ValueType::New(val) => val,
+            Carrier::Reference(val) => val.to_owned(),
+            Carrier::Owned(val) => val,
         }
     }
 }

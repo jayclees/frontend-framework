@@ -1,5 +1,5 @@
 use crate::error::ErrorType;
-use crate::expression::ValueType;
+use crate::expression::Carrier;
 use crate::expression::postfix::Postfix;
 use crate::tokenizer::token::ExprToken;
 use serde_json::{Value, json};
@@ -26,8 +26,8 @@ impl ForDirective {
 
     pub fn evaluate<'state>(
         &self,
-        states: &Vec<&'state Value>,
-    ) -> Result<ValueType<'state>, ErrorType> {
+        states: &'state Vec<&Carrier<'state>>,
+    ) -> Result<Carrier<'state>, ErrorType> {
         self.iter_postfix.evaluate(states)
     }
 
@@ -46,20 +46,21 @@ impl ForDirective {
         }
     }
 
-    pub fn item(&self, index: usize, item: &Value) -> Value {
-        if let Some(index_handle) = self.index_var() {
+    pub fn item<'state>(&self, index: usize, item: &Value) -> Carrier<'state> {
+        let val = if let Some(index_handle) = self.index_var() {
             json!({
                 self.item_var(): item,
                 index_handle: index,
             })
         } else {
             json!({self.item_var(): item})
-        }
+        };
+        Carrier::Owned(val)
     }
 
-    pub fn loop_items<F, T>(
+    pub fn loop_items<'state, F, T>(
         &self,
-        states: &Vec<&Value>,
+        states: &Vec<&Carrier<'state>>,
         mut callback: F,
     ) -> Result<Option<T>, ErrorType>
     where
@@ -81,12 +82,12 @@ impl ForDirective {
             ))),
         })
     }
-    
+
     // pub fn collect_items(&self, states: &Vec<&Value>) -> Result<Vec<&Value>, ErrorType> {
     //     let mut t = vec![];
     //     self.evaluate(states)?.use_value(|val| match val {
     //         Value::Array(items) => {
-    //             
+    //
     //         }
     //         _ => Err(ErrorType::expression(format!(
     //             "Expected array, found \"{val}\"."

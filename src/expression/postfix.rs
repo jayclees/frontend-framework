@@ -1,5 +1,5 @@
 use crate::error::ErrorType;
-use crate::expression::{Part, ValueType, VarQueryPart};
+use crate::expression::{Part, Carrier, VarQueryPart};
 use crate::helper::value_as_string;
 use crate::tokenizer::token::{ExprToken, Operator};
 use serde_json::{Number, Value};
@@ -20,8 +20,8 @@ impl Postfix {
 
     pub fn evaluate<'state>(
         &self,
-        states: &Vec<&'state Value>,
-    ) -> Result<ValueType<'state>, ErrorType> {
+        states: &Vec<&'state Carrier>,
+    ) -> Result<Carrier<'state>, ErrorType> {
         // Save for debugging
         // for part in &self.postfix {
         //     match part {
@@ -92,8 +92,8 @@ impl Postfix {
                 }
                 Part::VarQuery(query) => {
                     buffer.push(match resolve_var_value(query, states)? {
-                        ValueType::Reference(val) => val.to_owned(),
-                        ValueType::New(val) => val,
+                        Carrier::Reference(val) => val.to_owned(),
+                        Carrier::Owned(val) => val,
                     });
                 }
                 Part::ArrOperand(arr) => {
@@ -101,8 +101,8 @@ impl Postfix {
 
                     for postfix in arr {
                         evaluated.push(match postfix.evaluate(states)? {
-                            ValueType::Reference(val) => val.to_owned(),
-                            ValueType::New(val) => val,
+                            Carrier::Reference(val) => val.to_owned(),
+                            Carrier::Owned(val) => val,
                         })
                     }
                     buffer.push(Value::Array(evaluated))
@@ -120,7 +120,7 @@ impl Postfix {
             panic!("Buf should have length of one at this point.")
         }
 
-        Ok(ValueType::New(buffer.remove(0)))
+        Ok(Carrier::Owned(buffer.remove(0)))
     }
 }
 
@@ -267,10 +267,10 @@ fn should_concat(left: &Value, right: &Value) -> bool {
     matches!(left, Value::String(_)) || matches!(right, Value::String(_))
 }
 
-fn resolve_var_value<'state>(
+fn resolve_var_value<'state, 'a>(
     query: &[VarQueryPart],
-    states: &Vec<&'state Value>,
-) -> Result<ValueType<'state>, ErrorType> {
+    states: &'a Vec<&'state Carrier<'state>>,
+) -> Result<Carrier<'state>, ErrorType> {
     assert!(!query.is_empty(), "Var accessor query is empty.");
     fn no_method_err(id: &str, val_type: String) -> Result<(), ErrorType> {
         Err(ErrorType::expression(format!(
@@ -281,42 +281,86 @@ fn resolve_var_value<'state>(
     for state in states.iter().rev() {
         // Query this state, if any part of query returns
         // None, break loop and go to the next state
-        let mut x = *state;
-        for (i, part) in query.iter().enumerate() {
-            match part {
-                VarQueryPart::Var(str) => match x.get(str) {
-                    Some(result) => x = result,
-                    None => break,
-                },
-                VarQueryPart::MethodCall(method_call) => {
-                    // todo create method definition structs or enum.
-                    // e.g. Arr::Len {identifier: String, args: Vec<ArgDef>}
-                    match x {
-                        Value::Null => {}      // check if method exists for null, then call
-                        Value::Bool(_) => {}   // check if method exists for bool, then call
-                        Value::Number(_) => {} // check if method exists for number, then call
-                        Value::String(_) => {} // check if method exists for string, then call
-                        Value::Array(arr) => {
-                            match method_call.identifier().as_ref() {
-                                "len" => {
-                                    return Ok(ValueType::New(Value::Number(arr.len().into())));
-                                } // todo validate args and arg count.
-                                id => no_method_err(
-                                    id,
-                                    format!(
-                                        "var \"{}\" (Array)",
-                                        query.get(i - 1).unwrap().get_identifier()
-                                    ),
-                                )?,
-                            };
+        match state {
+            Carrier::Reference(state) => {
+                let mut x = *state;
+                for (i, part) in query.iter().enumerate() {
+                    match part {
+                        VarQueryPart::Var(str) => match x.get(str) {
+                            Some(result) => x = result,
+                            None => break,
+                        },
+                        VarQueryPart::MethodCall(method_call) => {
+                            // todo create method definition structs or enum.
+                            // e.g. Arr::Len {identifier: String, args: Vec<ArgDef>}
+                            match x {
+                                Value::Null => {}      // check if method exists for null, then call
+                                Value::Bool(_) => {}   // check if method exists for bool, then call
+                                Value::Number(_) => {} // check if method exists for number, then call
+                                Value::String(_) => {} // check if method exists for string, then call
+                                Value::Array(arr) => {
+                                    match method_call.identifier().as_ref() {
+                                        "len" => {
+                                            return Ok(Carrier::Owned(Value::Number(arr.len().into())));
+                                        } // todo validate args and arg count.
+                                        id => no_method_err(
+                                            id,
+                                            format!(
+                                                "var \"{}\" (Array)",
+                                                query.get(i - 1).unwrap().get_identifier()
+                                            ),
+                                        )?,
+                                    };
+                                }
+                                Value::Object(_) => {} // check if method exists for object, then call
+                            }
                         }
-                        Value::Object(_) => {} // check if method exists for object, then call
+                    }
+
+                    if i == query.len() - 1 {
+                        return Ok(Carrier::Reference(x));
                     }
                 }
             }
+            Carrier::Owned(state) => {
+                let mut x = state;
+                for (i, part) in query.iter().enumerate() {
+                    match part {
+                        VarQueryPart::Var(str) => match x.get(str) {
+                            Some(result) => x = result,
+                            None => break,
+                        },
+                        VarQueryPart::MethodCall(method_call) => {
+                            // todo create method definition structs or enum.
+                            // e.g. Arr::Len {identifier: String, args: Vec<ArgDef>}
+                            match x {
+                                Value::Null => {}      // check if method exists for null, then call
+                                Value::Bool(_) => {}   // check if method exists for bool, then call
+                                Value::Number(_) => {} // check if method exists for number, then call
+                                Value::String(_) => {} // check if method exists for string, then call
+                                Value::Array(arr) => {
+                                    match method_call.identifier().as_ref() {
+                                        "len" => {
+                                            return Ok(Carrier::Owned(Value::Number(arr.len().into())));
+                                        } // todo validate args and arg count.
+                                        id => no_method_err(
+                                            id,
+                                            format!(
+                                                "var \"{}\" (Array)",
+                                                query.get(i - 1).unwrap().get_identifier()
+                                            ),
+                                        )?,
+                                    };
+                                }
+                                Value::Object(_) => {} // check if method exists for object, then call
+                            }
+                        }
+                    }
 
-            if i == query.len() - 1 {
-                return Ok(ValueType::Reference(x));
+                    if i == query.len() - 1 {
+                        return Ok(Carrier::Reference(x));
+                    }
+                }
             }
         }
     }

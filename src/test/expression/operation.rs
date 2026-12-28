@@ -2,11 +2,12 @@ use crate::config::Config;
 use crate::error::ErrorType;
 use crate::test::generate;
 use serde_json::json;
+use crate::expression::Carrier;
 
 #[test]
 fn two_operands() -> Result<(), ErrorType> {
     let mut config = Config::testing();
-    let html = generate("expression/operation/two_operands", &mut config, &json!({}))?;
+    let html = generate("expression/operation/two_operands", &mut config, &Carrier::Owned(json!({})))?;
     assert_eq!(html, "<p>3</p><p>4</p><p>12</p><p>1</p><p>27</p>");
     Ok(())
 }
@@ -17,7 +18,7 @@ fn order_of_operations() -> Result<(), ErrorType> {
     let html = generate(
         "expression/operation/order_of_operations",
         &mut config,
-        &json!({}),
+        &Carrier::Owned(json!({})),
     )?;
     let expected = [
         "<p>7</p>",

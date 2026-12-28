@@ -3,11 +3,12 @@ use crate::error::ErrorType;
 use crate::test::generate;
 use serde_json::json;
 use std::path::PathBuf;
+use crate::expression::Carrier;
 
 #[test]
 fn basic_html() -> Result<(), ErrorType> {
     let mut config = Config::testing();
-    let html = generate("generate/basic_html", &mut config, &json!({}))?;
+    let html = generate("generate/basic_html", &mut config, &Carrier::Owned(json!({})))?;
     assert_eq!(html, "<div></div>");
     Ok(())
 }
@@ -15,7 +16,7 @@ fn basic_html() -> Result<(), ErrorType> {
 #[test]
 fn html_attr() -> Result<(), ErrorType> {
     let mut config = Config::testing();
-    let html = generate("generate/html_attr", &mut config, &json!({}))?;
+    let html = generate("generate/html_attr", &mut config, &Carrier::Owned(json!({})))?;
     assert_eq!(html, "<div class=\"foo\"></div>");
     Ok(())
 }
@@ -23,7 +24,7 @@ fn html_attr() -> Result<(), ErrorType> {
 #[test]
 fn html_nested() -> Result<(), ErrorType> {
     let mut config = Config::testing();
-    let html = generate("generate/html_nested", &mut config, &json!({}))?;
+    let html = generate("generate/html_nested", &mut config, &Carrier::Owned(json!({})))?;
     assert_eq!(html, "<div class=\"foo\"><p></p></div>");
     Ok(())
 }
@@ -31,7 +32,7 @@ fn html_nested() -> Result<(), ErrorType> {
 #[test]
 fn html_nested_attr() -> Result<(), ErrorType> {
     let mut config = Config::testing();
-    let html = generate("generate/html_nested_attr", &mut config, &json!({}))?;
+    let html = generate("generate/html_nested_attr", &mut config, &Carrier::Owned(json!({})))?;
     assert_eq!(html, r#"<div class="foo"><p id="bar"></p></div>"#);
     Ok(())
 }
@@ -39,7 +40,7 @@ fn html_nested_attr() -> Result<(), ErrorType> {
 #[test]
 fn html_nested_attr_deep() -> Result<(), ErrorType> {
     let mut config = Config::testing();
-    let html = generate("generate/html_nested_attr_deep", &mut config, &json!({}))?;
+    let html = generate("generate/html_nested_attr_deep", &mut config, &Carrier::Owned(json!({})))?;
     assert_eq!(
         html,
         r#"<div class="foo"><p id="bar"><span></span></p></div>"#
@@ -50,7 +51,7 @@ fn html_nested_attr_deep() -> Result<(), ErrorType> {
 #[test]
 fn basic_extend() -> Result<(), ErrorType> {
     let mut config = Config::testing();
-    let html = generate("generate/basic_extend", &mut config, &json!({}))?;
+    let html = generate("generate/basic_extend", &mut config, &Carrier::Owned(json!({})))?;
     assert_eq!(html, r#"<div><p>hello world</p></div>"#);
     Ok(())
 }
@@ -58,7 +59,7 @@ fn basic_extend() -> Result<(), ErrorType> {
 #[test]
 fn extend_nested() -> Result<(), ErrorType> {
     let mut config = Config::testing();
-    let html = generate("generate/extend_nested", &mut config, &json!({}))?;
+    let html = generate("generate/extend_nested", &mut config, &Carrier::Owned(json!({})))?;
     assert_eq!(
         html,
         r#"<article><header><h1>this is the title</h1></header><div><p>hello world</p></div></article>"#
@@ -76,7 +77,7 @@ fn basic_slot_component() -> Result<(), ErrorType> {
     let html = generate(
         "generate/use_basic_with_slot_component",
         &mut config,
-        &json!({}),
+        &Carrier::Owned(json!({})),
     )?;
     assert_eq!(html, r#"<b>foo</b>"#);
     Ok(())
@@ -92,7 +93,7 @@ fn use_profile_card_component() -> Result<(), ErrorType> {
     let html = generate(
         "generate/use_profile_card_component",
         &mut config,
-        &json!({}),
+        &Carrier::Owned(json!({})),
     )?;
     assert_eq!(
         html,
@@ -115,7 +116,7 @@ fn use_profile_card_component_in_page() -> Result<(), ErrorType> {
     let html = generate(
         "generate/use_profile_card_component_in_page",
         &mut config,
-        &json!({}),
+        &Carrier::Owned(json!({})),
     )?;
     assert_eq!(
         html,
@@ -127,7 +128,7 @@ fn use_profile_card_component_in_page() -> Result<(), ErrorType> {
 #[test]
 fn plain_include() -> Result<(), ErrorType> {
     let mut config = Config::testing();
-    let html = generate("generate/plain_include", &mut config, &json!({}))?;
+    let html = generate("generate/plain_include", &mut config, &Carrier::Owned(json!({})))?;
     assert_eq!(html, r#"<p>foo</p>"#);
     Ok(())
 }
@@ -135,7 +136,7 @@ fn plain_include() -> Result<(), ErrorType> {
 #[test]
 fn nested_include() -> Result<(), ErrorType> {
     let mut config = Config::testing();
-    let html = generate("generate/nested_include", &mut config, &json!({}))?;
+    let html = generate("generate/nested_include", &mut config, &Carrier::Owned(json!({})))?;
     assert_eq!(
         html,
         r#"<div><p>foo</p><header><h1>bar</h1></header></div>"#
@@ -149,7 +150,7 @@ fn include_with_multiple_root_items() -> Result<(), ErrorType> {
     let html = generate(
         "generate/include_with_multiple_root_items",
         &mut config,
-        &json!({}),
+        &Carrier::Owned(json!({})),
     )?;
     assert_eq!(html, r#"<p>item 1</p><p>item 2</p><p>item 3</p>"#);
     Ok(())
@@ -161,7 +162,7 @@ fn include_into_block_with_multiple_root_items() -> Result<(), ErrorType> {
     let html = generate(
         "generate/include_into_block_with_multiple_root_items",
         &mut config,
-        &json!({}),
+        &Carrier::Owned(json!({})),
     )?;
     assert_eq!(
         html,
@@ -180,7 +181,7 @@ fn use_component_with_include() -> Result<(), ErrorType> {
     let html = generate(
         "generate/use_component_with_include",
         &mut config,
-        &json!({}),
+        &Carrier::Owned(json!({})),
     )?;
     assert_eq!(html, r#"<main><section><p>foo</p></section></main>"#,);
     Ok(())
@@ -196,7 +197,7 @@ fn use_include_with_component() -> Result<(), ErrorType> {
     let html = generate(
         "generate/use_include_with_component",
         &mut config,
-        &json!({}),
+        &Carrier::Owned(json!({})),
     )?;
     assert_eq!(html, r#"<section><p>foobar1</p><p>foobar2</p></section>"#,);
     Ok(())
@@ -209,7 +210,7 @@ fn use_internal_component() -> Result<(), ErrorType> {
         "RouterLink",
         "a { href: \"/about\", @text(\"about page\") }",
     );
-    let html = generate("generate/use_internal_component", &mut config, &json!({}))?;
+    let html = generate("generate/use_internal_component", &mut config, &Carrier::Owned(json!({})))?;
     assert_eq!(html, r#"<a href="/about">about page</a>"#);
     Ok(())
 }
@@ -225,7 +226,7 @@ fn use_page_component_that_extends_app() -> Result<(), ErrorType> {
     let html = generate(
         "generate/use_page_component_that_extends_app",
         &mut config,
-        &json!({}),
+        &Carrier::Owned(json!({})),
     )?;
     assert_eq!(
         html,
@@ -240,39 +241,39 @@ fn use_page_component_that_extends_app() -> Result<(), ErrorType> {
     Ok(())
 }
 
-// #[test]
-// fn use_recursive_comment_simple() -> Result<(), ErrorType> {
-//     let mut config = Config::testing();
-//     config.register_component(
-//         "Comment".to_owned(),
-//         PathBuf::from("generate/component/recursive_comment_simple"),
-//     );
-//     let state = json!({
-//         "comment": {
-//             "body": "hello0",
-//             "reply": {
-//                 "body": "hello1",
-//                 "reply": {
-//                     "body": "hello2",
-//                     "reply": {
-//                         "body": "hello3",
-//                         "reply": {
-//                             "body": "hello4",
-//                             "reply": {
-//                                 "body": "hello5",
-//                                 "reply": null,
-//                             }
-//                         }
-//                     }
-//                 }
-//             }
-//         }
-//     });
-//     let html = generate("generate/use_recursive_comment_simple", &mut config, &state)?;
-//     assert_eq!(html, r#"test"#,);
-//     Ok(())
-// }
-
+#[test]
+fn use_recursive_comment_simple() -> Result<(), ErrorType> {
+    let mut config = Config::testing();
+    config.register_component(
+        "Comment".to_owned(),
+        PathBuf::from("generate/component/recursive_comment_simple"),
+    );
+    let state = json!({
+        "comment": {
+            "body": "hello0",
+            "reply": {
+                "body": "hello1",
+                "reply": {
+                    "body": "hello2",
+                    "reply": {
+                        "body": "hello3",
+                        "reply": {
+                            "body": "hello4",
+                            "reply": {
+                                "body": "hello5",
+                                "reply": null,
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    });
+    let html = generate("generate/use_recursive_comment_simple", &mut config, &Carrier::Owned(state))?;
+    assert_eq!(html, r#"test"#,);
+    Ok(())
+}
+//
 // #[test]
 // fn use_recursive_comment_component() -> Result<(), ErrorType> {
 //     let mut config = Config::testing();

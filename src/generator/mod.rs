@@ -1,14 +1,11 @@
 use crate::config::Config;
-use crate::directive::Directive;
 use crate::error::ErrorType;
+use crate::expression::Carrier;
 use crate::function::Function;
 use crate::helper::value_as_string;
 use crate::tree_builder::block::{Attr, Block, ControlFlowResult};
 use crate::tree_builder::tree::{Transformed, TreeItem};
 use serde_json::{Map, Value};
-use std::fs::OpenOptions;
-use std::io::Write;
-use std::path::PathBuf;
 
 pub struct Generator {
     html: String,
@@ -16,7 +13,7 @@ pub struct Generator {
     _css: String,
 }
 
-impl Generator {
+impl<'state> Generator {
     pub fn new() -> Self {
         Generator {
             html: String::new(),
@@ -28,49 +25,52 @@ impl Generator {
     pub fn render(
         &mut self,
         tree: Transformed,
-        state: &Value,
+        state: &Carrier<'state>,
         config: &mut Config,
     ) -> Result<String, ErrorType> {
-        self.render_blocks(tree.inner(), vec![&globals(config), state], config)?;
+        self.render_blocks(
+            tree.inner(),
+            vec![&Carrier::Reference(&globals(config)), state],
+            config,
+        )?;
 
         Ok(std::mem::take(&mut self.html))
     }
 
-    pub fn _generate(
-        &mut self,
-        target_dir: PathBuf,
-        tree: Transformed,
-        state: &Value,
-        config: &mut Config,
-    ) -> Result<(), ErrorType> {
-        self.render_blocks(tree.inner(), vec![state], config)?;
-
-        // todo use rayon for certain tasks?
-        let mut file = OpenOptions::new()
-            .create(true)
-            .truncate(true)
-            .write(true)
-            .open(target_dir.clone())
-            .unwrap();
-
-        match file.write(self.html.as_bytes()) {
-            Ok(written) => {
-                println!(
-                    "{written} bytes written to:\n{}:1:1",
-                    target_dir.canonicalize().unwrap().display()
-                );
-                Ok(())
-            }
-            Err(e) => Err(ErrorType::generator(e.to_string())),
-        }
-    }
+    // pub fn _generate(
+    //     &mut self,
+    //     target_dir: PathBuf,
+    //     tree: Transformed,
+    //     state: &Value,
+    //     config: &mut Config,
+    // ) -> Result<(), ErrorType> {
+    //     self.render_blocks(tree.inner(), vec![state], config)?;
+    //
+    //     // todo use rayon for certain tasks?
+    //     let mut file = OpenOptions::new()
+    //         .create(true)
+    //         .truncate(true)
+    //         .write(true)
+    //         .open(target_dir.clone())
+    //         .unwrap();
+    //
+    //     match file.write(self.html.as_bytes()) {
+    //         Ok(written) => {
+    //             println!(
+    //                 "{written} bytes written to:\n{}:1:1",
+    //                 target_dir.canonicalize().unwrap().display()
+    //             );
+    //             Ok(())
+    //         }
+    //         Err(e) => Err(ErrorType::generator(e.to_string())),
+    //     }
+    // }
 
     fn render_blocks(
         &mut self,
         tree: &[TreeItem],
-        states: Vec<&Value>,
+        states: Vec<&Carrier<'state>>,
         config: &mut Config,
-
     ) -> Result<(), ErrorType> {
         // This will be used to ensure only one of the control
         // flows were called in an if/elseif/else group.
@@ -83,13 +83,8 @@ impl Generator {
                         for_directive.loop_items(&states, |i, item| {
                             let mut states = states.clone();
                             let for_item = for_directive.item(i, item);
-                            states.append(&mut vec![&for_item]);
-                            self.render_block(
-                                &mut control_result_group,
-                                block,
-                                states,
-                                config,
-                            )?;
+                            states.push(&for_item);
+                            self.render_block(&mut control_result_group, block, states, config)?;
                             Ok(None::<()>)
                         })?;
                     } else {
@@ -141,7 +136,7 @@ impl Generator {
         &mut self,
         control_result_group: &mut Vec<ControlFlowResult>,
         block: &Block,
-        states: Vec<&Value>,
+        states: Vec<&Carrier<'state>>,
         config: &mut Config,
     ) -> Result<(), ErrorType> {
         // if block.component_type(config)?.is_some() && !block.is_transmuted() {
@@ -196,7 +191,7 @@ impl Generator {
     fn render_block_inner(
         &mut self,
         block: &Block,
-        states: Vec<&Value>,
+        states: Vec<&Carrier<'state>>,
         config: &mut Config,
     ) -> Result<(), ErrorType> {
         // todo if not a valid html tag, and no component was found, throw an error.
@@ -219,6 +214,7 @@ impl Generator {
                 }
             }
         }
+        let prop_state = Carrier::Owned(prop_state);
         states.push(&prop_state);
 
         if !block.is_flat() && !block.is_phantom() {
@@ -250,7 +246,7 @@ impl Generator {
     fn render_attrs(
         &mut self,
         attrs: &Vec<Attr>,
-        states: &Vec<&Value>,
+        states: &Vec<&Carrier<'state>>,
         content: &mut Vec<String>,
     ) -> Result<(), ErrorType> {
         for attr in attrs {

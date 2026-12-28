@@ -1,9 +1,12 @@
 use crate::error::ErrorType;
+use crate::expression::Carrier;
 use crate::function::Function;
 use crate::tokenizer::Tokenizer;
-use crate::tree_builder::block::Attr;
+use crate::tree_builder::block::{Attr, Block, ControlFlowResult};
 use crate::tree_builder::builder::TreeBuilder;
 use crate::tree_builder::tree::TreeItem;
+use serde_json::Value;
+use std::collections::HashMap;
 use std::path::PathBuf;
 
 #[derive(Debug)]
@@ -105,5 +108,52 @@ impl ComponentType {
 
     pub fn tree(&self) -> Vec<TreeItem> {
         self.tree.clone()
+    }
+
+    pub(crate) fn instance<'state>(
+        &self,
+        block: &Block,
+        state: &'state Carrier,
+    ) -> Result<Component<'state>, ErrorType> {
+        // dbg!(&self, block, state);
+        let mut data = HashMap::new();
+        let mut data2 = vec![];
+
+        for prop_definition in &self.prop_definitions {
+            for prop in block.props() {
+                if prop.handle().replace(">", "").to_lowercase() == prop_definition.to_lowercase() {
+                    data.insert(prop_definition.to_owned(), prop.evaluate(&vec![state])?);
+                    let result = prop.evaluate(&vec![state])?;
+                    data2.push(result);
+                }
+            }
+        }
+        Ok(Component {
+            id: self.id.to_owned(),
+            data,
+            data2,
+        })
+    }
+}
+
+#[derive(Debug)]
+pub struct Component<'state> {
+    id: String,
+    data: HashMap<String, Carrier<'state>>,
+    data2: Vec<Carrier<'state>>,
+}
+
+impl<'state> Component<'state> {
+    pub(crate) fn id(&self) -> &String {
+        &self.id
+    }
+
+    pub(crate) fn should_render(&self, block: &Block) -> bool {
+        // match block.evaluate_if_directive(&self.data2) {
+        //     Ok(val) => {}
+        //     Err(err) => {}
+        // }
+        dbg!(&self.data);
+        todo!()
     }
 }

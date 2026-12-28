@@ -1,5 +1,6 @@
 use crate::component::ComponentType;
 use crate::error::ErrorType;
+use crate::expression::Carrier;
 use crate::tree_builder::block::Block;
 use serde_json::{Map, Number, Value};
 
@@ -43,16 +44,16 @@ pub(crate) fn value_as_bool(value: &Value) -> bool {
         Value::Null => false,
         Value::Bool(bool) => *bool,
         Value::Number(n) => !n.eq(&Number::from_u128(0).unwrap()),
-        Value::String(_) => panic!("String evaluation as boolean not supported."),
-        Value::Array(_) => panic!("Array evaluation as boolean not supported."),
-        Value::Object(_) => panic!("Object evaluation as boolean not supported."),
+        Value::String(str) => !str.is_empty(),
+        Value::Array(_) => true,
+        Value::Object(_) => true,
     }
 }
 
 pub(crate) fn hydrate_component_state(
     block: &Block,
     component_type: Option<&ComponentType>,
-    states: &Vec<&Value>,
+    states: &Vec<&Carrier>,
 ) -> Result<Value, ErrorType> {
     let mut prop_state = Value::Object(Map::new());
     if let Some(component) = component_type {
