@@ -132,12 +132,11 @@ impl<'config> Transformer<'config> {
                 //     };
 
                 let mut block = if !block.is_transmuted()
-                    && !ancestors.contains(block.tag())
                     && let Some(component_type) = block.component_type(self.config)?
                 {
                     let component_tree = component_type.tree().clone();
                     let component = component_type.instance(&block, state)?;
-                    if component.should_render(&block) {
+                    if !ancestors.contains(block.tag()) || component.should_render(&block)? {
                         self.transmute(component, component_tree, block, ancestors, state)?
                     } else {
                         block
@@ -232,10 +231,7 @@ impl<'config> Transformer<'config> {
         Ok(())
     }
 
-    fn needs_rerun(
-        &mut self,
-        tree: &[TreeItem],
-    ) -> Result<bool, ErrorType> {
+    fn needs_rerun(&mut self, tree: &[TreeItem]) -> Result<bool, ErrorType> {
         for item in tree {
             match item {
                 TreeItem::Block(block) => {

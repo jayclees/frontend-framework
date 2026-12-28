@@ -364,13 +364,13 @@ fn resolve_var_value<'state, 'a>(
             }
         }
     }
-    // panic!(
-    //     "Variable query ({}) not found in data.",
-    //     query_display(query)
-    // );
-    Err(ErrorType::expression(format!(
+    panic!(
         "Variable query ({}) not found in data.",
         query_display(query)
-    )))
+    );
+    // Err(ErrorType::expression(format!(
+    //     "Variable query ({}) not found in data.",
+    //     query_display(query)
+    // )))
     // Ok(ValueType::New(Value::Null))
 }

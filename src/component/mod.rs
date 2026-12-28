@@ -5,7 +5,6 @@ use crate::tokenizer::Tokenizer;
 use crate::tree_builder::block::{Attr, Block, ControlFlowResult};
 use crate::tree_builder::builder::TreeBuilder;
 use crate::tree_builder::tree::TreeItem;
-use serde_json::Value;
 use std::collections::HashMap;
 use std::path::PathBuf;
 
@@ -136,7 +135,7 @@ impl ComponentType {
     }
 }
 
-#[derive(Debug)]
+#[derive(Debug, Clone)]
 pub struct Component<'state> {
     id: String,
     data: HashMap<String, Carrier<'state>>,
@@ -148,12 +147,15 @@ impl<'state> Component<'state> {
         &self.id
     }
 
-    pub(crate) fn should_render(&self, block: &Block) -> bool {
-        // match block.evaluate_if_directive(&self.data2) {
-        //     Ok(val) => {}
-        //     Err(err) => {}
-        // }
-        dbg!(&self.data);
-        todo!()
+    pub(crate) fn should_render(&self, block: &Block) -> Result<bool, ErrorType> {
+        let vec: Vec<&Carrier> = self.data2.iter().collect();
+        let result = match block.evaluate_if_directive(&vec)? {
+            ControlFlowResult::NoControl => Ok(true),
+            ControlFlowResult::If(bool) => Ok(bool),
+            ControlFlowResult::Elseif(bool) => Ok(bool),
+            ControlFlowResult::Else => Ok(true),
+        };
+        // dbg!(&result, block);
+        result
     }
 }

@@ -1,4 +1,4 @@
-use crate::component::ComponentType;
+use crate::component::{Component, ComponentType};
 use crate::config::Config;
 use crate::directive::Directive;
 use crate::directive::for_directive::ForDirective;
@@ -7,7 +7,6 @@ use crate::event_listener::EventListener;
 use crate::expression::Carrier;
 use crate::expression::postfix::Postfix;
 use crate::tree_builder::tree::TreeItem;
-use serde_json::Value;
 
 #[derive(Debug, Clone)]
 pub struct Block {
@@ -33,7 +32,7 @@ impl Block {
         children: Vec<TreeItem>,
         directives: Vec<Directive>,
         event_listeners: Vec<EventListener>,
-    ) -> Block {
+    ) -> Self {
         Block {
             tag,
             original_tag,
@@ -49,7 +48,7 @@ impl Block {
         }
     }
 
-    pub fn phantom(original_tag: Option<String>) -> Block {
+    pub fn phantom(original_tag: Option<String>) -> Self {
         Block {
             tag: "".to_owned(),
             original_tag: original_tag.unwrap_or("".to_owned()),
@@ -150,16 +149,19 @@ impl Block {
         states: &Vec<&Carrier>,
     ) -> Result<ControlFlowResult, ErrorType> {
         for directive in &self.directives {
-            if let Directive::If(directive) = directive {
-                return Ok(ControlFlowResult::If(directive.evaluate_is_true(states)?));
-            }
-            if let Directive::ElseIf(directive) = directive {
-                return Ok(ControlFlowResult::Elseif(
-                    directive.evaluate_is_true(states)?,
-                ));
-            }
-            if let Directive::Else = directive {
-                return Ok(ControlFlowResult::Else);
+            match directive {
+                Directive::If(directive) => {
+                    return Ok(ControlFlowResult::If(directive.evaluate_is_true(states)?));
+                }
+                Directive::ElseIf(directive) => {
+                    return Ok(ControlFlowResult::Elseif(
+                        directive.evaluate_is_true(states)?,
+                    ));
+                }
+                Directive::Else => {
+                    return Ok(ControlFlowResult::Else);
+                }
+                _ => {}
             }
         }
 
