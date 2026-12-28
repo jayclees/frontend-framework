@@ -25,11 +25,11 @@ impl Generator {
         }
     }
 
-    pub fn render<'cfg>(
+    pub fn render<'cfg, 'state>(
         &mut self,
         tree: Transformed,
         state: &Value,
-        config: &mut Config<'cfg>,
+        config: &mut Config<'cfg, 'state>,
     ) -> Result<String, ErrorType> {
         self.render_blocks(tree.inner(), vec![&globals(config), state], config)?;
 

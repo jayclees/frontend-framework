@@ -8,11 +8,11 @@ use serde_json::Value;
 use std::path::PathBuf;
 use tokio::sync::MutexGuard;
 
-pub(crate) fn run<'cfg, 'runner>(
+pub(crate) fn run<'runner, 'state, 'cfg: 'state>(
     source: PathBuf,
-    config: &'runner mut Config<'cfg>,
+    config: &'runner mut Config<'cfg, 'state>,
     states: &Vec<&Value>,
-) -> Result<Transformed<'cfg>, ErrorType> {
+) -> Result<Transformed<'cfg, 'state>, ErrorType> {
     let mut tokenizer = Tokenizer::new(source);
 
     let tokens = tokenizer.tokenize()?;

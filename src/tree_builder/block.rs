@@ -1,3 +1,4 @@
+use std::collections::HashMap;
 use crate::component::ComponentType;
 use crate::directive::Directive;
 use crate::directive::for_directive::ForDirective;
@@ -9,29 +10,30 @@ use crate::tree_builder::tree::TreeItem;
 use serde_json::Value;
 
 #[derive(Debug, Clone)]
-pub struct Block<'cfg> {
+pub struct Block<'cfg, 'state> {
     tag: String,
     attributes: Vec<Attr>,
     props: Vec<Prop>,
-    children: Vec<TreeItem<'cfg>>,
+    children: Vec<TreeItem<'cfg, 'state>>,
     directives: Vec<Directive>,
     event_listeners: Vec<EventListener>,
     transmutable: bool,
     component_transmuted: bool,
     is_phantom: bool,
     replaced_slot: Option<String>,
-    component_type: Option<&'cfg ComponentType<'cfg>>,
+    component_type: Option<&'cfg ComponentType<'cfg, 'state>>,
+    data: HashMap<String, &'state Value>
 }
 
-impl<'cfg> Block<'cfg> {
+impl<'cfg, 'state> Block<'cfg, 'state> {
     pub fn new(
         tag: String,
         attributes: Vec<Attr>,
         props: Vec<Prop>,
-        children: Vec<TreeItem<'cfg>>,
+        children: Vec<TreeItem<'cfg, 'state>>,
         directives: Vec<Directive>,
         event_listeners: Vec<EventListener>,
-        component_type: Option<&'cfg ComponentType>,
+        component_type: Option<&'cfg ComponentType<'cfg, 'state>>,
     ) -> Self {
         Block {
             tag,
@@ -45,10 +47,11 @@ impl<'cfg> Block<'cfg> {
             is_phantom: false,
             replaced_slot: None,
             component_type,
+            data: HashMap::new(),
         }
     }
 
-    pub fn phantom(component_type: Option<&'cfg ComponentType>) -> Self {
+    pub fn phantom(component_type: Option<&'cfg ComponentType<'cfg, 'state>>) -> Self {
         Block {
             tag: "".to_owned(),
             attributes: vec![],
@@ -61,14 +64,15 @@ impl<'cfg> Block<'cfg> {
             is_phantom: true,
             replaced_slot: None,
             component_type,
+            data: HashMap::new(),
         }
     }
 
-    pub fn component_type(&self) -> Option<&'cfg ComponentType<'cfg>> {
+    pub fn component_type(&self) -> Option<&'cfg ComponentType<'cfg, 'state>> {
         self.component_type
     }
 
-    pub fn component_type_take(&mut self) -> Option<&'cfg ComponentType<'cfg>> {
+    pub fn component_type_take(&mut self) -> Option<&'cfg ComponentType<'cfg, 'state>> {
         self.component_type.take()
     }
 
@@ -104,19 +108,19 @@ impl<'cfg> Block<'cfg> {
         std::mem::take(&mut self.event_listeners)
     }
 
-    pub fn children(&self) -> &Vec<TreeItem<'cfg>> {
+    pub fn children(&self) -> &Vec<TreeItem<'cfg, 'state>> {
         &self.children
     }
 
-    pub fn children_mut(&mut self) -> &mut Vec<TreeItem<'cfg>> {
+    pub fn children_mut(&mut self) -> &mut Vec<TreeItem<'cfg, 'state>> {
         &mut self.children
     }
 
-    pub fn children_take(&mut self) -> Vec<TreeItem<'cfg>> {
+    pub fn children_take(&mut self) -> Vec<TreeItem<'cfg, 'state>> {
         std::mem::take(&mut self.children)
     }
 
-    pub fn set_children(&mut self, children: Vec<TreeItem<'cfg>>) {
+    pub fn set_children(&mut self, children: Vec<TreeItem<'cfg, 'state>>) {
         self.children = children
     }
 

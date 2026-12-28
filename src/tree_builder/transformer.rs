@@ -11,29 +11,29 @@ use crate::tree_builder::tree::{Transformed, Tree, TreeItem};
 use serde_json::{Map, Value};
 
 #[derive(Debug)]
-pub(crate) struct Transformer<'cfg, 'runner> {
-    config: &'runner mut Config<'cfg>,
+pub(crate) struct Transformer<'cfg, 'runner, 'state> {
+    config: &'runner mut Config<'cfg, 'state>,
 }
 
-impl<'cfg, 'runner> Transformer<'cfg, 'runner> {
-    pub fn new(config: &'runner mut Config<'cfg>) -> Self {
+impl<'runner, 'state, 'cfg: 'state> Transformer<'cfg, 'runner, 'state> {
+    pub fn new(config: &'runner mut Config<'cfg, 'state>) -> Self {
         Transformer { config }
     }
 
     pub fn transform(
         &mut self,
-        mut original: Tree<'cfg>,
+        mut original: Tree<'cfg, 'state>,
         states: Vec<&Value>,
-    ) -> Result<Transformed<'cfg>, ErrorType> {
+    ) -> Result<Transformed<'cfg, 'state>, ErrorType> {
         let transformed_tree = self.transform_inner(original.take(), states)?;
         Ok(Transformed::new(transformed_tree))
     }
 
     fn transform_inner(
         &mut self,
-        tree: Vec<TreeItem<'cfg>>,
+        tree: Vec<TreeItem<'cfg, 'state>>,
         states: Vec<&Value>,
-    ) -> Result<Vec<TreeItem<'cfg>>, ErrorType> {
+    ) -> Result<Vec<TreeItem<'cfg, 'state>>, ErrorType> {
         let extends = match tree.first() {
             Some(TreeItem::Function(Function::Extend(layout))) => {
                 let tokens = Tokenizer::new(self.config.root().join(layout)).tokenize()?;
@@ -62,9 +62,9 @@ impl<'cfg, 'runner> Transformer<'cfg, 'runner> {
 
     fn replace_yield_spots(
         &self,
-        mut extended_tree: Vec<TreeItem<'cfg>>,
-        source_tree: Vec<TreeItem<'cfg>>,
-    ) -> Vec<TreeItem<'cfg>> {
+        mut extended_tree: Vec<TreeItem<'cfg, 'state>>,
+        source_tree: Vec<TreeItem<'cfg, 'state>>,
+    ) -> Vec<TreeItem<'cfg, 'state>> {
         for item in source_tree {
             match item {
                 TreeItem::Block(block) => {
@@ -85,9 +85,9 @@ impl<'cfg, 'runner> Transformer<'cfg, 'runner> {
 
     fn find_yield_spot<'a>(
         &self,
-        parent_tree: &'a mut [TreeItem<'cfg>],
+        parent_tree: &'a mut [TreeItem<'cfg, 'state>],
         target: &String,
-    ) -> Option<&'a mut TreeItem<'cfg>> {
+    ) -> Option<&'a mut TreeItem<'cfg, 'state>> {
         for item in parent_tree.iter_mut() {
             match item {
                 TreeItem::Block(block) => {
@@ -109,11 +109,11 @@ impl<'cfg, 'runner> Transformer<'cfg, 'runner> {
 
     fn transmute_components(
         &mut self,
-        mut tree: Vec<TreeItem<'cfg>>,
+        mut tree: Vec<TreeItem<'cfg, 'state>>,
         ancestors: &mut Vec<String>,
         states: Vec<&Value>,
         level: usize,
-    ) -> Result<Vec<TreeItem<'cfg>>, ErrorType> {
+    ) -> Result<Vec<TreeItem<'cfg, 'state>>, ErrorType> {
         if level > 20 {
             panic!("too many levels deep");
         }
@@ -182,11 +182,11 @@ impl<'cfg, 'runner> Transformer<'cfg, 'runner> {
 
     fn transmute(
         &mut self,
-        mut block: Block<'cfg>,
+        mut block: Block<'cfg, 'state>,
         ancestors: &mut Vec<String>,
         states: Vec<&Value>,
-        component: &'cfg ComponentType<'cfg>,
-    ) -> Result<Block<'cfg>, ErrorType> {
+        component: &'cfg ComponentType<'cfg, 'state>,
+    ) -> Result<Block<'cfg, 'state>, ErrorType> {
         let mut component_tree = component.tree();
         for child in block.children_take() {
             if let TreeItem::Block(child_block) = child {
@@ -218,7 +218,7 @@ impl<'cfg, 'runner> Transformer<'cfg, 'runner> {
 
     fn parse_includes<'a, 'b>(
         &mut self,
-        tree: &'a mut [TreeItem<'cfg>],
+        tree: &'a mut [TreeItem<'cfg, 'state>],
         states: Vec<&'b Value>,
     ) -> Result<(), ErrorType> {
         for item in tree {
@@ -268,11 +268,11 @@ impl<'cfg, 'runner> Transformer<'cfg, 'runner> {
     }
 }
 
-fn find_slot_target<'a, 'cfg>(
-    component_tree: &'a mut [TreeItem<'cfg>],
+fn find_slot_target<'a, 'cfg, 'state>(
+    component_tree: &'a mut [TreeItem<'cfg, 'state>],
     target: &String,
     component_id: &str,
-) -> Result<Option<&'a mut TreeItem<'cfg>>, ErrorType> {
+) -> Result<Option<&'a mut TreeItem<'cfg, 'state>>, ErrorType> {
     for item in component_tree.iter_mut() {
         match item {
             TreeItem::Block(block) => {

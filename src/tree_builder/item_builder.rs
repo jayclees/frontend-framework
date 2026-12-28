@@ -11,7 +11,7 @@ pub(crate) enum TreeItemBuilder {
     Function(FunctionBuilder),
 }
 
-impl<'cfg> TreeItemBuilder {
+impl<'cfg, 'state> TreeItemBuilder {
     pub fn add_attr(&mut self, attr: Attr) {
         match self {
             TreeItemBuilder::BlockBuilder(builder) => builder.attributes.push(attr),
@@ -48,7 +48,7 @@ impl<'cfg> TreeItemBuilder {
         }
     }
 
-    pub fn build(self) -> TreeItem<'cfg> {
+    pub fn build(self) -> TreeItem<'cfg, 'state> {
         match self {
             TreeItemBuilder::BlockBuilder(mut builder) => TreeItem::Block(builder.build()),
             TreeItemBuilder::Function(mut builder) => TreeItem::Function(builder.build()),
@@ -78,7 +78,7 @@ impl BlockBuilder {
         }
     }
 
-    pub fn build<'cfg>(&mut self) -> Block<'cfg> {
+    pub fn build<'cfg, 'state>(&mut self) -> Block<'cfg, 'state> {
         let tag = std::mem::take(&mut self.tag);
         let attributes = std::mem::take(&mut self.attributes);
         let props = std::mem::take(&mut self.props);

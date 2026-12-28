@@ -27,7 +27,7 @@ fn file(path: &'static str) -> io::Result<String> {
     read_to_string(base_path(path))
 }
 
-fn generate(path: &'static str, config: &mut Config, data: &Value) -> Result<String, ErrorType> {
+fn generate<'state, 'cfg: 'state>(path: &'static str, config: &mut Config<'cfg, 'state>, data: &Value) -> Result<String, ErrorType> {
     let tokens = Tokenizer::new(config.root().join::<PathBuf>(path.into())).tokenize()?;
     let tree = TreeBuilder::new().build(tokens)?;
     let transformed = Transformer::new(config).transform(tree, vec![data])?;
