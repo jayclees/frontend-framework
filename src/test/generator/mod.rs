@@ -272,7 +272,7 @@ fn use_page_component_that_extends_app() -> Result<(), ErrorType> {
 //     assert_eq!(html, r#"test"#,);
 //     Ok(())
 // }
-// 
+
 // #[test]
 // fn use_recursive_comment_component() -> Result<(), ErrorType> {
 //     let mut config = Config::testing();
