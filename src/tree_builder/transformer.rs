@@ -1,4 +1,3 @@
-use crate::component::ComponentType;
 use crate::config::Config;
 use crate::directive::Directive;
 use crate::error::ErrorType;
@@ -7,33 +6,35 @@ use crate::run::run;
 use crate::tokenizer::Tokenizer;
 use crate::tree_builder::block::{Block, ControlFlowResult};
 use crate::tree_builder::builder::TreeBuilder;
+use crate::tree_builder::phantom::Phantom;
 use crate::tree_builder::tree::{Transformed, Tree, TreeItem};
 use serde_json::{Map, Value};
+use crate::component::ComponentType;
 
 #[derive(Debug)]
-pub(crate) struct Transformer<'cfg, 'runner, 'state> {
-    config: &'runner mut Config<'cfg, 'state>,
+pub(crate) struct Transformer<'config> {
+    config: &'config mut Config,
 }
 
-impl<'runner, 'state, 'cfg: 'state> Transformer<'cfg, 'runner, 'state> {
-    pub fn new(config: &'runner mut Config<'cfg, 'state>) -> Self {
+impl<'config> Transformer<'config> {
+    pub fn new(config: &'config mut Config) -> Self {
         Transformer { config }
     }
 
     pub fn transform(
         &mut self,
-        mut original: Tree<'cfg, 'state>,
+        mut original: Tree,
         states: Vec<&Value>,
-    ) -> Result<Transformed<'cfg, 'state>, ErrorType> {
+    ) -> Result<Transformed, ErrorType> {
         let transformed_tree = self.transform_inner(original.take(), states)?;
         Ok(Transformed::new(transformed_tree))
     }
 
     fn transform_inner(
         &mut self,
-        tree: Vec<TreeItem<'cfg, 'state>>,
+        tree: Vec<TreeItem>,
         states: Vec<&Value>,
-    ) -> Result<Vec<TreeItem<'cfg, 'state>>, ErrorType> {
+    ) -> Result<Vec<TreeItem>, ErrorType> {
         let extends = match tree.first() {
             Some(TreeItem::Function(Function::Extend(layout))) => {
                 let tokens = Tokenizer::new(self.config.root().join(layout)).tokenize()?;
@@ -47,13 +48,13 @@ impl<'runner, 'state, 'cfg: 'state> Transformer<'cfg, 'runner, 'state> {
             None => tree,
         };
 
-        tree = self.transmute_components(tree, &mut vec![], states.clone(), 0)?;
+        self.transmute_components(&mut tree, &mut vec![], states.clone(), 0)?;
 
         self.parse_includes(&mut tree, states.clone())?;
 
         // todo handle include function
         // may need to run self.transform() recursively until no transformations are needed.
-        if self.needs_rerun(&tree)? {
+        if self.needs_rerun(&tree, None)? {
             tree = self.transform_inner(tree, states)?;
         }
 
@@ -62,9 +63,9 @@ impl<'runner, 'state, 'cfg: 'state> Transformer<'cfg, 'runner, 'state> {
 
     fn replace_yield_spots(
         &self,
-        mut extended_tree: Vec<TreeItem<'cfg, 'state>>,
-        source_tree: Vec<TreeItem<'cfg, 'state>>,
-    ) -> Vec<TreeItem<'cfg, 'state>> {
+        mut extended_tree: Vec<TreeItem>,
+        source_tree: Vec<TreeItem>,
+    ) -> Vec<TreeItem> {
         for item in source_tree {
             match item {
                 TreeItem::Block(block) => {
@@ -85,9 +86,9 @@ impl<'runner, 'state, 'cfg: 'state> Transformer<'cfg, 'runner, 'state> {
 
     fn find_yield_spot<'a>(
         &self,
-        parent_tree: &'a mut [TreeItem<'cfg, 'state>],
+        parent_tree: &'a mut [TreeItem],
         target: &String,
-    ) -> Option<&'a mut TreeItem<'cfg, 'state>> {
+    ) -> Option<&'a mut TreeItem> {
         for item in parent_tree.iter_mut() {
             match item {
                 TreeItem::Block(block) => {
@@ -109,84 +110,64 @@ impl<'runner, 'state, 'cfg: 'state> Transformer<'cfg, 'runner, 'state> {
 
     fn transmute_components(
         &mut self,
-        mut tree: Vec<TreeItem<'cfg, 'state>>,
+        tree: &mut [TreeItem],
         ancestors: &mut Vec<String>,
         states: Vec<&Value>,
         level: usize,
-    ) -> Result<Vec<TreeItem<'cfg, 'state>>, ErrorType> {
+    ) -> Result<(), ErrorType> {
         if level > 20 {
             panic!("too many levels deep");
         }
-        let mut transmuted = vec![];
-
-        for item in tree {
-            match item {
-                TreeItem::Block(mut block) => {
-                    if let Some(component) = block.component_type_take() {
-                        let transmuted_block = self.transmute(block, ancestors, states.clone(), component)?;
-                        transmuted.push(TreeItem::Block(transmuted_block));
-                    } else {
-                        transmuted.push(TreeItem::Block(block))
-                    }
+        for item in tree.iter_mut() {
+            if let TreeItem::Block(block) = item
+                && !block.is_transmuted()
+            {
+                if !ancestors.contains(block.tag()) {
+                    self.transmute(item, ancestors, states.clone())?
+                } else {
+                    block.set_transmutable(false);
                 }
-                TreeItem::Function(func) => {}
+            }
+
+            // Transmute children afterwards
+            if let TreeItem::Block(block) = item {
+                // Add to ancestors
+                if block.is_transmuted() {
+                    ancestors.push(block.original_tag().to_owned());
+                }
+                self.transmute_components(
+                    block.children_mut(),
+                    ancestors,
+                    states.clone(),
+                    level + 1,
+                )?;
+                // Pop ancestor back out.
+                if block.is_transmuted() {
+                    ancestors.remove(
+                        ancestors
+                            .iter()
+                            .position(|a| a == block.original_tag())
+                            .unwrap(),
+                    );
+                }
             }
         }
 
-
-
-
-
-
-
-
-
-        // for item in tree {
-        //     if let TreeItem::Block(block) = item
-        //         && !block.is_transmuted()
-        //     {
-        //         if !ancestors.contains(block.tag()) {
-        //             self.transmute(item, ancestors, states.clone(), )?
-        //         } else {
-        //             block.set_transmutable(false);
-        //         }
-        //     }
-        //
-        //     // Transmute children afterwards
-        //     if let TreeItem::Block(block) = item {
-        //         // Add to ancestors
-        //         // if block.is_transmuted() {
-        //         //     ancestors.push(block.original_tag().to_owned());
-        //         // }
-        //         let children = self.transmute_components(
-        //             block.children_take(),
-        //             ancestors,
-        //             states.clone(),
-        //             level + 1,
-        //         )?;
-        //         block.set_children(children);
-        //         // Pop ancestor back out.
-        //         // if block.is_transmuted() {
-        //         //     ancestors.remove(
-        //         //         ancestors
-        //         //             .iter()
-        //         //             .position(|a| a == block.original_tag())
-        //         //             .unwrap(),
-        //         //     );
-        //         // }
-        //     }
-        // }
-
-        Ok(transmuted)
+        Ok(())
     }
 
     fn transmute(
         &mut self,
-        mut block: Block<'cfg, 'state>,
+        item: &mut TreeItem,
         ancestors: &mut Vec<String>,
         states: Vec<&Value>,
-        component: &'cfg ComponentType<'cfg, 'state>,
-    ) -> Result<Block<'cfg, 'state>, ErrorType> {
+    ) -> Result<(), ErrorType> {
+        let component = if let Some(component) = item.block_mut().component_type(self.config)? {
+            component
+        } else {
+            return Ok(());
+        };
+        let block = item.block_mut();
         let mut component_tree = component.tree();
         for child in block.children_take() {
             if let TreeItem::Block(child_block) = child {
@@ -207,19 +188,19 @@ impl<'runner, 'state, 'cfg: 'state> Transformer<'cfg, 'runner, 'state> {
                 }
             }
         }
-        let mut phantom = Block::phantom(Some(component));
+        let mut phantom = Block::phantom(Some(component.id().to_owned()));
+        phantom.set_transmuted(true);
         phantom.set_props(block.props_take());
         phantom.set_children(component_tree);
-        phantom.set_transmuted(true);
         phantom.set_transmutable(ancestors.contains(component.id()));
-
-        Ok(phantom)
+        *item = TreeItem::Block(phantom);
+        Ok(())
     }
 
-    fn parse_includes<'a, 'b>(
+    fn parse_includes(
         &mut self,
-        tree: &'a mut [TreeItem<'cfg, 'state>],
-        states: Vec<&'b Value>,
+        tree: &mut [TreeItem],
+        states: Vec<&Value>,
     ) -> Result<(), ErrorType> {
         for item in tree {
             match item {
@@ -244,17 +225,21 @@ impl<'runner, 'state, 'cfg: 'state> Transformer<'cfg, 'runner, 'state> {
         Ok(())
     }
 
-    fn needs_rerun(&mut self, tree: &[TreeItem]) -> Result<bool, ErrorType> {
+    fn needs_rerun(
+        &mut self,
+        tree: &[TreeItem],
+        phantom_parent: Option<&Phantom>,
+    ) -> Result<bool, ErrorType> {
         for item in tree {
             match item {
                 TreeItem::Block(block) => {
-                    if block.component_type().is_some()
+                    if block.component_type(self.config)?.is_some()
                         && !block.is_transmuted()
                         && block.transmutable()
                     {
                         return Ok(true);
                     }
-                    if self.needs_rerun(block.children())? {
+                    if self.needs_rerun(block.children(), phantom_parent)? {
                         return Ok(true);
                     }
                 }
@@ -268,11 +253,11 @@ impl<'runner, 'state, 'cfg: 'state> Transformer<'cfg, 'runner, 'state> {
     }
 }
 
-fn find_slot_target<'a, 'cfg, 'state>(
-    component_tree: &'a mut [TreeItem<'cfg, 'state>],
+fn find_slot_target<'a>(
+    component_tree: &'a mut [TreeItem],
     target: &String,
     component_id: &str,
-) -> Result<Option<&'a mut TreeItem<'cfg, 'state>>, ErrorType> {
+) -> Result<Option<&'a mut TreeItem>, ErrorType> {
     for item in component_tree.iter_mut() {
         match item {
             TreeItem::Block(block) => {

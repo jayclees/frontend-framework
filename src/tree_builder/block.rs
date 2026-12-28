@@ -1,5 +1,5 @@
-use std::collections::HashMap;
 use crate::component::ComponentType;
+use crate::config::Config;
 use crate::directive::Directive;
 use crate::directive::for_directive::ForDirective;
 use crate::error::ErrorType;
@@ -10,33 +10,33 @@ use crate::tree_builder::tree::TreeItem;
 use serde_json::Value;
 
 #[derive(Debug, Clone)]
-pub struct Block<'cfg, 'state> {
+pub struct Block {
     tag: String,
+    original_tag: String,
     attributes: Vec<Attr>,
     props: Vec<Prop>,
-    children: Vec<TreeItem<'cfg, 'state>>,
+    children: Vec<TreeItem>,
     directives: Vec<Directive>,
     event_listeners: Vec<EventListener>,
     transmutable: bool,
     component_transmuted: bool,
     is_phantom: bool,
     replaced_slot: Option<String>,
-    component_type: Option<&'cfg ComponentType<'cfg, 'state>>,
-    data: HashMap<String, &'state Value>
 }
 
-impl<'cfg, 'state> Block<'cfg, 'state> {
+impl Block {
     pub fn new(
         tag: String,
+        original_tag: String,
         attributes: Vec<Attr>,
         props: Vec<Prop>,
-        children: Vec<TreeItem<'cfg, 'state>>,
+        children: Vec<TreeItem>,
         directives: Vec<Directive>,
         event_listeners: Vec<EventListener>,
-        component_type: Option<&'cfg ComponentType<'cfg, 'state>>,
-    ) -> Self {
+    ) -> Block {
         Block {
             tag,
+            original_tag,
             attributes,
             props,
             children,
@@ -46,14 +46,13 @@ impl<'cfg, 'state> Block<'cfg, 'state> {
             component_transmuted: false,
             is_phantom: false,
             replaced_slot: None,
-            component_type,
-            data: HashMap::new(),
         }
     }
 
-    pub fn phantom(component_type: Option<&'cfg ComponentType<'cfg, 'state>>) -> Self {
+    pub fn phantom(original_tag: Option<String>) -> Block {
         Block {
             tag: "".to_owned(),
+            original_tag: original_tag.unwrap_or("".to_owned()),
             attributes: vec![],
             props: vec![],
             children: vec![],
@@ -63,21 +62,30 @@ impl<'cfg, 'state> Block<'cfg, 'state> {
             component_transmuted: false,
             is_phantom: true,
             replaced_slot: None,
-            component_type,
-            data: HashMap::new(),
         }
     }
 
-    pub fn component_type(&self) -> Option<&'cfg ComponentType<'cfg, 'state>> {
-        self.component_type
-    }
-
-    pub fn component_type_take(&mut self) -> Option<&'cfg ComponentType<'cfg, 'state>> {
-        self.component_type.take()
+    pub fn component_type<'a>(
+        &self,
+        config: &'a mut Config,
+    ) -> Result<Option<&'a ComponentType>, ErrorType> {
+        Ok(config.get_component_type(&self.original_tag))?
     }
 
     pub fn tag(&self) -> &String {
         &self.tag
+    }
+
+    pub fn original_tag(&self) -> &String {
+        &self.original_tag
+    }
+
+    pub fn original_tag_take(&mut self) -> String {
+        std::mem::take(&mut self.original_tag)
+    }
+
+    pub fn set_original_tag(&mut self, tag: String) {
+        self.original_tag = tag;
     }
 
     pub fn attributes(&self) -> &Vec<Attr> {
@@ -108,19 +116,19 @@ impl<'cfg, 'state> Block<'cfg, 'state> {
         std::mem::take(&mut self.event_listeners)
     }
 
-    pub fn children(&self) -> &Vec<TreeItem<'cfg, 'state>> {
+    pub fn children(&self) -> &Vec<TreeItem> {
         &self.children
     }
 
-    pub fn children_mut(&mut self) -> &mut Vec<TreeItem<'cfg, 'state>> {
+    pub fn children_mut(&mut self) -> &mut Vec<TreeItem> {
         &mut self.children
     }
 
-    pub fn children_take(&mut self) -> Vec<TreeItem<'cfg, 'state>> {
+    pub fn children_take(&mut self) -> Vec<TreeItem> {
         std::mem::take(&mut self.children)
     }
 
-    pub fn set_children(&mut self, children: Vec<TreeItem<'cfg, 'state>>) {
+    pub fn set_children(&mut self, children: Vec<TreeItem>) {
         self.children = children
     }
 
@@ -220,6 +228,14 @@ impl<'cfg, 'state> Block<'cfg, 'state> {
         self.is_phantom = bool
     }
 
+    pub fn steal(&mut self, other: &mut Block) {
+        // self.attributes = other.attributes_take();
+        self.props = other.props_take();
+        // self.directives = other.directives_take();
+        // self.event_listeners = other.event_listeners_take();
+        self.original_tag = other.original_tag_take();
+    }
+
     pub fn set_replaced_slot(&mut self, slot_target: String) {
         self.replaced_slot = Some(slot_target);
     }
@@ -229,6 +245,18 @@ impl<'cfg, 'state> Block<'cfg, 'state> {
             return name == slot_target;
         }
         false
+    }
+
+    pub fn drain(&mut self) -> Block {
+        Block::new(
+            self.tag.clone(),
+            std::mem::take(&mut self.tag),
+            std::mem::take(&mut self.attributes),
+            std::mem::take(&mut self.props),
+            std::mem::take(&mut self.children),
+            std::mem::take(&mut self.directives),
+            std::mem::take(&mut self.event_listeners),
+        )
     }
 }
 

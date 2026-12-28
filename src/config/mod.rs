@@ -7,14 +7,14 @@ use crate::error::ErrorType;
 use std::path::PathBuf;
 
 #[derive(Debug)]
-pub struct Config<'cfg, 'state> {
+pub struct Config {
     env: Env,
     lang: String,
     root: PathBuf,
-    component_registry: Vec<ComponentType<'cfg, 'state>>,
+    component_registry: Vec<ComponentType>,
 }
 
-impl<'cfg, 'state> Config<'cfg, 'state> {
+impl Config {
     pub fn new(env: Env, lang: String, root: PathBuf) -> Self {
         Self {
             env,

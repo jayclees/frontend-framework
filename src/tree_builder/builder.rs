@@ -11,15 +11,15 @@ use crate::tree_builder::item_builder::{AttrBuilder, BlockBuilder, PropBuilder, 
 use crate::tree_builder::tree::{Tree, TreeItem};
 use std::assert_matches;
 
-pub struct TreeBuilder<'cfg, 'state> {
-    items: Vec<TreeItem<'cfg, 'state>>,
+pub struct TreeBuilder {
+    items: Vec<TreeItem>,
     item_builders: Vec<TreeItemBuilder>,
     type_builder: TypeBuilder,
     for_component: bool,
 }
 
-impl<'cfg, 'state> TreeBuilder<'cfg, 'state> {
-    pub fn new() -> Self {
+impl TreeBuilder {
+    pub fn new() -> TreeBuilder {
         TreeBuilder {
             items: vec![],
             item_builders: vec![],
@@ -28,7 +28,7 @@ impl<'cfg, 'state> TreeBuilder<'cfg, 'state> {
         }
     }
 
-    pub fn for_component() -> Self {
+    pub fn for_component() -> TreeBuilder {
         TreeBuilder {
             items: vec![],
             item_builders: vec![],
@@ -37,7 +37,7 @@ impl<'cfg, 'state> TreeBuilder<'cfg, 'state> {
         }
     }
 
-    pub fn build(&mut self, tokens: Vec<Token>) -> Result<Tree<'cfg, 'state>, ErrorType> {
+    pub fn build(&mut self, tokens: Vec<Token>) -> Result<Tree, ErrorType> {
         for mut token in tokens.into_iter() {
             match token.kind_mut().take().unwrap() {
                 Kind::BlockIdentifier(id) => {
