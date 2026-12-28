@@ -6,12 +6,13 @@ use crate::tree_builder::transformer::Transformer;
 use crate::tree_builder::tree::Transformed;
 use serde_json::Value;
 use std::path::PathBuf;
+use tokio::sync::MutexGuard;
 
-pub(crate) fn run(
+pub(crate) fn run<'cfg, 'runner>(
     source: PathBuf,
-    config: &mut Config,
+    config: &'runner mut Config<'cfg>,
     states: &Vec<&Value>,
-) -> Result<Transformed, ErrorType> {
+) -> Result<Transformed<'cfg>, ErrorType> {
     let mut tokenizer = Tokenizer::new(source);
 
     let tokens = tokenizer.tokenize()?;

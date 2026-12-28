@@ -7,19 +7,19 @@ use crate::tree_builder::tree::TreeItem;
 use std::path::PathBuf;
 
 #[derive(Debug)]
-pub struct ComponentType {
+pub struct ComponentType<'cfg> {
     source: Option<PathBuf>,
     source_static: Option<&'static str>,
     id: String,
-    tree: Vec<TreeItem>,
+    tree: Vec<TreeItem<'cfg>>,
     default_attributes: Vec<Attr>,
     prop_definitions: Vec<String>,
     built: bool,
 }
 
-impl ComponentType {
-    pub(crate) fn internal(id: String, source: &'static str) -> ComponentType {
-        ComponentType {
+impl<'cfg> ComponentType<'cfg> {
+    pub(crate) fn internal(id: String, source: &'static str) -> Self {
+        Self {
             source: None,
             source_static: Some(source),
             id,
@@ -30,8 +30,8 @@ impl ComponentType {
         }
     }
 
-    pub(crate) fn new(id: String, source: PathBuf) -> ComponentType {
-        ComponentType {
+    pub(crate) fn new(id: String, source: PathBuf) -> Self {
+        Self {
             source: Some(source),
             source_static: None,
             id,

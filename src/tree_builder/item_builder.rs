@@ -11,7 +11,7 @@ pub(crate) enum TreeItemBuilder {
     Function(FunctionBuilder),
 }
 
-impl TreeItemBuilder {
+impl<'cfg> TreeItemBuilder {
     pub fn add_attr(&mut self, attr: Attr) {
         match self {
             TreeItemBuilder::BlockBuilder(builder) => builder.attributes.push(attr),
@@ -48,10 +48,10 @@ impl TreeItemBuilder {
         }
     }
 
-    pub fn build(&mut self) -> TreeItem {
+    pub fn build(self) -> TreeItem<'cfg> {
         match self {
-            TreeItemBuilder::BlockBuilder(builder) => TreeItem::Block(builder.build()),
-            TreeItemBuilder::Function(builder) => TreeItem::Function(builder.build()),
+            TreeItemBuilder::BlockBuilder(mut builder) => TreeItem::Block(builder.build()),
+            TreeItemBuilder::Function(mut builder) => TreeItem::Function(builder.build()),
         }
     }
 }
@@ -78,7 +78,7 @@ impl BlockBuilder {
         }
     }
 
-    pub fn build(&mut self) -> Block {
+    pub fn build<'cfg>(&mut self) -> Block<'cfg> {
         let tag = std::mem::take(&mut self.tag);
         let attributes = std::mem::take(&mut self.attributes);
         let props = std::mem::take(&mut self.props);
@@ -103,13 +103,13 @@ impl BlockBuilder {
         // todo validate attributes/etc against component
 
         Block::new(
-            tag.clone(),
             tag,
             attributes,
             props,
-            self.children.iter_mut().map(|i| i.build()).collect(),
+            std::mem::take(&mut self.children).into_iter().map(|i| i.build()).collect(),
             std::mem::take(&mut self.directives),
             std::mem::take(&mut self.event_listeners),
+            None,
         )
     }
 }
